@@ -761,6 +761,37 @@ def child_budget(m: dict, budget: int, protect_new: float = 1.0) -> int:
     return int(round(budget * protect_new)) if big else budget
 
 
+NOVEL_CLASS_MIN = 0.3     # objective an elite needs for its class to count as known
+PASSIVE_CLASS_KINDS = ("spring", "tail", "skid", "spike", "caster")
+
+
+def body_class(morph) -> tuple:
+    """Coarse body class used by --novel-class: legs, wheels, servo band
+    (1-4, 5-8, 9-12, 13-16), spine segments and whether it has passive parts."""
+    kinds = [n.kind for n in morph.nodes.values()]
+    return (morph.n_legs, kinds.count("wheel"), (morph.n_servos - 1) // 4 if morph.n_servos else -1,
+            kinds.count("segment"), any(k in PASSIVE_CLASS_KINDS for k in kinds))
+
+
+def known_classes(archive, floor: float = NOVEL_CLASS_MIN) -> set:
+    """Body classes of the archive elites whose objective exceeds floor."""
+    if archive._grid is None:
+        return set()
+    data = archive._grid.data()
+    return {body_class(morpho.decode(sol))
+            for sol, obj in zip(data["solution"], data["objective"]) if obj > floor}
+
+
+def novel_budget(child_genes, budget: int, known: Optional[set], factor: float) -> int:
+    """Budget of a child times factor when its body class has no elite above
+    NOVEL_CLASS_MIN yet, so an unusual body gets the time to find a gait instead
+    of dying on a controller search sized for familiar ones; 1.0 or known=None
+    returns the budget untouched."""
+    if factor == 1.0 or known is None:
+        return budget
+    return int(round(budget * factor)) if body_class(morpho.decode(child_genes)) not in known else budget
+
+
 SEARCH_FLAGS = {"parent_selection": "--parent-selection", "inner_strategy": "--inner-strategy",
                 "variant_mode": "--variant-mode", "protect_new": "--protect-new",
                 "mirror_p": "--mirror-p", "mutation_bias": "--mutation-bias",
@@ -769,7 +800,7 @@ SEARCH_FLAGS = {"parent_selection": "--parent-selection", "inner_strategy": "--i
                 "deterministic": "--deterministic", "clip_mode": "--clip-mode",
                 "screen": "--screen", "face_fix": "--face-fix",
                 "mirror_ctrl": "--mirror-ctrl", "reeval": "--reeval",
-                "dns": "--dns"}           # Archive.search keys and their train.py flags
+                "dns": "--dns", "novel_class": "--novel-class"}           # Archive.search keys and their train.py flags
 
 
 def _shown(value):
@@ -1111,6 +1142,7 @@ def run(
     mirror_ctrl: bool = False,
     reeval: int = 0,
     dns: int = 0,
+    novel_class: float = 1.0,
 ) -> Archive:
     if parent_selection not in PARENT_SELECTIONS:
         raise ValueError(f"parent_selection must be one of {PARENT_SELECTIONS}")
@@ -1122,6 +1154,8 @@ def run(
         raise ValueError("--variant-mode first is CPU only; use all with --device warp")
     if protect_new < 1.0:
         raise ValueError("protect_new must be >= 1.0 (1.0 turns it off)")
+    if novel_class < 1.0:
+        raise ValueError("novel_class must be >= 1.0 (1.0 turns it off)")
     if not 0.0 <= mirror_p <= 1.0:
         raise ValueError("mirror_p must be in [0, 1] (0 turns it off)")
     morpho.set_mutation_bias(mutation_bias)     # also validates the name
@@ -1185,7 +1219,7 @@ def run(
               "budget_init": budget_init, "budget_child": budget_child,
               "deterministic": deterministic, "clip_mode": clip_mode,
               "screen": screen, "face_fix": face_fix, "mirror_ctrl": mirror_ctrl,
-              "reeval": reeval, "dns": dns}
+              "reeval": reeval, "dns": dns, "novel_class": novel_class}
     if resume:                                  # the new values win, and are stored
         for key, value in search.items():
             old = archive.search.get(key, value)
@@ -1245,6 +1279,7 @@ def run(
                                         parent_selection)
         else:
             parents = archive.sample_elites(batch_size, rng, parent_selection)
+        known = known_classes(archive) if novel_class != 1.0 else None
         tasks = []
         for i in range(batch_size):
             # A random body would not carry the locked parts.
@@ -1270,7 +1305,9 @@ def run(
                     # the limbs the mutation copied start with their source's gait
                     child_ctrl = copy_node_genes(child_ctrl, morpho.copy_log)
                 tasks.append((child, child_ctrl, terrains,
-                              child_budget(batch_meta[-1], budget_child, protect_new),
+                              novel_budget(child, child_budget(batch_meta[-1], budget_child,
+                                                               protect_new),
+                                           known, novel_class),
                               0.12, new_seed(), archive.seconds,
                               device, popsize, archive.variants,
                               elite_id(parents["solution"][i], parents["ctrl"][i]),
@@ -1288,6 +1325,7 @@ def run(
           + (f" inner_strategy={inner_strategy}" if inner_strategy else "")
           + (f" variant_mode={variant_mode}" if variant_mode != "all" else "")
           + (f" protect_new={protect_new}" if protect_new != 1.0 else "")
+          + (f" novel_class={novel_class}" if novel_class != 1.0 else "")
           + (f" mirror_p={mirror_p}" if mirror_p else "")
           + (f" mutation_bias={mutation_bias}" if mutation_bias != "default" else "")
           + (f" tie_parts={tie_parts}" if tie_parts else "")

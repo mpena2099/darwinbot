@@ -128,6 +128,10 @@ def main():
                         "a lot (a graft, two genome slots or an added/removed node), "
                         "so a new body is not judged on a poorly tuned controller; "
                         "1.0 (default) turns it off; not stored in the archive")
+    p.add_argument("--novel-class", type=float, default=1.0, metavar="FACTOR",
+                   help="multiply the inner-loop budget of a child whose body class "
+                        "(legs, wheels, servo band, segments, passive parts) has no elite "
+                        "with objective > 0.3 yet; 1.0 (default) turns it off")
     p.add_argument("--deterministic", action="store_true",
                    help="take each batch's results in submission order instead of "
                         "completion order, so the same --seed and --workers repeat a "
@@ -248,6 +252,8 @@ def main():
         raise SystemExit(str(e))
     if a.protect_new < 1.0:
         raise SystemExit("--protect-new must be >= 1.0 (1.0 turns it off)")
+    if a.novel_class < 1.0:
+        raise SystemExit("--novel-class must be >= 1.0 (1.0 turns it off)")
     if not 0.0 <= a.mirror_p <= 1.0:
         raise SystemExit("--mirror-p must be in [0, 1] (0 turns it off)")
     if a.tie_parts < 0.0:
@@ -313,7 +319,7 @@ def main():
                   tie_parts=a.tie_parts, deterministic=a.deterministic,
                   screen=a.screen, clip_mode=a.clip_mode,
                   face_fix=a.face_fix, mirror_ctrl=a.mirror_ctrl, reeval=a.reeval,
-                  dns=a.dns)
+                  dns=a.dns, novel_class=a.novel_class)
     forward = "forward" in a.ablate     # the forward task replaces steer
 
     if not a.preset:

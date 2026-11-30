@@ -77,6 +77,9 @@ python experiments/replay.py --snapshot showcase.snap.pkl --type flat-3servos-lo
 
 The release also carries the archives (`showcase-*.pkl` and `long8-*.pkl`, body model 23);
 `experiments/migrate_archive.py` brings it up to the current code.
+To print one of them, take its package from the
+[showcase-3 release](https://github.com/mpena2099/darwinbot/releases/tag/showcase-3),
+which fixes the elbow parts of the four robots that have one.
 
 ## Documentation
 

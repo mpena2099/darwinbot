@@ -100,6 +100,11 @@ nothing in its gait that guarantees a good turn.
 The archive of the showcase-2 robots is attached to the
 [showcase-2 release](https://github.com/mpena2099/darwinbot/releases/tag/showcase-2),
 with a snapshot of their gaits that any later version of the code can play.
+The printable packages of the four robots with an elbow are in the
+[showcase-3 release](https://github.com/mpena2099/darwinbot/releases/tag/showcase-3):
+the showcase-2 packages hang the elbow servo off its link with no part between
+them. showcase-3 adds the elbow fin, keeps each robot's body and re-tunes its
+controller; its notes list each robot's validation with the current checks.
 
 ```bash
 curl -LO https://github.com/mpena2099/darwinbot/releases/download/showcase-2/showcase.snap.pkl

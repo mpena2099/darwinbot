@@ -28,63 +28,34 @@ on them.
    and the project becomes a gallery of real builds (GitHub Discussions, and
    the Hugging Face idea under Later).
 
-## Next: release 3
+## Release 3
 
-showcase-2 shipped larger wheels, up to six torso segments, the servo count as
-an archive axis, the speed command, hardware kits, robots written by hand in
-YAML, plugins and terrain parameters, URDF export and the optional score rules
-(worse turn, forward turns, tilt, slip, servo on the ground). Its legged robots
-mostly slide on their torso, and training is slow. Release 3 is one run from
-scratch (long9) that brings together, each checked first by a short run
-against the current rules:
+Release 3 is a fixes and tools release, without new robots: the showcase stays
+the robots of showcase-1 and showcase-2. It brings:
 
-- **Robots that stand instead of sliding**: the torso's share of ground
-  contact is now measured (`body_ground`) and a robot that slides on its body
-  is named `belly`. To compare: a score rule for it (`--rules body_ground`,
-  sliding scrapes the plate and the electronics) and body ground contact as a
-  sixth archive axis (`--axes body`), so standing and sliding robots stop
-  competing for the same cell.
-- **Faster training**: CMA-ES steps focused on the genes a mutation changed,
-  scoring candidates on one physics variant and the best on all (2 to 4 times
-  fewer inner-loop evaluations in a benchmark), fewer random bodies on mature
-  archives, and a race rule that stops a hopeless child early.
-- **Cheap evaluation first** (multi-fidelity): a quick screen, such as straight
-  on flat ground with a small budget, drops the worst children before the full
-  test.
-- **Protecting new bodies**: a new body nearly always loses to the old elite of
-  its cell because its controller is still poorly tuned, not because the body
-  is worse (Cheney et al., 2018). A grace period, or a larger budget after a
-  big body mutation, lets an innovation live long enough to show what it can
-  do.
-- **Mirrored mutation**: a mutation changes one part at a time, so a body
-  that started symmetric drifts away from it and nothing brings it back. With
-  some probability the same change also goes to the mirror part. The score
-  still says nothing about symmetry: a symmetric body only becomes easier to
-  reach, and keeps its cell only if it moves better.
-- **Coupled oscillators**: each joint's oscillator also feels its neighbours'
-  phases, the way the spinal circuits of each leg synchronise a gait, instead
-  of coordinating only through the body and the phase genes. Control only, no
-  new part.
-- **A showcase GIF of four environments**, with the flat and rubble island that
-  long8 lacked: the best robot trained on flat ground, on flat ground and
-  steps, on flat ground and rubble, and on the full set, each on its own
-  terrain.
-- **A change of grip mid-stride** (suggested in
-  [discussion #50](https://github.com/mpena2099/darwinbot/discussions/50)):
-  a strip test next to `validate.py` runs a chosen robot with a short
-  low-friction strip at several positions and reports how often it stays
-  upright and walks a body length past the far edge. Evaluation only.
-- **Repeatable runs** (`--deterministic`, off by default): a batch's results
-  are taken in the order they were sent instead of the order they finish, so
-  the same seed and worker count repeat a run exactly, for anyone who wants to
-  reproduce a result. A little slower, since a batch waits for its slowest
-  body.
-- **MuJoCo Warp on NVIDIA GPUs** (`--device warp`): the backend that trained
-  long8's GPU island, kept on a branch until now, joins the main code with the
-  same physics as the CPU loop.
-- **MuJoCo 4**, after the run's code is fixed: a separate step, with the
-  compiled episode loop reading the official structure offsets and every
-  golden and parity test checked again.
+- **The elbow fin**: a servo on an elbow no longer hangs off its link, in the
+  simulation and in the printed part. The showcase-2 robots with elbows are
+  re-exported with it.
+- **Coupled oscillators**: each joint's oscillator feels its nearest joint
+  ancestor, so evolution can coordinate a limb directly. Strength 0 is the old
+  controller.
+- **Faster training**: CMA-ES steps focused on the genes a mutation changed and
+  one physics variant per candidate, about twice the batches in the same time;
+  repeatable runs (`--deterministic`).
+- **The ESP32 firmware layer**: a Wi-Fi joystick page, telemetry and USB
+  commands, with an optional micro-ROS build. Built in CI, not yet tested on
+  hardware.
+- **Judging tools**: `critic.py` flags defects before an eye review, the strip
+  test checks a change of grip mid-stride, and robots keep stable names.
+- **Optional score and search settings**, all off by default: the basal cost,
+  turn credit, protecting new bodies, Dominated Novelty Search, re-evaluation
+  on new terrains and more.
+
+Release 3 also tested whether those search settings give better robots. Runs
+from scratch at equal machine time, with two or more seeds, found none that is
+better on both flat ground and terrain, and a census of body shapes showed
+that new shapes do appear but rarely find a gait. That question moves to
+release 4.
 
 ## After release 3
 

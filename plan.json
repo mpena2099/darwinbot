@@ -1,7 +1,82 @@
 {
- "name": "idle-auth-fix",
- "train_limit": 60,
+ "name": "r6a",
+ "train_limit": 25200,
  "summary": false,
- "commits": {},
- "islands": {}
+ "commits": {
+  "code": "e74e386"
+ },
+ "islands": {
+  "c-f-601": [
+   18,
+   "--terrains flat  --seed 601",
+   "",
+   "code"
+  ],
+  "c-f-602": [
+   18,
+   "--terrains flat  --seed 602",
+   "",
+   "code"
+  ],
+  "c-f-603": [
+   18,
+   "--terrains flat  --seed 603",
+   "",
+   "code"
+  ],
+  "w-f-601": [
+   18,
+   "--terrains flat --rules walk --seed 601",
+   "",
+   "code"
+  ],
+  "w-f-602": [
+   18,
+   "--terrains flat --rules walk --seed 602",
+   "",
+   "code"
+  ],
+  "w-f-603": [
+   18,
+   "--terrains flat --rules walk --seed 603",
+   "",
+   "code"
+  ],
+  "a-f-601": [
+   18,
+   "--terrains flat --axes body --seed 601",
+   "",
+   "code"
+  ],
+  "a-f-602": [
+   18,
+   "--terrains flat --axes body --seed 602",
+   "",
+   "code"
+  ],
+  "a-f-603": [
+   18,
+   "--terrains flat --axes body --seed 603",
+   "",
+   "code"
+  ],
+  "s-f-601": [
+   18,
+   "--terrains flat --stand-start 60 --seed 601",
+   "",
+   "code"
+  ],
+  "s-f-602": [
+   18,
+   "--terrains flat --stand-start 60 --seed 602",
+   "",
+   "code"
+  ],
+  "s-f-603": [
+   18,
+   "--terrains flat --stand-start 60 --seed 603",
+   "",
+   "code"
+  ]
+ }
 }

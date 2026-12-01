@@ -107,6 +107,65 @@ Archives from any runs of the same setup can also be merged by hand:
 python experiments/merge_archives.py run1/archive.pkl run2/archive.pkl --out merged.pkl
 ```
 
+## Experimental search options
+
+These `train.py` options change the search or the score. All are experimental
+and off by default, so a plain run is unchanged. The search options are stored in
+`Archive.search` and the score ones in `Archive.score`; `--resume` reads them back.
+
+Search options (`Archive.search`):
+
+- `--parent-selection novelty|novelty-rank|uniform`: how parents are drawn.
+  `novelty` (default) draws by novelty. `novelty-rank` multiplies novelty by the
+  objective rank, so good robots are drawn more often. `uniform` ignores both.
+- `--protect-new FACTOR`: multiplies the inner-loop budget of a child whose body
+  changed a lot (a graft, two changed slots, or an added or removed node). Default
+  1.0 (off).
+- `--novel-class FACTOR`: multiplies the inner-loop budget of a child whose body
+  class (legs, wheels, servo band, segments, passive parts) has no elite with
+  objective above 0.3 yet. Default 1.0 (off).
+- `--mirror-ctrl`: a mutation that copies or mirrors a limb gives its new slots the
+  controller genes of the source limb, half a cycle later, with the steering sign
+  swapped for a mirror. Off.
+- `--face-fix`: mutations never leave a joint or a wheel on a top or bottom face
+  slot of the core. Off.
+- `--reeval N`: every N batches, the best 20 elites are scored again on fresh
+  terrain seeds. Their objective becomes the mean of the stored value and all
+  re-scores. Default 0 (off).
+- `--dns K`: hybrid Dominated Novelty Search. Parents come from a separate
+  population of at most K robots, kept by dominated novelty above a quality floor
+  (objective > 0 and straight progress > 0.05 m). The normal archive still takes
+  every robot. Default 0 (off).
+- `--clip-mode command|headroom`: where the servo speed clip runs. `command`
+  (default) clips after the steering and speed commands. `headroom` scales the base
+  amplitudes first, so the stronger steering side keeps its proportion. The mode
+  is also written to the control file.
+- `--axes default|body|r1|c300`: the archive descriptors, for new archives only.
+  `default` has five axes. `body` adds the share of ticks the body (any part but the
+  feet and wheels) touches the ground. `r1` has the four release-1 descriptors (no servo count, 500 cells).
+  `c300` has the five default descriptors in 300 cells. Stored as `Archive.axes`.
+
+Score options (`Archive.score`):
+
+- `--basal-mode absolute|relative`: how the basal rule charges the body. `absolute`
+  (default) subtracts the per-servo and per-kg costs. `relative` keeps `1 - f` of a
+  positive score, where `f` is the servo share times the servo count plus the part
+  share times the passive parts, capped at 0.8. The shares are set with
+  `--basal-servo-share` (default 0.04) and `--basal-part-share` (default 0.02). It
+  has no effect unless the `basal` rule is on (`--rules basal`).
+- `--turn-tight W`: a tight-turn bonus. A turn's credit grows by up to W times as
+  its radius falls below 0.5 m, so a pivot in place pays most. Default 0 (off).
+
+Results so far, judged at equal machine time against the default (r5 gate, 2026-11):
+
+- `--parent-selection novelty-rank`, `--axes c300`, `--clip-mode headroom`, `--dns`
+  and the combined arm (`--mirror-ctrl`, `--face-fix`, `--reeval`, `--protect-new 2`)
+  did not beat the default consistently. The combined arm lost 7 to 34% of the body
+  types.
+- `--novel-class 3` was better in 1 of 6 flat seeds, with a mean of -8%.
+- `--turn-tight 1.0` and `--basal-mode relative` looked better in small tests but
+  have not been run in a long run.
+
 ## Resuming after a code change
 
 A change to the genome or the physics bumps `BODY_MODEL`, and `train.py --resume`

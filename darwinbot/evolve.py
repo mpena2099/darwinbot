@@ -1167,6 +1167,8 @@ def run(
         raise ValueError(f"inner_strategy must be one of {INNER_STRATEGIES}")
     if variant_mode not in VARIANT_MODES:
         raise ValueError(f"variant_mode must be one of {VARIANT_MODES}")
+    if device == "warp" and score_rules and "torso" in rules.normalise(score_rules):
+        raise ValueError("rule torso is not measured by --device warp; use cpu or gpu")
     if variant_mode == "first" and device == "warp":
         raise ValueError("--variant-mode first is CPU only; use all with --device warp")
     if protect_new < 1.0:

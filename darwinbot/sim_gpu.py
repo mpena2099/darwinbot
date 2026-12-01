@@ -59,6 +59,7 @@ class BatchEpisode:
         self.tgeoms = jnp.asarray(tgeoms, dtype=int)
         self.sgeoms = jnp.asarray(servo_geoms(model), dtype=int)
         self.bgeoms = jnp.asarray(body_geoms(model, morph), dtype=int)
+        self.trgeoms = jnp.asarray(np.flatnonzero(model.geom_contype == 4), dtype=int)
         self.feet = jnp.asarray(~np.asarray(self.twheel))
         self.d0 = mjx.forward(self.model, mjx.make_data(self.model))
         self._run = jax.jit(jax.vmap(self._episode))
@@ -70,7 +71,7 @@ class BatchEpisode:
         yaw0 = jnp.arctan2(self.d0.xmat[torso, 1, 0], self.d0.xmat[torso, 0, 0])
 
         def body(carry, k):
-            d, theta, held, dx, dy, energy, duration, done, unstable, touch, zsum, upsum, ticks, yaw, prev, x_mid, reached, prev_pos, prev_touch, tiltsum, slipsum, sgsum, bgsum = carry
+            d, theta, held, dx, dy, energy, duration, done, unstable, touch, zsum, upsum, ticks, yaw, prev, x_mid, reached, prev_pos, prev_touch, tiltsum, slipsum, sgsum, bgsum, tgsum = carry
             t = d.time
             ramp = jnp.minimum(1.0, t / RAMP_TIME)
             new = ramp * (offset + amp1 * jnp.sin(theta + phase1)
@@ -102,6 +103,7 @@ class BatchEpisode:
             # slip speed per tick.
             sgsum = sgsum + sample * jnp.any(self._hits(d, self.sgeoms))
             bgsum = bgsum + sample * jnp.any(self._hits(d, self.bgeoms))
+            tgsum = tgsum + sample * jnp.any(self._hits(d, self.trgeoms))
             pos = d.geom_xpos[self.tgeoms, :2]
             on = now_touch & prev_touch & self.feet
             slipsum = slipsum + sample * jnp.sum(
@@ -118,14 +120,15 @@ class BatchEpisode:
             reached = reached | at_mid
             return (d, theta, held, dx, dy, energy, duration, done | ended, unstable,
                     touch, zsum, upsum, ticks, yaw, now, x_mid, reached,
-                    prev_pos, prev_touch, tiltsum, slipsum, sgsum, bgsum), None
+                    prev_pos, prev_touch, tiltsum, slipsum, sgsum, bgsum, tgsum), None
 
         carry = (self.d0, jnp.zeros_like(amp1), jnp.zeros_like(amp1), 0.0, 0.0, 0.0, 0.0,
                  False, False, jnp.zeros(len(self.tgeoms)), 0.0, 0.0, 0, 0.0, yaw0, 0.0, False,
                  jnp.zeros((len(self.tgeoms), 2)), jnp.zeros(len(self.tgeoms), dtype=bool),
-                 0.0, 0.0, 0.0, 0.0)
+                 0.0, 0.0, 0.0, 0.0, 0.0)
         (d, _, _, dx, dy, energy, duration, done, unstable, touch, zsum, upsum,
-         ticks, yaw, _, x_mid, reached, _, _, tiltsum, slipsum, sgsum, bgsum), _ = (
+         ticks, yaw, _, x_mid, reached, _, _, tiltsum, slipsum, sgsum, bgsum,
+         tgsum), _ = (
             jax.lax.scan(body, carry, jnp.arange(self.n_steps)))
         # Same convention as Episode: a blow up reports no displacement.
         # A where, not a product: the blown-up values may already be NaN.
@@ -137,7 +140,7 @@ class BatchEpisode:
         progress = jnp.where(reached, 2.0 * (dx - x_mid), jnp.where(done, 0.0, dx))
         return (keep(dx), keep(dy), energy, done & ~unstable, unstable, duration,
                 touch, zsum, upsum, ticks, keep(yaw), keep(progress),
-                tiltsum, slipsum, sgsum, bgsum)
+                tiltsum, slipsum, sgsum, bgsum, tgsum)
 
     def _hits(self, d, geoms):
         """Per geom: any active contact with a non-robot geom."""
@@ -166,7 +169,7 @@ class BatchEpisode:
             *(stack(n) for n in ("amp1", "phase1", "offset", "amp2", "phase2",
                                  "sigma")),
         )
-        dx, dy, energy, fell, unstable, duration, touch, zsum, upsum, ticks, yaw, progress, tiltsum, slipsum, sgsum, bgsum = (
+        dx, dy, energy, fell, unstable, duration, touch, zsum, upsum, ticks, yaw, progress, tiltsum, slipsum, sgsum, bgsum, tgsum = (
             np.asarray(v) for v in out)
         beh = [behaviour(touch[i], self.twheel, float(zsum[i]), int(ticks[i]), self.reach)
                for i in range(n)]
@@ -181,6 +184,7 @@ class BatchEpisode:
                     tilt=float(tiltsum[i] / ticks[i]) if ticks[i] else 0.0,
                     slip=float(slipsum[i] / ticks[i]) if ticks[i] else 0.0,
                     servo_ground=float(sgsum[i] / ticks[i]) if ticks[i] else 0.0,
-                    body_ground=float(bgsum[i] / ticks[i]) if ticks[i] else 0.0)
+                    body_ground=float(bgsum[i] / ticks[i]) if ticks[i] else 0.0,
+                    torso_ground=float(tgsum[i] / ticks[i]) if ticks[i] else 0.0)
             for i in range(n)
         ]

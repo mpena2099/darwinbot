@@ -63,6 +63,7 @@ class Metrics:
     servo_ground: float = 0.0   # share of control ticks a servo housing touches the ground
     body_ground: float = 0.0    # share of control ticks the body (not a terminal point) touches the ground
     n_parts:      int = 0       # modules other than the core (n_nodes - 1)
+    torso_ground: float = 0.0   # share of control ticks the torso volume touches the ground
 
     def __post_init__(self):
         # progress = 2 * (x_end - x_mid): only the second half of the episode
@@ -293,6 +294,7 @@ class Episode:
         self._hit = np.zeros(self.model.ngeom, dtype=bool)
         self._sgeoms = servo_geoms(self.model)
         self._bgeoms = body_geoms(self.model, morph)
+        self._torso_geoms = np.flatnonzero(self.model.geom_contype == 4)
         # hard-plastic robot geoms (builder's _special_geom at priority 2, not the
         # ground): the ones --plastic-range re-scales in a randomised variant
         plastic_fr = round(plastic_factor() * terrain.friction, 4)
@@ -366,6 +368,7 @@ class Episode:
         zsum, upsum, ticks = 0.0, 0.0, 0
         tiltsum, slipsum, sgsum = 0.0, 0.0, 0
         bgsum = 0
+        tgsum = 0
         prev_pos = np.zeros((len(self._tgeoms), 2))
         prev_touch = np.zeros(len(self._tgeoms), dtype=bool)
         tick_dt = hold * dt
@@ -399,6 +402,7 @@ class Episode:
                 touch += now_touch
                 sgsum += bool(self._hit[self._sgeoms].any())
                 bgsum += bool(self._hit[self._bgeoms].any())
+                tgsum += bool(self._hit[self._torso_geoms].any())
                 pos = d.geom_xpos[self._tgeoms, :2]
                 on = now_touch & prev_touch & feet
                 if on.any():
@@ -415,7 +419,7 @@ class Episode:
                 break
 
         return (energy, yaw, fell, unstable, x_mid, touch, zsum, upsum, ticks,
-                tiltsum, slipsum, sgsum, bgsum)
+                tiltsum, slipsum, sgsum, bgsum, tgsum)
 
     def run(self, ctrl: np.ndarray, variant=None, command: float = 0.0,
             speed: float = 1.0) -> Metrics:
@@ -445,11 +449,12 @@ class Episode:
             zsum, upsum, ticks = float(out[5]), float(out[6]), int(out[7])
             tiltsum, slipsum, sgsum = float(out[8]), float(out[9]), int(out[10])
             bgsum = int(out[12])
+            tgsum = int(out[13])
             self._k = int(out[11])
             touch = touch.copy()
         else:
             (energy, yaw, fell, unstable, x_mid, touch, zsum, upsum, ticks,
-             tiltsum, slipsum, sgsum, bgsum) = self._loop_py(controller, sim_model, variant)
+             tiltsum, slipsum, sgsum, bgsum, tgsum) = self._loop_py(controller, sim_model, variant)
 
         x, y = d.xpos[self.torso][:2]
         duty, height, share = behaviour(touch, self._twheel, zsum, ticks, self.reach)
@@ -469,4 +474,5 @@ class Episode:
             slip=slipsum / ticks if ticks else 0.0,
             servo_ground=sgsum / ticks if ticks else 0.0,
             body_ground=bgsum / ticks if ticks else 0.0,
+            torso_ground=tgsum / ticks if ticks else 0.0,
         )

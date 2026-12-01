@@ -776,3 +776,10 @@ def test_fall_before_the_half_way_mark_has_no_progress(monkeypatch):
     m = ep.run(ctrl)
     assert m.fell and m.duration < 1.0
     assert m.progress == 0.0
+
+
+def test_step7_is_a_seven_centimetre_step():
+    from darwinbot import terrain as te
+    (t,) = te.get_terrains("flat,step7")[1:]
+    assert t.name == "step7"
+    assert 'size="0.500 2 0.035"' in t.world

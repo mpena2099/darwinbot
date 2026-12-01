@@ -117,7 +117,7 @@ experiment and check what it does to the archive before using it for a real run.
 <script>
 (function () {
   "use strict";
-  var TERRAINS = ["flat", "rough", "steps", "step", "slope", "slippery",
+  var TERRAINS = ["flat", "rough", "steps", "step", "step7", "slope", "slippery",
                   "rubble", "ledges", "soft", "downhill", "steep"];
   var RULES = ["worse_turn", "turn_forward", "tilt", "slip", "servo_ground",
                "body_ground", "energy_abs", "fall_zero"];

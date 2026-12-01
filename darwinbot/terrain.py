@@ -98,6 +98,13 @@ def step(height: float = 0.03, start: float = 0.50, depth: float = 1.0) -> Terra
         f'rgba="0.75 0.65 0.55 1" friction="1.0 0.02 0.001" {GROUND}/>'))
 
 
+def step7() -> Terrain:
+    """One 7 cm step, twice a servo housing's half height: a body that slides
+    on its torso or its housings cannot ride over it, one that stands can."""
+    t = step(0.07)
+    return Terrain("step7", world=t.world)
+
+
 def slope(degrees: float = 8.0, start: float = 0.5, length: float = 6.0) -> Terrain:
     a = np.radians(degrees)
     h = 0.05                                      # half thickness
@@ -178,7 +185,7 @@ def strip(at: float = 0.5, length: float = 0.3, mu: float = 0.2) -> Terrain:
 
 
 TERRAINS = {
-    "flat": flat, "rough": rough, "steps": steps, "step": step,
+    "flat": flat, "rough": rough, "steps": steps, "step": step, "step7": step7,
     "slope": slope, "slippery": slippery, "rubble": rubble, "ledges": ledges,
     "soft": soft, "downhill": downhill, "steep": steep, "strip": strip,
 }

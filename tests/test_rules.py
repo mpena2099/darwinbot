@@ -1,5 +1,10 @@
 """Optional score rules: off by default, each moves the score the intended way."""
 
+import dataclasses
+import importlib.util
+import os
+import sys
+
 import numpy as np
 import pytest
 
@@ -133,3 +138,74 @@ def test_episode_reports_the_basal_terms():
     assert m.n_servos == morph.n_servos
     assert m.mass == pytest.approx(ep.mass)
     assert m.mass > 0.0
+
+
+def _grounded(ms, share):
+    return [dataclasses.replace(m, body_ground=share) for m in ms]
+
+
+def test_walk_leaves_a_walking_robot_alone():
+    ms = _steer(_turn(1.0, dx=0.5), _turn(-1.0, dx=0.5))
+    assert all(m.body_ground == 0.0 for m in ms)
+    base = fitness.task_score(ms, "steer")
+    rules.set_active(["walk"])
+    assert fitness.task_score(ms, "steer") == pytest.approx(base)
+
+
+def test_walk_gives_no_credit_to_a_robot_on_its_torso():
+    walking = _steer(_turn(1.0, dx=0.5), _turn(-1.0, dx=0.5))
+    ms = _grounded(walking, 1.0)
+    rules.set_active(["walk"])
+    assert fitness.task_score(ms, "steer") == pytest.approx(0.0)
+    # the rule is a steer-task rule: a single episode's forward score is untouched
+    assert fitness.score(ms[1], "forward") == pytest.approx(
+        fitness.score(walking[1], "forward"))
+
+
+def test_walk_halves_credit_at_half_the_episode_on_the_ground():
+    walking = _steer(_turn(1.0, dx=0.5), _turn(-1.0, dx=0.5))
+    base = fitness.task_score(walking, "steer")
+    rules.set_active(["walk"])
+    assert base > 0.0
+    assert fitness.task_score(_grounded(walking, 0.5), "steer") == pytest.approx(0.5 * base)
+
+
+def test_walk_is_a_rule_name_train_accepts(monkeypatch, tmp_path):
+    assert rules.normalise(["walk"]) == ("walk",)
+    with pytest.raises(ValueError, match="unknown rule"):
+        rules.normalise(["walking"])
+    train = _train()
+    calls = []
+    monkeypatch.setattr(train.evolve, "run",
+                        lambda **kw: calls.append(kw) or evolve.Archive(terrains="flat"))
+    monkeypatch.setattr(sys, "argv",
+                        _TRAIN_ARGS + ["--out", str(tmp_path), "--rules", "walk"])
+    train.main()
+    assert calls[-1]["score_rules"] == ("walk",)
+
+
+def _train():
+    path = os.path.join(os.path.dirname(__file__), "..", "experiments", "train.py")
+    spec = importlib.util.spec_from_file_location("train_rules", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_TRAIN_ARGS = ["train.py", "--init", "1", "--batches", "0", "--batch-size", "1",
+               "--workers", "1", "--variants", "0", "--seconds", "1"]
+
+
+def test_walk_run_is_stored_and_a_resume_refuses_another_rule(tmp_path):
+    a = evolve.run(terrains="flat", n_init=1, n_batches=0, batch_size=1,
+                   budget_init=2, budget_child=2, workers=1, seed=9,
+                   episode_seconds=0.3, variants=0, out_dir=str(tmp_path / "a"),
+                   score_rules=("walk",))
+    assert a.rules == ("walk",)
+    path = str(tmp_path / "a" / "archive.pkl")
+    with pytest.raises(ValueError, match="--rules"):
+        evolve.run(resume=path, n_batches=0, workers=1, seed=9,
+                   out_dir=str(tmp_path / "b"), score_rules=("tilt",))
+    again = evolve.run(resume=path, n_batches=0, workers=1, seed=9,
+                       out_dir=str(tmp_path / "c"))
+    assert again.rules == ("walk",)

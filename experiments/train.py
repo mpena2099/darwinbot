@@ -132,6 +132,11 @@ def main():
                    help="multiply the inner-loop budget of a child whose body class "
                         "(legs, wheels, servo band, segments, passive parts) has no elite "
                         "with objective > 0.3 yet; 1.0 (default) turns it off")
+    p.add_argument("--stand-start", type=int, default=0, metavar="N",
+                   help="for a random new body only, spend N CMA-ES evaluations on "
+                        "its joint offsets (amplitudes at 0) to maximise torso height "
+                        "times upright before the normal gait search starts; 0 "
+                        "(default) turns it off; stored in the archive")
     p.add_argument("--deterministic", action="store_true",
                    help="take each batch's results in submission order instead of "
                         "completion order, so the same --seed and --workers repeat a "
@@ -254,6 +259,8 @@ def main():
         raise SystemExit("--protect-new must be >= 1.0 (1.0 turns it off)")
     if a.novel_class < 1.0:
         raise SystemExit("--novel-class must be >= 1.0 (1.0 turns it off)")
+    if a.stand_start < 0:
+        raise SystemExit("--stand-start must be >= 0 (0 turns it off)")
     if not 0.0 <= a.mirror_p <= 1.0:
         raise SystemExit("--mirror-p must be in [0, 1] (0 turns it off)")
     if a.tie_parts < 0.0:
@@ -319,7 +326,8 @@ def main():
                   tie_parts=a.tie_parts, deterministic=a.deterministic,
                   screen=a.screen, clip_mode=a.clip_mode,
                   face_fix=a.face_fix, mirror_ctrl=a.mirror_ctrl, reeval=a.reeval,
-                  dns=a.dns, novel_class=a.novel_class)
+                  dns=a.dns, novel_class=a.novel_class,
+                  stand_start=a.stand_start)
     forward = "forward" in a.ablate     # the forward task replaces steer
 
     if not a.preset:

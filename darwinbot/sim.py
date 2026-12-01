@@ -137,16 +137,36 @@ def servo_geoms(model: mujoco.MjModel) -> np.ndarray:
                      .startswith("servo")], dtype=int)
 
 
+def _body_geoms_of(model: mujoco.MjModel, name: str) -> range:
+    """Geom ids of the robot body called `name` (empty when it does not exist)."""
+    body = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, name)
+    if body < 0:
+        return range(0)
+    first = model.body_geomadr[body]
+    return range(first, first + model.body_geomnum[body])
+
+
 def body_geoms(model: mujoco.MjModel, morph: Morphology) -> np.ndarray:
     """MuJoCo geom ids of the robot's body: every collision geom of a robot
     part or of the torso volume (never the terrain, which sits on the world
-    body) that is not a terminal point."""
-    tips, _ = terminal_geoms(model, morph)
-    terminal = np.zeros(model.ngeom, dtype=bool)
-    terminal[tips] = True
+    body) that is not a foot, wheel or free tip. A foot or wheel module is a
+    terminal point as a whole, so its hubs and claw capsules count too; a
+    skid, caster, tail, spike or segment plate is a terminal point for duty
+    but still part of the body that drags."""
+    feet = np.zeros(model.ngeom, dtype=bool)
+    for i, _, _ in morph.terminal_points():
+        kind = morph.nodes[i].kind
+        if kind in ("foot", "wheel"):
+            for g in _body_geoms_of(model, f"{'w' if kind == 'wheel' else 'n'}{i}"):
+                feet[g] = True
+        # a free tip was resolved by its name in terminal_geoms
+        for geom in (f"tip{i}", f"cap{i}"):
+            g = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, geom)
+            if g >= 0:
+                feet[g] = True
     return np.array([g for g in range(model.ngeom)
                      if model.geom_contype[g] and model.geom_bodyid[g] != 0
-                     and not terminal[g]], dtype=int)
+                     and not feet[g]], dtype=int)
 
 
 class Behaviour(NamedTuple):

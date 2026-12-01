@@ -7,14 +7,16 @@ body lying on its torso, near 0 for one standing on its wheels, and the reason
 a wheeled robot that drags its torso is named "belly" and no longer "roll".
 """
 
+import mujoco
 import numpy as np
 import pytest
 
+from darwinbot import builder
 from darwinbot import controller as co
 from darwinbot import evolve
 from darwinbot import fastloop
 from darwinbot import morphology as mo
-from darwinbot.sim import Behaviour, Episode
+from darwinbot.sim import Behaviour, Episode, body_geoms
 from darwinbot.terrain import flat
 
 LEGS = mo.encode(mo.template(2, wheels=False, yaw=True))
@@ -85,3 +87,63 @@ def test_behaviour_of_takes_six_or_seven_values():
     new = Behaviour.of([0.6, 0.3, 8.0, 0.1, 2.5, 4.0, 0.7])
     assert new.body_ground == 0.7
     assert Behaviour.of(old) is old
+
+
+def _one_module(node):
+    """A model of the core with a single module in slot 3."""
+    morph = mo.Morphology(0.30, 0.20, {0: mo.Node(0, "core")})
+    morph.nodes[1] = node
+    xml, _ = builder.build_mjcf(morph, ranges={})
+    return morph, mujoco.MjModel.from_xml_string(xml)
+
+
+def _gid(model, name):
+    g = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, name)
+    assert g >= 0, name
+    return g
+
+
+def _body_geom_ids(model, name):
+    """Geom ids of the body called `name`."""
+    body = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, name)
+    assert body >= 0, name
+    first = model.body_geomadr[body]
+    return list(range(first, first + model.body_geomnum[body]))
+
+
+def _body_names(model, name):
+    """Names of the geoms of a body (unnamed geoms as None)."""
+    return [mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, g)
+            for g in _body_geom_ids(model, name)]
+
+
+def test_a_free_link_tip_and_its_cap_are_a_foot():
+    morph, model = _one_module(mo.Node(1, "joint", 0, 3, 0.0, axis="pitch",
+                                       length=0.10))
+    body = set(body_geoms(model, morph))
+    assert _gid(model, "tip1") not in body
+    assert _gid(model, "cap1") not in body
+
+
+def test_every_geom_of_a_claw_foot_is_a_foot():
+    morph, model = _one_module(mo.Node(1, "foot", 0, 3, 0.0, foot_rad=0.02,
+                                       foot_shape="claw"))
+    body = set(body_geoms(model, morph))
+    names = _body_names(model, "n1")
+    assert "hub1" in names and sum(n is None for n in names) == 3   # the claws
+    assert not any(_gid(model, n) in body for n in names if n is not None)
+    assert not any(g in body for g in _body_geom_ids(model, "n1"))
+
+
+@pytest.mark.parametrize("kind,names", [
+    ("skid", ("skid1",)), ("tail", ("tail1", "tailtip1"))])
+def test_a_passive_terminal_module_is_body(kind, names):
+    morph, model = _one_module(mo.Node(1, kind, 0, 3, 0.0, length=0.08))
+    body = set(body_geoms(model, morph))
+    assert all(_gid(model, n) in body for n in names)
+
+
+def test_a_segment_plate_is_body():
+    morph, model = _one_module(mo.Node(1, "segment", 0, 1, 0.0, axis="pitch",
+                                       length=0.12))
+    assert _gid(model, "segment1") in set(body_geoms(model, morph))

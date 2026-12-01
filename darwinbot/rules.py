@@ -15,6 +15,9 @@ metrics the rules read (`tilt`, `slip`, `servo_ground`) are always measured, in
                 housing touches the ground
   body_ground   subtract BODY_GROUND_W * share of control ticks the torso
                 itself touches the ground
+  walk          steer task: the straight progress credit and the turn credit
+                of an episode keep (1 - body_ground) of it, so a body that
+                slides on its torso earns almost nothing
   energy_abs    subtract ENERGY_ABS_W * energy / (M_REF g): the servo work
                 itself, not divided by the robot's own mass, so dead weight costs
   basal         subtract BASAL_PER_SERVO * n_servos + BASAL_PER_KG * mass (kg)
@@ -30,7 +33,7 @@ import os
 from typing import Iterable
 
 NAMES = ("worse_turn", "turn_forward", "tilt", "slip", "servo_ground",
-         "body_ground", "energy_abs", "basal", "fall_zero")
+         "body_ground", "energy_abs", "basal", "fall_zero", "walk")
 
 # Score units (metres) per servo and per kg of rule `basal`, tuned by the gate.
 # DARWINBOT_BASAL_SCALE multiplies both, for the strength gate (1 = these values);

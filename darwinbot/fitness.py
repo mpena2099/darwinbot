@@ -63,6 +63,9 @@ Optional rules (darwinbot/rules.py, off by default, switched on per run with
   slip          every episode: - SLIP_W * Metrics.slip (m/s of sliding feet)
   servo_ground  every episode: - SERVO_GROUND_W * Metrics.servo_ground (share of ticks)
   body_ground   every episode: - BODY_GROUND_W * Metrics.body_ground (share of ticks)
+  walk          steer: the straight progress credit and the turn credit of an
+                episode keep (1 - Metrics.body_ground) of it, nothing when the
+                torso walked the whole episode on the ground
   energy_abs    every episode: - ENERGY_ABS_W * energy / (M_REF g), M_REF = 1 kg
   basal         once per evaluation: - BASAL_PER_SERVO * n_servos
                 - BASAL_PER_KG * mass (kg), the idle draw and the weight carried;
@@ -237,6 +240,15 @@ def rule_cost(m: Metrics) -> float:
     return c
 
 
+def walk_cut(v: float, m: Metrics) -> float:
+    """Rule `walk`: the part of an episode's credit its torso on the ground
+    takes away, body_ground of a positive credit; 0 when the rule is off."""
+    if not rules.active("walk"):
+        return 0.0
+    c = credit(v, m)
+    return c * m.body_ground if c > 0 else 0.0
+
+
 def basal_cost(ms: Sequence[Metrics]) -> float:
     """Rule `basal`: what the body costs while it stands still, once per
     evaluation (every episode of a task runs the same body)."""
@@ -314,16 +326,17 @@ def task_score(ms: Sequence[Metrics], task: str = "forward") -> float:
         if TURN_TIGHT > 0 and turn > 0:
             angle = max(min(-c * m.yaw, TURN_CAP), 1e-3)
             turn *= 1.0 + TURN_TIGHT * max(0.0, 1.0 - math.hypot(m.dx, m.dy) / angle / TIGHT_R)
-        s = credit(turn, m) - ENERGY_W * m.energy / (m.mass * G) - rule_cost(m)
+        s = credit(turn, m) - walk_cut(turn, m) - ENERGY_W * m.energy / (m.mass * G) - rule_cost(m)
         turns.append(s - FALL_PENALTY if m.fell else s)
     turn = min(turns) if rules.active("worse_turn") else np.mean(turns)
-    full = max(credit(ms[0].progress, ms[0]), 0.0)
-    slow = max(credit(ms[3].progress, ms[3]), 0.0)
+    full = max(credit(ms[0].progress, ms[0]), 0.0) - walk_cut(ms[0].progress, ms[0])
+    slow = max(credit(ms[3].progress, ms[3]), 0.0) - walk_cut(ms[3].progress, ms[3])
     half = (SPEED_ASKED * full - abs(slow - SPEED_ASKED * full)
             - ENERGY_W * ms[3].energy / (ms[3].mass * G) - rule_cost(ms[3]))
     if ms[3].fell:
         half -= FALL_PENALTY
-    return apply_basal(0.4 * score(ms[0], "forward") + 0.4 * turn + 0.2 * half, ms)
+    straight = score(ms[0], "forward") - walk_cut(ms[0].progress, ms[0])
+    return apply_basal(0.4 * straight + 0.4 * turn + 0.2 * half, ms)
 
 
 def aggregate(scores: Sequence[float]) -> float:

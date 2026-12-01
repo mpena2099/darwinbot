@@ -57,7 +57,7 @@ from darwinbot import controller as ctrl
 from darwinbot.controller import CLIP_MODES, copy_node_genes, set_clip_mode
 from darwinbot import morphology as morpho
 from darwinbot.fitness import commands, task_names, task_score
-from darwinbot.inner import cpu_evaluator, evaluate, optimise_controller
+from darwinbot.inner import cpu_evaluator, evaluate, optimise_controller, stand_start
 from darwinbot.sim import (COT_MAX, COT_MIN, EPISODE_SECONDS, HEIGHT_MAX, Behaviour,
                            Episode)
 from darwinbot.terrain import flat, get_terrains
@@ -801,7 +801,8 @@ SEARCH_FLAGS = {"parent_selection": "--parent-selection", "inner_strategy": "--i
                 "deterministic": "--deterministic", "clip_mode": "--clip-mode",
                 "screen": "--screen", "face_fix": "--face-fix",
                 "mirror_ctrl": "--mirror-ctrl", "reeval": "--reeval",
-                "dns": "--dns", "novel_class": "--novel-class"}           # Archive.search keys and their train.py flags
+                "dns": "--dns", "novel_class": "--novel-class",
+                "stand_start": "--stand-start"}           # Archive.search keys and their train.py flags
 
 
 def _shown(value):
@@ -858,6 +859,13 @@ def _work(job):
     try:
         morph = morpho.decode(morph_genes)
         terr = get_terrains(terrains, seed=seed)
+        stand = 0
+        if opts.get("stand_start") and x0 is None:
+            # a random new body learns to stand before its gait is searched
+            x0 = ctrl.random_controller(np.random.default_rng(seed))
+            x0, stand = stand_start(morph, x0, opts["stand_start"],
+                                    seconds=seconds, payload=payload,
+                                    seed=seed, sigma0=sigma0)
         res = optimise_controller(morph, terr, x0=x0,
                                   budget=scaled_budget(budget, morph), sigma0=sigma0,
                                   seed=seed, seconds=seconds, device=device,
@@ -866,6 +874,7 @@ def _work(job):
                                   strategy=opts.get("strategy"),
                                   parent_genes=opts.get("parent_genes"),
                                   variant_mode=opts.get("variant_mode", "all"))
+        res.evals += stand       # the stand-start pre-search counts as evaluations
         if tdir:
             extra = {"idx": job[14] if len(job) > 14 else None,
                      "id": trace.body_id(morph_genes), "file": None,
@@ -1144,6 +1153,7 @@ def run(
     reeval: int = 0,
     dns: int = 0,
     novel_class: float = 1.0,
+    stand_start: int = 0,
 ) -> Archive:
     if parent_selection not in PARENT_SELECTIONS:
         raise ValueError(f"parent_selection must be one of {PARENT_SELECTIONS}")
@@ -1157,6 +1167,8 @@ def run(
         raise ValueError("protect_new must be >= 1.0 (1.0 turns it off)")
     if novel_class < 1.0:
         raise ValueError("novel_class must be >= 1.0 (1.0 turns it off)")
+    if stand_start < 0:
+        raise ValueError("stand_start must be >= 0 (0 turns it off)")
     if not 0.0 <= mirror_p <= 1.0:
         raise ValueError("mirror_p must be in [0, 1] (0 turns it off)")
     morpho.set_mutation_bias(mutation_bias)     # also validates the name
@@ -1220,7 +1232,8 @@ def run(
               "budget_init": budget_init, "budget_child": budget_child,
               "deterministic": deterministic, "clip_mode": clip_mode,
               "screen": screen, "face_fix": face_fix, "mirror_ctrl": mirror_ctrl,
-              "reeval": reeval, "dns": dns, "novel_class": novel_class}
+              "reeval": reeval, "dns": dns, "novel_class": novel_class,
+              "stand_start": stand_start}
     if resume:                                  # the new values win, and are stored
         for key, value in search.items():
             old = archive.search.get(key, value)
@@ -1257,6 +1270,7 @@ def run(
         """Inner-loop options of one job; focused needs the parent's body genes."""
         return {"strategy": inner_strategy, "variant_mode": variant_mode,
                 "mutation_bias": mutation_bias, "progress": bool(dns),
+                "stand_start": stand_start,
                 "parent_genes": None if parent_genes is None else np.array(parent_genes)}
 
     def make_batch() -> list:
@@ -1336,6 +1350,7 @@ def run(
           + (" mirror_ctrl" if mirror_ctrl else "")
           + (f" reeval={reeval}" if reeval else "")
           + (f" dns={dns}" if dns else "")
+          + (f" stand_start={stand_start}" if stand_start else "")
           + (" deterministic" if deterministic else ""))
     if device == "gpu" or (device == "warp" and workers == 1):
         pool = None

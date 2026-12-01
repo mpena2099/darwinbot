@@ -52,7 +52,7 @@ from typing import Dict, List, Optional, Tuple
 import numpy as np
 from ribs.archives import CVTArchive
 
-from darwinbot import ablate, body_options, fastloop, fitness, hardware, plugins, rules, trace
+from darwinbot import ablate, body_options, fastloop, fitness, hardware, plugins, randomize, rules, trace
 from darwinbot import controller as ctrl
 from darwinbot.controller import CLIP_MODES, copy_node_genes, set_clip_mode
 from darwinbot import morphology as morpho
@@ -436,6 +436,7 @@ class Archive:
         apply_score(self.score)
         set_clip_mode(self.search.get("clip_mode", "command"))
         morpho.set_face_fix(self.search.get("face_fix", False))
+        randomize.set_plastic_range(self.search.get("plastic_range"))
 
     def set_objective(self, cell: Cell, value: float) -> None:
         """Replace the stored objective of a filled cell (--reeval). ribs has no
@@ -700,7 +701,7 @@ def code_version() -> str:
 
 
 def _init_worker(ablations=(), score_rules=(), body="", plugin_paths=(), score=None,
-                 clip_mode="command", face_fix=False):
+                 clip_mode="command", face_fix=False, plastic_range=None):
     """Pool workers leave Ctrl+C to the main process, which stops them, and
     carry the run's ablations, optional score rules, body options, clip mode and
     plugins. A score dict is applied when given; callers with no archive keep
@@ -711,6 +712,7 @@ def _init_worker(ablations=(), score_rules=(), body="", plugin_paths=(), score=N
     body_options.set_active(body)
     set_clip_mode(clip_mode)
     morpho.set_face_fix(face_fix)
+    randomize.set_plastic_range(plastic_range)
     if score is not None:
         apply_score(score)
     plugins.load_all(plugin_paths)
@@ -722,9 +724,11 @@ def _cuda_devices() -> int:
 
 
 def _warp_worker(counter, n_gpus: int, ablations=(), score_rules=(), body="",
-                 plugin_paths=(), score=None, clip_mode="command", face_fix=False):
+                 plugin_paths=(), score=None, clip_mode="command", face_fix=False,
+                 plastic_range=None):
     """Pool initializer for --device warp: bind this worker to the next GPU."""
-    _init_worker(ablations, score_rules, body, plugin_paths, score, clip_mode, face_fix)
+    _init_worker(ablations, score_rules, body, plugin_paths, score, clip_mode, face_fix,
+                 plastic_range)
     with counter.get_lock():
         i = counter.value
         counter.value += 1
@@ -802,7 +806,8 @@ SEARCH_FLAGS = {"parent_selection": "--parent-selection", "inner_strategy": "--i
                 "screen": "--screen", "face_fix": "--face-fix",
                 "mirror_ctrl": "--mirror-ctrl", "reeval": "--reeval",
                 "dns": "--dns", "novel_class": "--novel-class",
-                "stand_start": "--stand-start"}           # Archive.search keys and their train.py flags
+                "stand_start": "--stand-start", "plastic_range": "--plastic-range"}
+                                                           # Archive.search keys and their train.py flags
 
 
 def _shown(value):
@@ -1154,6 +1159,7 @@ def run(
     dns: int = 0,
     novel_class: float = 1.0,
     stand_start: int = 0,
+    plastic_range: Optional[tuple] = None,
 ) -> Archive:
     if parent_selection not in PARENT_SELECTIONS:
         raise ValueError(f"parent_selection must be one of {PARENT_SELECTIONS}")
@@ -1194,6 +1200,8 @@ def run(
         raise ValueError(f"task must be one of {task_names()}")
     if device == "gpu" and variants > 0 and not resume:
         raise ValueError("randomisation is CPU only; use --variants 0 with --device gpu")
+    if plastic_range is not None and variants == 0:
+        raise ValueError("--plastic-range needs --variants > 0")
     os.makedirs(out_dir, exist_ok=True)
     rng = np.random.default_rng(seed)
     if device == "gpu":
@@ -1233,7 +1241,8 @@ def run(
               "deterministic": deterministic, "clip_mode": clip_mode,
               "screen": screen, "face_fix": face_fix, "mirror_ctrl": mirror_ctrl,
               "reeval": reeval, "dns": dns, "novel_class": novel_class,
-              "stand_start": stand_start}
+              "stand_start": stand_start,
+              "plastic_range": None if plastic_range is None else tuple(plastic_range)}
     if resume:                                  # the new values win, and are stored
         for key, value in search.items():
             old = archive.search.get(key, value)
@@ -1247,6 +1256,7 @@ def run(
     apply_score(archive.score)                  # and its score settings
     set_clip_mode(archive.search.get("clip_mode", "command"))
     morpho.set_face_fix(archive.search.get("face_fix", False))   # mutations run here
+    randomize.set_plastic_range(archive.search.get("plastic_range"))
     if device == "gpu" and archive.variants > 0:
         raise ValueError("randomisation is CPU only; use --variants 0 with --device gpu")
 
@@ -1351,6 +1361,7 @@ def run(
           + (f" reeval={reeval}" if reeval else "")
           + (f" dns={dns}" if dns else "")
           + (f" stand_start={stand_start}" if stand_start else "")
+          + (f" plastic_range={plastic_range}" if plastic_range is not None else "")
           + (" deterministic" if deterministic else ""))
     if device == "gpu" or (device == "warp" and workers == 1):
         pool = None
@@ -1361,14 +1372,16 @@ def run(
                         (ctx.Value("i", 0), _cuda_devices(), archive.ablate, archive.rules,
                          archive.body, plugins.loaded(), archive.score,
                          archive.search.get("clip_mode", "command"),
-                         archive.search.get("face_fix", False)))
+                         archive.search.get("face_fix", False),
+                         archive.search.get("plastic_range")))
     else:
         fastloop.warmup()        # compiled before the fork, so workers inherit it
         pool = multiprocessing.Pool(workers, _init_worker,
                                     (archive.ablate, archive.rules, archive.body,
                                      plugins.loaded(), archive.score,
                                      archive.search.get("clip_mode", "command"),
-                                     archive.search.get("face_fix", False)))
+                                     archive.search.get("face_fix", False),
+                                     archive.search.get("plastic_range")))
     if tdir:
         os.makedirs(tdir, exist_ok=True)
     path = os.path.join(out_dir, "archive.pkl")

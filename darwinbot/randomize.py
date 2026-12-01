@@ -10,7 +10,9 @@ latency to apply. Ranges follow the tolerances in docs/hardware-dados.md.
 """
 
 import copy
+import dataclasses
 from dataclasses import dataclass
+from typing import Optional
 
 import mujoco
 import numpy as np
@@ -25,10 +27,31 @@ class Ranges:
     joint_loss: tuple = (0.7, 1.5)    # scale on joint friction loss (gear play)
     latency:    tuple = (0, 2)        # whole control periods of command delay
     damping:    tuple = (0.8, 1.2)    # scale on servo damping (motor back-EMF)
+    plastic:    tuple = (1.0, 1.0)    # extra scale on the hard-plastic geoms' friction
 
 
 DEFAULT = Ranges()
-NOMINAL = Ranges((1, 1), (1, 1), (1, 1), (1, 1), (1, 1), (0, 0), (1, 1))
+NOMINAL = Ranges((1, 1), (1, 1), (1, 1), (1, 1), (1, 1), (0, 0), (1, 1), (1, 1))
+
+# --plastic-range LO,HI: absolute plastic friction factors (builder.PLASTIC_FACTOR
+# is the nominal one). None keeps the default randomisation.
+PLASTIC_RANGE: Optional[tuple] = None
+
+
+def set_plastic_range(value) -> None:
+    global PLASTIC_RANGE
+    PLASTIC_RANGE = None if value is None else (float(value[0]), float(value[1]))
+
+
+def active_ranges() -> Ranges:
+    """DEFAULT, or DEFAULT with the plastic range of --plastic-range turned into
+    scales on the nominal plastic factor."""
+    if PLASTIC_RANGE is None:
+        return DEFAULT
+    from darwinbot import builder
+    pf = builder.PLASTIC_FACTOR
+    lo, hi = PLASTIC_RANGE
+    return dataclasses.replace(DEFAULT, plastic=(lo / pf, hi / pf))
 
 
 @dataclass(frozen=True)
@@ -38,7 +61,9 @@ class Variant:
 
 
 def perturb(model: mujoco.MjModel, rng: np.random.Generator,
-            r: Ranges = DEFAULT) -> Variant:
+            r: Ranges = DEFAULT, plastic: Optional[np.ndarray] = None) -> Variant:
+    """plastic: boolean mask over geoms whose friction gets the extra r.plastic
+    scale (one draw per variant); no draw when it is None or r.plastic is (1, 1)."""
     m = copy.copy(model)    # MjModel copy is deep: arrays are duplicated
 
     m.geom_friction[:, 0] *= rng.uniform(*r.friction)
@@ -65,4 +90,6 @@ def perturb(model: mujoco.MjModel, rng: np.random.Generator,
     m.dof_damping[dofs] *= rng.uniform(*r.damping, size=m.nu)
 
     latency = int(rng.integers(r.latency[0], r.latency[1] + 1))
+    if plastic is not None and tuple(r.plastic) != (1.0, 1.0):
+        m.geom_friction[plastic, 0] *= rng.uniform(*r.plastic)
     return Variant(m, latency)

@@ -155,6 +155,9 @@ Score options (`Archive.score`):
   has no effect unless the `basal` rule is on (`--rules basal`).
 - `--turn-tight W`: a tight-turn bonus. A turn's credit grows by up to W times as
   its radius falls below 0.5 m, so a pivot in place pays most. Default 0 (off).
+- `--plastic-range LO,HI`: randomised variants draw the hard-plastic friction factor
+  uniformly in [LO, HI] (absolute, e.g. `0.3,0.7`) instead of the fixed 0.35. Needs
+  `--variants` above 0. Off by default; not gated yet.
 
 Results so far, judged at equal machine time against the default (r5 gate, 2026-11):
 

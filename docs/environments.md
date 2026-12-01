@@ -27,6 +27,7 @@ staircase); more make a generalist. The choice is saved in the archive, so
 | `steps` | six low steps, 3 cm high and 50 cm deep, the first at x = 0.6 m (see below) |
 | `ledges` | staircase of four 6 cm steps, too tall to roll up |
 | `step` | one 3 cm step, 0.50 m ahead of the spawn, 1 m deep |
+| `step7` | the same step, 7 cm high: a robot that slides on its body cannot ride over it |
 | `slope` | 8 degree ramp up from x = 0.5 m |
 | `steep` | the same ramp at 15 degrees |
 | `downhill` | spawn on a plateau, then a 10 degree slope down to the floor |
@@ -49,7 +50,7 @@ Ready sets:
 |-----|--------------|
 | `flat` | flat |
 | `terrain` | flat, rough, steps, rubble |
-| `all` | all of the above except `step` |
+| `all` | all of the above except `step` and `step7` |
 
 ### Changing an environment's measures
 

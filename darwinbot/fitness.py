@@ -66,6 +66,8 @@ Optional rules (darwinbot/rules.py, off by default, switched on per run with
   walk          steer: the straight progress credit and the turn credit of an
                 episode keep (1 - Metrics.body_ground) of it, nothing when the
                 torso walked the whole episode on the ground
+  torso         steer: as walk, with Metrics.torso_ground (the torso volume, where
+                the electronics sit) instead of body_ground; with both, the larger
   energy_abs    every episode: - ENERGY_ABS_W * energy / (M_REF g), M_REF = 1 kg
   basal         once per evaluation: - BASAL_PER_SERVO * n_servos
                 - BASAL_PER_KG * mass (kg), the idle draw and the weight carried;
@@ -241,12 +243,19 @@ def rule_cost(m: Metrics) -> float:
 
 
 def walk_cut(v: float, m: Metrics) -> float:
-    """Rule `walk`: the part of an episode's credit its torso on the ground
-    takes away, body_ground of a positive credit; 0 when the rule is off."""
-    if not rules.active("walk"):
+    """Rules `walk` and `torso`: the part of an episode's credit its body
+    (walk, body_ground) or its torso volume (torso, torso_ground) on the ground
+    takes away from a positive credit; the larger share with both, 0 when
+    both are off."""
+    share = 0.0
+    if rules.active("walk"):
+        share = m.body_ground
+    if rules.active("torso"):
+        share = max(share, m.torso_ground)
+    if share == 0.0:
         return 0.0
     c = credit(v, m)
-    return c * m.body_ground if c > 0 else 0.0
+    return c * share if c > 0 else 0.0
 
 
 def basal_cost(ms: Sequence[Metrics]) -> float:

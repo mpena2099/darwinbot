@@ -70,6 +70,17 @@ def check_kit_profile(path):
                          "\n  ".join(errors))
 
 
+def plastic_range_arg(text: str) -> tuple:
+    """--plastic-range LO,HI: two absolute plastic friction factors, 0 < LO <= HI <= 1.5."""
+    try:
+        lo, hi = (float(v) for v in text.split(","))
+    except ValueError:
+        raise argparse.ArgumentTypeError("expected LO,HI, e.g. 0.3,0.7")
+    if not 0.0 < lo <= hi <= 1.5:
+        raise argparse.ArgumentTypeError("need 0 < LO <= HI <= 1.5")
+    return lo, hi
+
+
 def main():
     # --plugin must load before the parser checks --task and --terrains, which
     # the plugin may add to.
@@ -137,6 +148,11 @@ def main():
                         "its joint offsets (amplitudes at 0) to maximise torso height "
                         "times upright before the normal gait search starts; 0 "
                         "(default) turns it off; stored in the archive")
+    p.add_argument("--plastic-range", type=plastic_range_arg, default=None, metavar="LO,HI",
+                   help="randomised variants draw the hard-plastic friction factor "
+                        "uniformly in [LO, HI] (absolute, e.g. 0.3,0.7) instead of the "
+                        "nominal PLASTIC_FACTOR; needs --variants > 0; off by default; "
+                        "stored in the archive")
     p.add_argument("--deterministic", action="store_true",
                    help="take each batch's results in submission order instead of "
                         "completion order, so the same --seed and --workers repeat a "
@@ -327,7 +343,7 @@ def main():
                   screen=a.screen, clip_mode=a.clip_mode,
                   face_fix=a.face_fix, mirror_ctrl=a.mirror_ctrl, reeval=a.reeval,
                   dns=a.dns, novel_class=a.novel_class,
-                  stand_start=a.stand_start)
+                  stand_start=a.stand_start, plastic_range=a.plastic_range)
     forward = "forward" in a.ablate     # the forward task replaces steer
 
     if not a.preset:

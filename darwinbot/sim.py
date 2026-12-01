@@ -23,7 +23,7 @@ from numba import njit
 
 from darwinbot import ablate, body_options, fastloop
 from darwinbot import morphology as morpho
-from darwinbot.builder import AssemblyRules, build_mjcf, joint_ranges
+from darwinbot.builder import AssemblyRules, build_mjcf, joint_ranges, plastic_factor
 from darwinbot.controller import (CONTROL_DT, RAMP_TIME, SERVO_TORQUE, Controller,
                                   advance_phases, couple_partners)
 from darwinbot.morphology import Morphology, violations
@@ -293,6 +293,13 @@ class Episode:
         self._hit = np.zeros(self.model.ngeom, dtype=bool)
         self._sgeoms = servo_geoms(self.model)
         self._bgeoms = body_geoms(self.model, morph)
+        # hard-plastic robot geoms (builder's _special_geom at priority 2, not the
+        # ground): the ones --plastic-range re-scales in a randomised variant
+        plastic_fr = round(plastic_factor() * terrain.friction, 4)
+        self.plastic_geoms = ((self.model.geom_priority == 2)
+                              & (self.model.geom_bodyid != 0)
+                              & np.isclose(self.model.geom_friction[:, 0], plastic_fr,
+                                           atol=1e-4))
         self._k = 0
         assert self.model.nu == len(self.layout)
 

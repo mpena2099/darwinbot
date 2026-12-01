@@ -111,7 +111,8 @@ def cpu_evaluator(morph: Morphology, terrains: Sequence[Terrain], seconds: float
     var_sets = None
     if variants > 0 and episodes[0].buildable:
         vrng = np.random.default_rng([seed, 1])
-        var_sets = [[randomize.perturb(ep.model, vrng) for _ in range(variants)]
+        var_sets = [[randomize.perturb(ep.model, vrng, randomize.active_ranges(),
+                                       ep.plastic_geoms) for _ in range(variants)]
                     for ep in episodes]
     if var_sets is not None and first_only:
         var_sets = [[vs[0]] for vs in var_sets]
@@ -203,7 +204,9 @@ def stand_start(morph: Morphology, ctrl: np.ndarray, budget: int,
     start = out[genes].copy()
     best_z, best = start, ask_score(start)
     evals = 1
-    if budget > 1:
+    # pycma cannot run in one dimension (its sigma_vec is never sized), so a
+    # body with a single offset gene keeps its start offsets
+    if budget > 1 and len(genes) >= 2:
         opts = {"bounds": [0.0, 1.0], "maxfevals": budget - 1, "verbose": -9,
                 "seed": int(np.random.default_rng(seed).integers(1, 2**31 - 1))}
         es = cma.CMAEvolutionStrategy(start, sigma0, opts)
@@ -339,7 +342,8 @@ def optimise_controller(
         var_sets = None
         if variants > 0:
             vrng = np.random.default_rng([seed, 1])    # leaves rng untouched
-            var_sets = [[randomize.perturb(b.episode.model, vrng)
+            var_sets = [[randomize.perturb(b.episode.model, vrng, randomize.active_ranges(),
+                                           b.episode.plastic_geoms)
                          for _ in range(variants)] for b in batches]
 
         def evaluate_batch(ctrls):

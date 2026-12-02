@@ -62,11 +62,18 @@ def fetch_code() -> str:
     return dest
 
 
+def own_token() -> None:
+    # the kaggle CLI prefers the notebook's own session token, which stops
+    # working after a few hours; drop it so our KAGGLE_API_TOKEN is used
+    os.environ.pop("KAGGLE_API_V1_TOKEN", None)
+
+
 def api_token() -> bool:
     try:
         from kaggle_secrets import UserSecretsClient
         os.environ["KAGGLE_API_TOKEN"] = UserSecretsClient().get_secret(
             "KAGGLE_API_TOKEN")
+        own_token()
         return True
     except Exception as e:
         reason = type(e).__name__
@@ -74,6 +81,7 @@ def api_token() -> bool:
                       recursive=True)
     if files:
         os.environ["KAGGLE_API_TOKEN"] = open(files[0]).read().strip()
+        own_token()
         return True
     print(f"no KAGGLE_API_TOKEN secret ({reason}) and no {TOKEN_DATASET} "
           "dataset: progress is not published")

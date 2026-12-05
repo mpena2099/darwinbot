@@ -224,4 +224,4 @@ def test_default_run_is_bit_identical(tmp_path):
         h.update(np.asarray(e.ctrl).tobytes())
         h.update(repr(e.fitness).encode())
     # measured on the code before the options existed
-    assert h.hexdigest() == "2661c0fe57a6470cece35b274cbc955dba34a4f2"
+    assert h.hexdigest() == "69936b9e9fc3ff4380173b6bd430278e0b719c7c"

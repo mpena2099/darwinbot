@@ -16,7 +16,7 @@ from darwinbot import controller as co
 from darwinbot import evolve
 from darwinbot import fastloop
 from darwinbot import morphology as mo
-from darwinbot.sim import Behaviour, Episode, body_geoms
+from darwinbot.sim import Behaviour, Episode, body_geoms, touch_geoms
 from darwinbot.terrain import flat
 
 LEGS = mo.encode(mo.template(2, wheels=False, yaw=True))
@@ -147,3 +147,33 @@ def test_a_segment_plate_is_body():
     morph, model = _one_module(mo.Node(1, "segment", 0, 1, 0.0, axis="pitch",
                                        length=0.12))
     assert _gid(model, "segment1") in set(body_geoms(model, morph))
+
+
+def test_a_walker_standing_on_its_caps_has_duty():
+    """The walker's tip boxes never reach the ground: it stands on the TPU caps
+    of its free link ends, which now count as touches of their terminal point."""
+    walker = mo.decode(LEGS)
+    ep = Episode(walker, flat(), 2.0)
+    m = ep.run(_ctrl(walker, amp=0.0))
+    assert m.duty > 0.0
+    assert m.body_ground < 0.05
+    names = {mujoco.mj_id2name(ep.model, mujoco.mjtObj.mjOBJ_GEOM, int(g))
+             for g in ep._cgeoms}
+    assert any(n and n.startswith("cap") for n in names)
+
+
+def test_terminal_touch_geoms_cover_the_whole_module():
+    # a claw foot: every collision geom of the module body, hub included
+    morph, model = _one_module(mo.Node(1, "foot", 0, 3, 0.0, foot_rad=0.02,
+                                       foot_shape="claw"))
+    geoms, tip = touch_geoms(model, morph)
+    assert set(geoms) == set(_body_geom_ids(model, "n1"))
+    assert set(tip) == {0}
+    assert _gid(model, "hub1") in set(geoms)
+
+    # a free link end: its tip box and its cap
+    morph, model = _one_module(mo.Node(1, "joint", 0, 3, 0.0, axis="pitch",
+                                       length=0.10))
+    geoms, tip = touch_geoms(model, morph)
+    assert {_gid(model, "tip1"), _gid(model, "cap1")} <= set(geoms)
+    assert set(tip) == {0}

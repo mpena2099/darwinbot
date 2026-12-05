@@ -26,7 +26,7 @@ from darwinbot.controller import (CTRL_LENGTH, RAMP_TIME, SERVO_TORQUE, Params)
 from darwinbot.morphology import Morphology, violations
 from darwinbot.sim import (EPISODE_SECONDS, UPRIGHT_MIN, Metrics, behaviour,
                            body_geoms, control_hold, is_buildable,
-                           servo_geoms, terminal_geoms,
+                           servo_geoms, terminal_geoms, touch_geoms,
                            wrap_angle)
 from darwinbot.terrain import Terrain
 
@@ -57,6 +57,10 @@ class BatchEpisode:
         self.robot = jnp.asarray(model.geom_contype == 2)
         tgeoms, self.twheel = terminal_geoms(model, morph)
         self.tgeoms = jnp.asarray(tgeoms, dtype=int)
+        cgeoms, ctip = touch_geoms(model, morph)
+        self.cgeoms = jnp.asarray(cgeoms, dtype=int)
+        self.ctip = jnp.asarray(ctip, dtype=int)
+        self.n_tips = len(tgeoms)
         self.sgeoms = jnp.asarray(servo_geoms(model), dtype=int)
         self.bgeoms = jnp.asarray(body_geoms(model, morph), dtype=int)
         self.trgeoms = jnp.asarray(np.flatnonzero(model.geom_contype == 4), dtype=int)
@@ -98,7 +102,11 @@ class BatchEpisode:
             # up does not.
             sample = ((k + 1) % self.hold == 0) & ~(done | (ended & ~falling))
             now_touch = self._hits(d, self.tgeoms)
-            touch = touch + sample * now_touch
+            # Duty: a terminal point touches when any of its touch geoms does.
+            duty = jnp.any(
+                (self.ctip[None, :] == jnp.arange(self.n_tips)[:, None])
+                & self._hits(d, self.cgeoms)[None, :], axis=1)
+            touch = touch + sample * duty
             # As in Episode: servo housing and body contact, tilt angle and foot
             # slip speed per tick.
             sgsum = sgsum + sample * jnp.any(self._hits(d, self.sgeoms))

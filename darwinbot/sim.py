@@ -131,6 +131,33 @@ def terminal_geoms(model: mujoco.MjModel, morph: Morphology):
     return np.array(geoms, dtype=int), np.array(wheel, dtype=bool)
 
 
+def touch_geoms(model: mujoco.MjModel, morph: Morphology):
+    """
+    Geom ids that make a terminal point count as touching the ground for duty,
+    with the terminal index of each. A foot or wheel module is touched by any
+    collision geom of its body (hubs and claw capsules included), a free tip by
+    its tip and cap, and any other terminal point by its terminal_geoms geom.
+    These are for the duty touch count only; positions, slip and wheel share
+    keep terminal_geoms.
+    """
+    tgeoms, _ = terminal_geoms(model, morph)
+    geoms, tip = [], []
+    for j, (i, _, _) in enumerate(morph.terminal_points()):
+        kind = morph.nodes[i].kind
+        if kind in ("foot", "wheel"):
+            own = [g for g in _body_geoms_of(
+                model, f"{'w' if kind == 'wheel' else 'n'}{i}")
+                if model.geom_contype[g] != 0]
+        elif mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, f"tip{i}") >= 0:
+            own = [g for g in (mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, n)
+                               for n in (f"tip{i}", f"cap{i}")) if g >= 0]
+        else:
+            own = [int(tgeoms[j])]
+        geoms.extend(own)
+        tip.extend([j] * len(own))
+    return np.array(geoms, dtype=int), np.array(tip, dtype=int)
+
+
 def servo_geoms(model: mujoco.MjModel) -> np.ndarray:
     """MuJoCo geom ids of the servo housings (`servo{i}`)."""
     return np.array([g for g in range(model.ngeom)
@@ -291,6 +318,7 @@ class Episode:
         self.reach = morph.max_reach
         self._robot = self.model.geom_contype == 2
         self._tgeoms, self._twheel = terminal_geoms(self.model, morph)
+        self._cgeoms, self._ctip = touch_geoms(self.model, morph)
         self._hit = np.zeros(self.model.ngeom, dtype=bool)
         self._sgeoms = servo_geoms(self.model)
         self._bgeoms = body_geoms(self.model, morph)
@@ -399,7 +427,11 @@ class Episode:
                 x_mid = float(xpos[0])
             if n % hold == 0:          # behaviour sampled once per control tick
                 now_touch = self._touching()
-                touch += now_touch
+                for j in range(len(touch)):
+                    for k in range(len(self._cgeoms)):
+                        if self._ctip[k] == j and self._hit[self._cgeoms[k]]:
+                            touch[j] += 1.0
+                            break
                 sgsum += bool(self._hit[self._sgeoms].any())
                 bgsum += bool(self._hit[self._bgeoms].any())
                 tgsum += bool(self._hit[self._torso_geoms].any())

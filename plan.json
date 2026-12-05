@@ -1,98 +1,98 @@
 {
- "name": "r6b",
- "train_limit": 25200,
+ "name": "long11",
+ "train_limit": 30000,
  "summary": false,
  "commits": {
-  "code": "a1828f9"
+  "code": "c34927a"
  },
  "islands": {
-  "c-f-611": [
+  "t-661": [
    14,
-   "--terrains flat  --seed 611",
+   "--terrains terrain --seed 661",
    "",
    "code"
   ],
-  "c-f-612": [
+  "t-662": [
    14,
-   "--terrains flat  --seed 612",
+   "--terrains terrain --seed 662",
    "",
    "code"
   ],
-  "c-f-613": [
+  "t-663": [
    14,
-   "--terrains flat  --seed 613",
+   "--terrains terrain --seed 663",
    "",
    "code"
   ],
-  "c-f-614": [
+  "t-664": [
    14,
-   "--terrains flat  --seed 614",
+   "--terrains terrain --seed 664",
    "",
    "code"
   ],
-  "c-f-615": [
+  "t-665": [
    14,
-   "--terrains flat  --seed 615",
+   "--terrains terrain --seed 665",
    "",
    "code"
   ],
-  "p-f-611": [
+  "t-666": [
    14,
-   "--terrains flat --plastic-range 0.3,0.7 --seed 611",
+   "--terrains terrain --seed 666",
    "",
    "code"
   ],
-  "p-f-612": [
+  "t-667": [
    14,
-   "--terrains flat --plastic-range 0.3,0.7 --seed 612",
+   "--terrains terrain --seed 667",
    "",
    "code"
   ],
-  "p-f-613": [
+  "t-668": [
    14,
-   "--terrains flat --plastic-range 0.3,0.7 --seed 613",
+   "--terrains terrain --seed 668",
    "",
    "code"
   ],
-  "p-f-614": [
+  "t-669": [
    14,
-   "--terrains flat --plastic-range 0.3,0.7 --seed 614",
+   "--terrains terrain --seed 669",
    "",
    "code"
   ],
-  "p-f-615": [
+  "t-670": [
    14,
-   "--terrains flat --plastic-range 0.3,0.7 --seed 615",
+   "--terrains terrain --seed 670",
    "",
    "code"
   ],
-  "t-f-611": [
+  "t-671": [
    14,
-   "--terrains flat --rules torso --seed 611",
+   "--terrains terrain --seed 671",
    "",
    "code"
   ],
-  "t-f-612": [
+  "t-672": [
    14,
-   "--terrains flat --rules torso --seed 612",
+   "--terrains terrain --seed 672",
    "",
    "code"
   ],
-  "t-f-613": [
+  "t-673": [
    14,
-   "--terrains flat --rules torso --seed 613",
+   "--terrains terrain --seed 673",
    "",
    "code"
   ],
-  "t-f-614": [
+  "t-674": [
    14,
-   "--terrains flat --rules torso --seed 614",
+   "--terrains terrain --seed 674",
    "",
    "code"
   ],
-  "t-f-615": [
+  "t-675": [
    14,
-   "--terrains flat --rules torso --seed 615",
+   "--terrains terrain --seed 675",
    "",
    "code"
   ]

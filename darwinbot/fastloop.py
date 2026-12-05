@@ -150,8 +150,8 @@ def run_loop(step_fn, model_addr, data_addr, n_steps, hold, dt, torque,
              offset, amp1, ph1, amp2, ph2,
              force, velocity, ctrl, qacc, qvel, xmat, xpos, geom_xpos,
              time_v, ncon_v, warn_v, widx, cptr_v, stride, goff,
-             robot, tgeoms, sgeoms, bgeoms, trgeoms, feet, lat_buf, mid,
-             hit, touch, prev_pos, prev_touch, scratch, out):
+             robot, tgeoms, cgeoms, ctip, sgeoms, bgeoms, trgeoms, feet,
+             lat_buf, mid, hit, touch, prev_pos, prev_touch, scratch, out):
     """Steps the episode. `out` receives the scalars:
     0 energy, 1 yaw, 2 fell, 3 unstable, 4 x_mid (nan if none), 5 zsum,
     6 upsum, 7 ticks, 8 tiltsum, 9 slipsum, 10 sgsum, 11 steps taken,
@@ -220,12 +220,16 @@ def run_loop(step_fn, model_addr, data_addr, n_steps, hold, dt, torque,
                         hit[a] = True
                     if not robot[a]:
                         hit[b] = True
+            # Duty: a terminal point touches when any of its touch geoms does.
+            for j in range(nt):
+                for k in range(cgeoms.shape[0]):
+                    if ctip[k] == j and hit[cgeoms[k]]:
+                        touch[j] += 1.0
+                        break
             nsl = 0.0
             m = 0
             for j in range(nt):
                 tj = hit[tgeoms[j]]
-                if tj:
-                    touch[j] += 1.0
                 if tj and prev_touch[j] and feet[j]:
                     dx = geom_xpos[tgeoms[j], 0] - prev_pos[j, 0]
                     dy = geom_xpos[tgeoms[j], 1] - prev_pos[j, 1]
@@ -416,6 +420,8 @@ class Prepared:
         self.torso = ep.torso
         self.robot = ep._robot.copy()
         self.tgeoms = np.asarray(ep._tgeoms, dtype=np.int64)
+        self.cgeoms = np.asarray(ep._cgeoms, dtype=np.int64)
+        self.ctip = np.asarray(ep._ctip, dtype=np.int64)
         self.sgeoms = np.asarray(ep._sgeoms, dtype=np.int64)
         self.bgeoms = np.asarray(ep._bgeoms, dtype=np.int64)
         self.trgeoms = np.asarray(ep._torso_geoms, dtype=np.int64)
@@ -479,7 +485,8 @@ def run(ep, prep, controller, sim_model, variant_latency, torque, ramp_time, upr
              prep.xmat, prep.xpos, d.geom_xpos,
              prep.time, prep.ncon, prep.warn, prep.widx, prep.cptr,
              prep.info["stride"], prep.info["goff"],
-             prep.robot, prep.tgeoms, prep.sgeoms, prep.bgeoms, prep.trgeoms,
+             prep.robot, prep.tgeoms, prep.cgeoms, prep.ctip,
+             prep.sgeoms, prep.bgeoms, prep.trgeoms,
              prep.feet, lat, mid,
              prep.hit, prep.touch, prep.prev_pos, prep.prev_touch,
              prep.scratch, prep.out)

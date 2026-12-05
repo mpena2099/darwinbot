@@ -206,13 +206,16 @@ def _contacts(
     servo: wp.array(dtype=int),
     body: wp.array(dtype=int),
     tip_of: wp.array(dtype=int),
+    touch_of: wp.array(dtype=int),
     hit: wp.array2d(dtype=float),
+    dutyhit: wp.array2d(dtype=float),
     sghit: wp.array(dtype=float),
     bghit: wp.array(dtype=float),
 ):
     """One thread per contact slot: mark the terminal point it touches, if the
-    other geom is not part of the robot (as Episode._touching), and whether a
-    servo housing or a body geom (not a terminal point) touches the ground."""
+    other geom is not part of the robot (as Episode._touching), whether any of
+    its touch geoms does (for duty), and whether a servo housing or a body geom
+    (not a terminal point) touches the ground."""
     c = wp.tid()
     if c >= nacon[0]:
         return
@@ -223,6 +226,10 @@ def _contacts(
         hit[w, tip_of[a]] = 1.0
     if tip_of[b] >= 0 and robot[a] == 0:
         hit[w, tip_of[b]] = 1.0
+    if touch_of[a] >= 0 and robot[b] == 0:
+        dutyhit[w, touch_of[a]] = 1.0
+    if touch_of[b] >= 0 and robot[a] == 0:
+        dutyhit[w, touch_of[b]] = 1.0
     if (servo[a] != 0 and robot[b] == 0) or (servo[b] != 0 and robot[a] == 0):
         sghit[w] = 1.0
     if (body[a] != 0 and robot[b] == 0) or (body[b] != 0 and robot[a] == 0):
@@ -237,17 +244,18 @@ def _touch(
     feet: wp.array(dtype=int),
     tick_dt: float,
     hit: wp.array2d(dtype=float),
+    dutyhit: wp.array2d(dtype=float),
     touch: wp.array2d(dtype=float),
     prev_pos: wp.array3d(dtype=float),
     prev_touch: wp.array2d(dtype=float),
     slipsum: wp.array(dtype=float),
 ):
-    """Add this tick's touches of the worlds still running, the sliding speed
-    of feet that touched on two consecutive ticks, then clear the contacts."""
+    """Add this tick's duty touches (any geom of the terminal) and the sliding
+    speed of feet that touched on two consecutive ticks, then clear them."""
     w, k = wp.tid()
     on = hit[w, k]
     if live[w] != 0:
-        touch[w, k] = touch[w, k] + on
+        touch[w, k] = touch[w, k] + dutyhit[w, k]
         pos = xpos[w, tip_geom[k]]
         if on > 0.5 and prev_touch[w, k] > 0.5 and feet[k] != 0:
             ddx = pos[0] - prev_pos[w, k, 0]
@@ -257,6 +265,7 @@ def _touch(
         prev_pos[w, k, 1] = pos[1]
         prev_touch[w, k] = on
     hit[w, k] = 0.0
+    dutyhit[w, k] = 0.0
 
 
 @wp.kernel
@@ -317,6 +326,9 @@ class WarpBatchEpisode:
         tip_of = np.full(ep.model.ngeom, -1, dtype=np.int32)   # geom -> terminal index
         tip_of[np.asarray(ep._tgeoms)] = np.arange(self.n_tips, dtype=np.int32)
         self.tip_of = wp.array(tip_of, dtype=wp.int32, device=dev)
+        touch_of = np.full(ep.model.ngeom, -1, dtype=np.int32)  # geom -> terminal
+        touch_of[np.asarray(ep._cgeoms)] = np.asarray(ep._ctip, dtype=np.int32)
+        self.touch_of = wp.array(touch_of, dtype=wp.int32, device=dev)
         self.tip_geom = wp.array(np.asarray(ep._tgeoms, dtype=np.int32),
                                  dtype=wp.int32, device=dev)
         self.feet = wp.array((~np.asarray(ep._twheel)).astype(np.int32),
@@ -373,6 +385,7 @@ class WarpBatchEpisode:
              "done": zeros(n, wp.int32), "fell": zeros(n, wp.int32),
              "live": zeros(n, wp.int32),
              "unstable": zeros(n, wp.int32), "touch": zeros((n, self.n_tips)), "hit": zeros((n, self.n_tips)),
+             "dutyhit": zeros((n, self.n_tips)),
              "theta": zeros((n, nu)), "target": zeros((n, nu)),
              "ring": zeros((n, nlat, nu)),
              "latency": zeros(n, wp.int32), "tick": zeros(n, wp.int32)}
@@ -424,12 +437,13 @@ class WarpBatchEpisode:
                      b["live"]])
         wp.launch(_contacts, dim=d.contact.geom.shape[0], device=dev,
                   inputs=[d.nacon, d.contact.worldid, d.contact.geom,
-                          self.robot, self.servo, self.body, self.tip_of],
-                  outputs=[b["hit"], b["sghit"], b["bghit"]])
+                          self.robot, self.servo, self.body, self.tip_of,
+                          self.touch_of],
+                  outputs=[b["hit"], b["dutyhit"], b["sghit"], b["bghit"]])
         wp.launch(_touch, dim=(d.nworld, self.n_tips), device=dev,
                   inputs=[b["live"], d.geom_xpos, self.tip_geom, self.feet,
                           self.hold * self.dt],
-                  outputs=[b["hit"], b["touch"], b["prev_pos"],
+                  outputs=[b["hit"], b["dutyhit"], b["touch"], b["prev_pos"],
                            b["prev_touch"], b["slipsum"]])
         wp.launch(_servo_ground, dim=d.nworld, device=dev, inputs=[b["live"]],
                   outputs=[b["sghit"], b["bghit"], b["sgsum"], b["bgsum"]])

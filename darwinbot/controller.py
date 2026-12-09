@@ -64,7 +64,7 @@ import math
 import numpy as np
 from numba import njit
 
-from darwinbot import hardware
+from darwinbot import ablate, hardware
 from darwinbot.morphology import MAX_NODES, ActuatorLayout, Morphology
 
 FREQ_RANGE   = (0.3, 1.5)     # Hz; the second harmonic doubles it. Robots and animals
@@ -286,7 +286,10 @@ class Params:
             self.offset[a] = _scale(g[OFFSET], *OFFSET_RANGE)
             self.amp2[a]   = _scale(g[AMP2],   *AMP_RANGE)
             self.phase2[a] = _scale(g[PHASE2], 0.0, 2 * np.pi)
-            self.sigma[a]  = _scale(g[SIGMA],  *SIGMA_RANGE)
+            # The feedback ablation models a servo that reports no load (a PWM
+            # hobby servo): sigma stays 0, so the phase ignores the load.
+            if not ablate.active("feedback"):
+                self.sigma[a] = _scale(g[SIGMA], *SIGMA_RANGE)
             self.steer_gain[a]  = _scale(g[STEER_GAIN], *STEER_GAIN_RANGE)
             self.steer_shift[a] = _scale(g[STEER_SHIFT], *STEER_SHIFT_RANGE)
             self.speed_gain[a]  = _scale(g[SPEED_GAIN], *SPEED_GAIN_RANGE)

@@ -151,6 +151,8 @@ the items release 4 did not reach.
 
 ## Later
 
+- **Bipeds** (release 6): with the release 5 balance sense, a run limited to two legs (`--body "legs=2..2"`), gated against the same run without the IMU; torque at the knee and ankle decides the kit.
+
 - **Shorter release cycles** (how the release is run): release 3
   took about a week from its first gate to the end of training. To shorten it:
   - code-only releases (firmware, tools, docs) ship on their own, without

@@ -1,0 +1,4 @@
+# 2S LiPo, 2200 mAh, through a 6 V regulator for MG996R servos.
+capacity_ah: 2.2            # Ah
+c_rating: 25.0              # discharge rating of a common pack that size
+volts: 6.0                  # V at the servos, after the 6 V regulator (a 2S pack is 7.4 V nominal)

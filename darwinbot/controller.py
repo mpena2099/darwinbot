@@ -75,7 +75,11 @@ OFFSET_RANGE = (-0.6, 0.6)    # rad
 SERVO_SPEED  = hardware.SERVO.speed          # rad/s, STS3215 (12 V) no-load speed
 LOAD_FULL_SCALE = hardware.SERVO.load_full_scale   # fraction of the stall torque that reads as N = 1
 SERVO_TORQUE = hardware.SERVO.stall_torque * LOAD_FULL_SCALE   # N*m: 12 V stall torque with a 30% margin
-WHEEL_RANGE  = (-SERVO_SPEED, SERVO_SPEED)   # signed so wheels may roll either way
+WHEEL_SPEED  = hardware.SERVO.wheel_speed or SERVO_SPEED   # rad/s, a wheel's top speed
+WHEEL_RANGE  = (-WHEEL_SPEED, WHEEL_SPEED)   # signed so wheels may roll either way
+WHEEL_DEADBAND = hardware.SERVO.wheel_deadband * WHEEL_SPEED   # rad/s: slower commands
+                              # do not turn the wheel (a continuous-rotation hobby servo)
+LOAD_FEEDBACK = hardware.SERVO.load_feedback   # False: a servo that reports no load
 SIGMA_MAX    = 3.0            # rad/s; signed, load sign depends on the mounting
 SIGMA_RANGE  = (-SIGMA_MAX, SIGMA_MAX)
 STEER_GAIN_RANGE  = (-1.0, 1.0)     # amplitude factor 1 + c * gain, kept in [0, 2]
@@ -288,7 +292,8 @@ class Params:
             self.phase2[a] = _scale(g[PHASE2], 0.0, 2 * np.pi)
             # The feedback ablation models a servo that reports no load (a PWM
             # hobby servo): sigma stays 0, so the phase ignores the load.
-            if not ablate.active("feedback"):
+            # A profile with load_feedback: false does the same.
+            if LOAD_FEEDBACK and not ablate.active("feedback"):
                 self.sigma[a] = _scale(g[SIGMA], *SIGMA_RANGE)
             self.steer_gain[a]  = _scale(g[STEER_GAIN], *STEER_GAIN_RANGE)
             self.steer_shift[a] = _scale(g[STEER_SHIFT], *STEER_SHIFT_RANGE)
@@ -338,6 +343,10 @@ def apply_commands(p: "Params", command: float, speed: float = 1.0,
     p.amp2 = np.where(p.wheel, p.amp2_base, amp2_base * gain)
     p.offset = np.where(p.wheel, np.clip(p.offset_base + shift, *WHEEL_RANGE),
                         p.offset_base + shift)
+    if WHEEL_DEADBAND > 0.0:
+        # the servo's own dead band, not the firmware's: the robot sends the
+        # command as is and the hardware ignores the small ones
+        p.offset = np.where(p.wheel & (np.abs(p.offset) < WHEEL_DEADBAND), 0.0, p.offset)
 
 
 class Controller:

@@ -57,21 +57,57 @@ better on both flat ground and terrain, and a census of body shapes showed
 that new shapes do appear but rarely find a gait. That question moves to
 release 4.
 
-## After release 3
+## Release 4
 
-Release 4 puts training speed first, then three changes that open body plans
-the current limits hold back.
+Release 4 aimed at diverse robots that cross rough ground and are fun to watch.
+Dragging the body is accepted if the robot crosses. It did not pass its gates
+for clean walking, which moves to release 5.
 
-- **Shorter release cycles** (release 4, how the release is run): release 3
-  took about a week from its first gate to the end of training. To shorten it:
-  - code-only releases (firmware, tools, docs) ship on their own, without
-    waiting for a training run from scratch;
-  - every gate is sized right from the start, two seeds and enough batches,
-    all arms in parallel on Kaggle, instead of short gates that show nothing
-    and have to be run again;
-  - the speed levers below, worth 2 to 3 times less time per batch;
-  - a Kaggle GPU island whenever the weekly quota allows it.
-- **Faster training, the levers left out of release 3** (release 4, first):
+What it did:
+
+- **Measurement fixes**:
+  - Body contact (PR #121, BODY_MODEL 27): a foot or wheel counts as a whole,
+    and passive terminals (skid, caster, tail, spike) and segment plates count
+    as body.
+  - Duty (PR #127, BODY_MODEL 28): a terminal counts as touching when any of its
+    geoms touches. Printed parts (foot hub, claw capsules, link cap) took the
+    ground contact, so walkers read duty near 0 and were named belly. Re-measured
+    on one archive, belly 54 / roll 6 became belly 42 / trot 11 / walk 1 /
+    roll 6.
+- **step7 terrain**: one 7 cm step that a robot sliding on its body cannot ride
+  over.
+- **Opt-in options**, all off by default:
+  - rule `walk`: keeps only `1 - body_ground` of a steer episode's straight
+    progress and turn credit;
+  - rule `torso`: the same with `torso_ground`, the share of ticks the torso
+    volume touches the ground (`--device warp` refuses it);
+  - `--stand-start N`: a short CMA-ES over the joint offsets of a new body,
+    maximising torso height times upright on flat ground before its gait search;
+  - `--plastic-range LO,HI`.
+- **Gates**, all failed:
+  - r6a, rule `walk`: robots that move collapse, the `--axes body` archive is unstable, and
+    `--stand-start` has no effect.
+  - r9s: failed as written. Legged robots reached 1.7x the control where 2x was
+    required, with fewer crossers and unequal compute.
+  - r10t, rule `torso`, rule against control, three seeds pooled: walkers 1 vs 3,
+    movers 67 vs 73, QD score -1.57 vs 10.54, crossers 50 vs 55.
+- **Shipped**: the merged long runs (Kaggle CPU islands, TPU islands, one machine
+  at night), with the default search and score.
+
+The weak point: polishing a chosen robot raises its speed but drifts it
+back to dragging. Penalising drag in the score kills movement, so drag is not
+penalised by default. Clean walking is still the weak point. It moves to
+release 5, where a balance sense (IMU) is the main lever.
+
+## Release 5
+
+Release 5 brings a cheap hardware kit and a real robot built from it, and takes
+the items release 4 did not reach.
+
+- **A cheap hardware kit and a real robot**: MG996R PWM hobby servos without
+  load feedback, their continuous-rotation version on wheels, and an MPU-6050
+  IMU, with one real robot built from them.
+- **Faster training, the levers left out of release 3** (release 5, first):
   release 3 brings the compiled loop's successors (diagonal and focused
   CMA-ES steps, one physics variant per candidate, a quick screen before the
   inner loop), worth about 2 to 3 times fewer evaluations per body. Still to
@@ -85,47 +121,52 @@ the current limits hold back.
   - a cheaper `mj_step`: collision geoms that only matter for assembly, and
     solver iterations, measured first and changed only if the physics stays
     the same.
-- **The score rules, one at a time** (release 4): `energy_abs`, `turn_forward`,
-  `fall_zero` and `body_ground` each passed or nearly passed a short gate,
-  but together they left almost no robot that moves (9 and 0 movers against
-  35 and 31 without them, two seeds, flat, 22 to 37 batches), so long9 runs
-  without them. Each one gets its own run against no rules, from scratch,
-  with two seeds and at least 80 batches, and the user's review in replay,
-  before it enters a long run. A rule that drops the movers fails.
-- **Coupled oscillators on the GPU backends** (release 4): `sim_gpu.py` (MJX)
+- **Coupled oscillators on the GPU backends** (release 5): `sim_gpu.py` (MJX)
   and `sim_warp.py` (MuJoCo Warp) do not simulate the coupling that release 3
   adds to the controller, so `--device gpu` and `--device warp` refuse to
   train until they do and a GPU session checks their parity with the CPU.
-- **Turning in place** (release 4): the `steer` task trains turns while the
+- **Turning in place** (release 5): the `steer` task trains turns while the
   robot walks at full speed, so on the real robot a turn at speed 0 only bends
   its slowest gait. An extra episode, turning with as little displacement as
   possible, would teach it. It enters the score as one more term, weighted
   like the half-speed episode, so a robot that only spins cannot lead; the
   gate checks that variety does not shrink and that spin-only robots gain no
   cells, and weighs the extra quarter of evaluation cost.
-- **Balance sense, optional** (release 4): an IMU on the ESP32 (an MPU-6050, for example)
+- **Balance sense, optional** (release 5): an IMU on the ESP32 (an MPU-6050, for example)
   feeding the torso's tilt back into the controller through evolved gains that
   start at zero, so each leg can correct a lean. Today the controller only
   feels each servo's load, so evolution favours bodies that are stable on their
   own. A robot built without an IMU keeps working: the gains are simply unused.
-- **A fixed passive wheel** (release 4): a small free-rolling wheel whose axle
+- **A fixed passive wheel** (release 5): a small free-rolling wheel whose axle
   is fixed to its segment, so it rolls easily along the body and resists
   sliding sideways, the way a snake's belly scales do and the way snake robots
   such as Hirose's ACM move. Today `caster` swivels freely and `skid` slides
   the same way in every direction, so lateral undulation has nothing to push
   against. Cheap to print and plain to simulate, since MuJoCo already handles
   free wheels.
-- **A review of the body limits** (release 4): `MAX_NODES = 20` modules and
+- **Build one robot**: no robot has been built yet. `tools/check_assembly.py`
+  and `tools/render_assembled.py` already check the printed parts on screen;
+  next, measure a real STS3215, correct `parts.py`, and print one bracket,
+  link and horn adapter to test the fit before a whole robot.
+
+## Later
+
+- **Shorter release cycles** (how the release is run): release 3
+  took about a week from its first gate to the end of training. To shorten it:
+  - code-only releases (firmware, tools, docs) ship on their own, without
+    waiting for a training run from scratch;
+  - every gate is sized right from the start, two seeds and enough batches,
+    all arms in parallel on Kaggle, instead of short gates that show nothing
+    and have to be run again;
+  - the speed levers in release 5, worth 2 to 3 times less time per batch;
+  - a Kaggle GPU island whenever the weekly quota allows it.
+- **A review of the body limits**: `MAX_NODES = 20` modules and
   `MAX_SERVOS = 16` servos fit a dog or a two-servo-leg spider, but leave a
   centipede with about five leg pairs once six spine servos are spent. Raising
   them grows the genome and the inner loop's search, and a robot with 24
   servos needs another battery and wiring (16 STS3215 already peak above
   30 A on a 3S pack), so each step up is weighed against training time and
   build cost.
-- **Build one robot**: no robot has been built yet. `tools/check_assembly.py`
-  and `tools/render_assembled.py` already check the printed parts on screen;
-  next, measure a real STS3215, correct `parts.py`, and print one bracket,
-  link and horn adapter to test the fit before a whole robot.
 - **A search that learns where to mutate** (CMA-ME / CMA-MAE): in these
   MAP-Elites variants a CMA-ES learns which directions in the genome fill new
   cells or improve old ones; pyribs ships them. A first try perturbed all 300
@@ -178,7 +219,7 @@ the current limits hold back.
   which is not shown; a weak island spreads to the others; and every session
   change gets one more step that can fail. `tools/kaggle/islands.py` already
   resumes islands from a merged archive.
-- **Walking or rolling as the ground asks** (release 4, a wheel-stall switch,
+- **Walking or rolling as the ground asks** (a wheel-stall switch,
   no IMU needed): a robot with legs ending in wheels rolls by default and walks
   when it is stuck. The wheels drive while the legs hold a posture; when the
   wheels are commanded to turn but barely move (the gap between commanded and
@@ -196,7 +237,7 @@ the current limits hold back.
   (best wheeled-legged 0.35 and 0.25 against 0.46 and 0.45), because a wheel
   rolling freely already carries load (the signal sat between 0.4 and 0.6) and
   evolution used the gene as a fixed leg weakener.
-- **Tuning the gait on the real robot** (release 4, once a robot is built):
+- **Tuning the gait on the real robot** (once a robot is built):
   controllers optimised only in simulation lose a large part of their
   performance on a real modular legged robot, and learning on the robot itself
   beat them in 11 of 18 tasks ([a 2024 study, PMC11269725](https://pmc.ncbi.nlm.nih.gov/articles/PMC11269725)).

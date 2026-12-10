@@ -100,13 +100,3 @@ def test_pool_worker_receives_the_ablations():
     evolve._init_worker(("friction", "ranges"))
     assert ablate.active("friction") and ablate.active("ranges")
     assert not ablate.active("assembly")
-
-
-def test_feedback_ablation_zeroes_sigma():
-    from darwinbot import controller as co
-    morph = mo.template(2)
-    ctrl = np.full(co.CTRL_LENGTH, 0.95)
-    layout = morph.layout()
-    assert np.any(co.Params(ctrl, layout).sigma != 0.0)
-    ablate.set_active(["feedback"])
-    assert np.all(co.Params(ctrl, layout).sigma == 0.0)

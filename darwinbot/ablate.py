@@ -9,12 +9,10 @@ simulation only (`sim.py`); `sim_gpu.py` does not read it.
   friction  hard plastic grips like TPU (PLASTIC_FACTOR = 1)
   assembly  printed-part overlaps are allowed at the spawn (only servo overlaps count)
   forward   the forward task replaces steer (applied by train.py, not read here)
-  feedback  no load feedback: every joint's sigma is 0, as with a PWM servo that
-            reports no load (controller.Params)
 """
 from typing import Iterable
 
-NAMES = ("ranges", "friction", "assembly", "forward", "feedback")
+NAMES = ("ranges", "friction", "assembly", "forward")
 
 _active: frozenset = frozenset()
 

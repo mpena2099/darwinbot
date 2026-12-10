@@ -13,6 +13,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `train.py --stand-start N` (off by default): an offset-only CMA-ES pre-search for a random new body, maximising torso height times upright on flat ground before its gait search starts (#122).
 - `train.py --plastic-range LO,HI` (off by default, needs `--variants` above 0): each randomised variant draws one friction factor in [LO, HI] for the hard-plastic geoms (#123).
 - Terrain `step7`: one 7 cm step, which a robot sliding on its body cannot ride over (#125).
+- `--ablate feedback`: trains with the load feedback off, as on a servo that reports nothing back (#128).
+- MG996R kit (`profiles/kits/mg996r.yaml`): MG996R hobby servos at 6 V on the joints, their continuous-rotation version on the wheels, a 2S pack and an ESP32 with a PCA9685 PWM driver. Optional servo keys `load_feedback`, `travel`, `wheel_speed` and `wheel_deadband`, whose defaults keep the STS3215 behaviour (#129).
+- Firmware: `driver: pwm` drives the servos through a PCA9685 (joint and wheel pulses, limp on torque off), an MPU-6050 reports roll and pitch in the telemetry, and the control file carries `wheel_speed` and `driver` (#130).
+- MG996R profile: case, axis and horn measures from the datasheet, cradle masses from the cradle volume; the case-screw pattern is an estimate (#133).
 - CI check `changelog`: a pull request that changes `darwinbot/`, `experiments/`, `firmware/` or `tools/` must update this file, unless it carries the `no-changelog` label.
 
 ### Changed

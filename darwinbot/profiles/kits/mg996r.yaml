@@ -1,7 +1,0 @@
-# Cheap kit: MG996R hobby servos (PWM, no load feedback) on a 2S pack through a
-# 6 V regulator, ESP32 with a PCA9685 PWM driver. docs/hardware-profiles.md.
-servo: mg996r
-battery: 2s-2200mah
-electronics: esp32-pca9685
-material: pla-tpu
-printer: bed-220mm

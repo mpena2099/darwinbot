@@ -64,15 +64,6 @@ class Servo:
     horn_bore_d: float
     horn_thickness: float
 
-    # Optional keys (a profile without them is the STS3215 behaviour):
-    load_feedback: bool = True   # False: the servo reports no load (a PWM hobby
-                                 # servo), so every joint's sigma is 0
-    travel: float = 0.0          # rad, +/- limit of a joint; 0 keeps the per-axis
-                                 # defaults (builder.JOINT_RANGE)
-    wheel_speed: float = 0.0     # rad/s, top speed of a wheel module; 0 = speed
-    wheel_deadband: float = 0.0  # fraction of wheel_speed under which a wheel
-                                 # command does not turn the wheel
-
 
 @dataclass(frozen=True)
 class Battery:
@@ -120,13 +111,7 @@ ELECTRONICS_DEFAULTS = {
     "hole_d": Electronics.hole_d,
     "screw_d": Electronics.screw_d,
 }
-SERVO_DEFAULTS = {
-    "load_feedback": Servo.load_feedback,
-    "travel": Servo.travel,
-    "wheel_speed": Servo.wheel_speed,
-    "wheel_deadband": Servo.wheel_deadband,
-}
-DEFAULTS = {"electronics": ELECTRONICS_DEFAULTS, "servo": SERVO_DEFAULTS}
+DEFAULTS = {"electronics": ELECTRONICS_DEFAULTS}
 
 
 def hole_points(holes):

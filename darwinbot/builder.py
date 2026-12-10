@@ -34,7 +34,7 @@ from typing import Dict, Tuple
 import numpy as np
 
 from darwinbot import ablate, hardware
-from darwinbot.controller import SERVO_SPEED, SERVO_TORQUE, WHEEL_SPEED
+from darwinbot.controller import SERVO_SPEED, SERVO_TORQUE
 from darwinbot.morphology import (AXIS_LOCAL, CASTER_FORK_SIZE, CASTER_WHEEL_T,
                                   CLAW_LENGTH, CLAW_RADIUS, CLAW_SPREAD,
                                   ELECTRONICS_BOX, ELBOW_BOSS_R, FIN_HALF_W,
@@ -59,8 +59,6 @@ ROBOT_FRICTION = "1.0 0.02 0.001"
 SPAWN_CLEARANCE = 0.02   # m of air under the lowest foot at spawn
 
 JOINT_RANGE = {"yaw": 0.9, "pitch": 1.3, "roll": 0.9}   # +/- rad
-if hardware.SERVO.travel > 0.0:   # a servo that turns less (a 180 degree hobby servo)
-    JOINT_RANGE = {k: min(v, hardware.SERVO.travel) for k, v in JOINT_RANGE.items()}
 # Back-EMF as viscous damping: torque falls linearly from SERVO_TORQUE at rest
 # to zero at SERVO_SPEED, the datasheet no-load speed. With 0.56 the servo
 # topped out at 2.3 rad/s, under half the real one, and any stride faster than
@@ -496,7 +494,7 @@ def _node_xml(morph: Morphology, node, frames, children, actuators: list,
         axle = np.array([0.0, morph.wheel_axis_sign(rot), 0.0])
         actuators.append(
             f'<velocity name="{name}" joint="{name}" kv="{WHEEL_KV}" '
-            f'ctrlrange="{-WHEEL_SPEED} {WHEEL_SPEED}" '
+            f'ctrlrange="{-SERVO_SPEED} {SERVO_SPEED}" '
             f'forcerange="{-SERVO_TORQUE} {SERVO_TORQUE}"/>')
         layout.append(Actuator(i, "wheel", "wheel"))
         inner = f"""{_servo_box(i, "yaw", _servo_mass(morph, node), friction)}

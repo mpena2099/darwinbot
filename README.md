@@ -80,6 +80,7 @@ The release also carries the archives (`showcase-*.pkl` and `long8-*.pkl`, body 
 To print one of them, take its package from the
 [showcase-3 release](https://github.com/mpena2099/darwinbot/releases/tag/showcase-3),
 which fixes the elbow parts of the four robots that have one.
+Every release and unreleased change is listed in the [changelog](CHANGELOG.md).
 
 ## Documentation
 

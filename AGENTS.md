@@ -89,3 +89,4 @@ The plan is in `docs/roadmap.md` (Next, Later, and the ROS 2 extension). Notes f
 - Hardware values come from the profile YAMLs in `darwinbot/profiles/`, documented in `docs/hardware-dados.md`. The servo measures in `parts.py` come from the SO-ARM100 STEP model of the STS3215, not from a caliper, until someone measures a real servo.
 - `.scratch/` is a scratch area outside git; `checkpoints/`, `exports/` and `*.mp4` stay out too.
 - Commit messages and pull request descriptions carry no AI attribution.
+- Every pull request that changes behaviour adds a line under `## [Unreleased]` in `CHANGELOG.md` (Added, Changed, Fixed or Removed, with the PR number). At a release, that section becomes the `showcase-N` entry and the GitHub release notes are taken from it. CI fails a pull request that changes `darwinbot/`, `experiments/`, `firmware/` or `tools/` without touching `CHANGELOG.md`, unless it carries the `no-changelog` label.

@@ -1,0 +1,138 @@
+# Changelog
+
+All notable changes to DarwinBot. Releases are tagged `showcase-N` on GitHub; each release page carries the archives, snapshots and export packages.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- Rule `walk` (opt-in, off by default): a steer episode keeps only `1 - body_ground` of its straight progress and turn credit, so a robot that walks earns it and one that slides on its torso does not (#122).
+- Rule `torso` (opt-in, off by default): `Metrics.torso_ground`, the share of ticks the torso volume (plate, electronics, battery) touches the ground; a steer episode keeps `1 - torso_ground` of its credit. Measured on the CPU, the compiled loop and MJX; `--device warp` refuses it (#124).
+- `train.py --stand-start N` (off by default): an offset-only CMA-ES pre-search for a random new body, maximising torso height times upright on flat ground before its gait search starts (#122).
+- `train.py --plastic-range LO,HI` (off by default, needs `--variants` above 0): each randomised variant draws one friction factor in [LO, HI] for the hard-plastic geoms (#123).
+- Terrain `step7`: one 7 cm step, which a robot sliding on its body cannot ride over (#125).
+- CI check `changelog`: a pull request that changes `darwinbot/`, `experiments/`, `firmware/` or `tools/` must update this file, unless it carries the `no-changelog` label.
+
+### Changed
+
+- Body contact: a foot or wheel counts as a whole, and passive terminals count as body. BODY_MODEL 27 (#121).
+- Duty counts a terminal as touching when any of its geoms touches the ground. BODY_MODEL 28; archives from body model 27 and older are refused, so migrate them with `experiments/migrate_archive.py` (#127).
+
+### Fixed
+
+- `--stand-start` skips its CMA-ES for a single offset gene, since pycma cannot run in one dimension (#123).
+- Kaggle train kernel: it drops the notebook's own session token, so the CLI uses `KAGGLE_API_TOKEN` (#126).
+
+## [showcase-3] - 2026-11-30
+
+showcase-3 is a fixes and tools release. It has no new robots: the showcase stays the robots of showcase-1 and showcase-2, with the showcase-2 elbow packages re-exported.
+
+### Added
+
+- Coupled phase oscillators: each joint's phase is pulled toward its nearest joint ancestor, and limb roots form a ring. Two genes per slot, `COUPLE_K` (0 to 4 rad/s) and `COUPLE_LAG` (#118).
+- Coupling starts at 0 in a random controller, so strength 0 is exactly the old controller (#118).
+- Elbow fin: a servo on an elbow now has its fin in the simulation and in the printed link; the spawn check refuses a floating elbow (#119).
+- `train.py --inner-strategy diagonal+focused --variant-mode first`: about twice the batches in the same time.
+- `train.py --deterministic`: batch results are taken in submission order, so the same seed and workers give the same archive.
+- `train.py --axes r1` (release-1 descriptors on a 500-cell grid) and `--axes c300` (300 cells). Stored in the archive; new archives only.
+- `train.py --mutation-bias remove`, `--tie-parts EPS`, `--novel-class F`: search settings stored in the archive.
+- Search options, all off by default and stored in the archive: `--parent-selection novelty-rank`, `--clip-mode headroom`, `--face-fix`, `--mirror-ctrl`, `--reeval N`, `--dns K`, and the body token `live-servos` (rejects joints with under 8 degrees of range).
+- Score rules `energy_abs`, `turn_forward`, `fall_zero`, `body_ground` and `basal`, all off by default.
+- Rule `basal`: a standing cost per servo and per kg, charged once per evaluation.
+- `train.py --basal-scale`, `--basal-mode relative`, `--basal-servo-share`, `--basal-part-share`, `--turn-scale`, `--turn-in-place`, `--turn-cap-deg` and `--turn-tight` tune the score. All are stored in the archive.
+- `Behaviour.body_ground` as a seventh field; records without it load with 0.0.
+- `firmware/esp32` (PlatformIO): a Wi-Fi web page with a joystick and live telemetry, USB serial commands, and an optional micro-ROS build. Built in CI; not yet tested on hardware.
+- `experiments/strip_test.py`: runs a robot across a low-friction strip at several positions and reports how often it stays upright and crosses.
+- `experiments/critic.py`: a numeric defect report for chosen robots, to screen them before an eye review. Never a score.
+- Stable robot names, `<type>-<uid>`, kept through polish, prune and migrate.
+- `snapshot.py` records robots from several archives in one snapshot.
+
+### Changed
+
+- BODY_MODEL goes from 23 to 26. Archives of BODY_MODEL 20 to 25 migrate with `python experiments/migrate_archive.py old.pkl --out new.pkl`, which re-tunes each controller briefly (`--budget`, 60 evaluations by default).
+- Robot names change to `<type>-<uid>`; a name from an older archive (`<type>-<cell>`) does not carry over.
+- Control file format is 5, with the coupling genes. Older formats still load.
+- `--device gpu` and `--device warp` refuse a coupled controller.
+- `prune.py` runs its leaf trials in parallel.
+- `validate` and `showcase.py` take `--max-body`.
+- `showcase.py` validates the polished and the pruned version of each robot and ships the one that passes, and runs polish and prune once per robot, each on a one-robot archive.
+- Re-exported packages: `preset-5servos-low-roll`, `nowheels-6servos-low-belly-498`, `flatsteps-10servos-mid-belly` and `flat-10servos-mid-belly` carry the elbow fin. Each keeps the showcase body and passes the assembly check. `flat-3servos-low-roll` has no elbow and is unchanged.
+
+### Fixed
+
+- Elbow fin: a servo on an elbow hung 12 to 20 mm from its link with no part in between, in the simulation and in the printed link (#119). The showcase-2 packages with elbows are re-exported.
+- The body on the ground is measured (`body_ground`), so a robot that slides on its body is named `belly`, not `roll`.
+
+## [showcase-2] - 2026-11-17
+
+showcase-2 is the second set of robots published from this project, with the code that trained them. The robots are trained on 8 s episodes with BODY_MODEL 23.
+
+Known issue: the packages of `flat-10servos-mid-belly`, `flatsteps-10servos-mid-belly`, `preset-5servos-low-roll` and `nowheels-6servos-low-belly-498` have a servo on an elbow with no part between it and its link. Use the fixed packages of showcase-3 for those four robots.
+
+### Added
+
+- Driven wheels reach a 100 mm radius, from 60 mm.
+- A wheel width gene sets the wheel from 10 to 60 mm.
+- The spine holds up to six segments, from two.
+- A random body can start a limb as a single wheel on the torso.
+- Speed command: two genes per joint, so a robot can be asked to walk slower or faster. The steer task adds a half-speed episode. The firmware core applies it (`set_speed`).
+- Five optional score rules behind `--rules`: worse turn, forward turns, tilt, slip and servo on the ground.
+- `--body` limits the modules, servos, legs, size and print bed that evolution may build.
+- Hardware kits: every hardware number comes from one YAML profile stored in the archive (#55). A kit names one file per component: servo, battery, electronics, material and printer (#58). The electronics board is a kit component (#86).
+- `check_kit` checks ranges, units and cross checks of a kit; `train.py --profile` refuses a kit with errors (#62).
+- Robots written by hand in YAML, seeded into an archive, with parts locked against mutation (#56).
+- Plugins add tasks and terrains from a file named with `--plugin`, stored by name and SHA-256 (#59).
+- `export` writes `robot.urdf` with the simulated masses, inertias, joint axes and limits (#64). `export --organic` re-simulates with hollowed links (#65, #66).
+- A power estimate from the simulated servo torque is part of the export and validate reports.
+- `replay --robot` opens a hand-written robot file with no archive (#61); `replay --watch` reloads it when saved (#84); `replay --list` filters with `--where` (#67).
+- `snapshot.py` records archived robots so a later code version can still play them (#53).
+- `validate` passes a robot only when it is robust: mean and 5th percentile loss, falls, and every terrain. `--unseen` adds untrained grounds.
+- `showcase.py` runs the showcase chain in one command.
+- Terrain parameters on the command line, for example `--terrains "steps:rise=0.08:run=0.3,slope:degrees=12"` (#63).
+- The progressive stairs example grows risers from 4 to 17 cm on 28 cm treads (#60).
+- Golden tests pin MJCF, metrics, behaviour, type name and export hashes for fixed bodies (#82, #85).
+
+### Changed
+
+- BODY_MODEL goes from 20 to 23. An archive from another model is refused with a message that names `migrate_archive.py`.
+- `migrate_archive.py` moves an archive across BODY_MODEL versions (#74). Versions 20 to 21 rescale the wheel radius gene; 21 to 22 writes the wheel width gene and the speed genes; 22 to 23 is identity.
+- Migration searches each controller again, drops bodies that are no longer buildable, and rebuilds the archive with five axes and 800 cells. A custom kit is kept only with `--profile keep`.
+- Servo count is an archive axis again: five CVT axes and 800 cells per archive.
+- Episodes default to 8 s in `train.py` and `seed.py`. `--seconds` re-evaluates every elite with a new episode length (#75).
+- Progress counts the second half of the episode, so scores change after migration.
+- Control file format is 4, with the speed genes and `servo_speed`. Formats 2 and 3 still load.
+- Snapshots of showcase-1 robots play unchanged with any later code.
+- The per-step episode loop is compiled with Numba and is bit-identical to the Python loop, which stays behind `DARWINBOT_PY_LOOP=1`.
+- `make_readme_figures --robot` takes robots from different archives, each on its own terrain (#89).
+- Behaviour is a named record of six fields instead of a positional vector (#83).
+- `dims.py` is the one home for the printed-part dimensions (#79).
+
+### Fixed
+
+- A run stays alive when one body fails to evaluate (#72).
+- A fully blocked joint keeps a 1 mrad limit each way instead of free travel (#73).
+- A fall before half-way scores no progress (#77).
+- Passive parts use their turned frame for the spawn height, and `mj_setConst` runs after a physics perturbation (#77).
+- The speed clip includes the load feedback (#77).
+- A blown-up GPU episode reports 0 displacement, yaw and progress (#69).
+- Derived archives keep `ablate`, `rules`, `profile`, `locked` and `plugin` (#69).
+- A servo is never placed on a torso face by default, and retyping a segment drops its child segment (#69).
+- Mutation no longer offers disabled module kinds, and rotation steps wrap around (#78).
+- No foot is billed for a free spring tip (#70).
+- `polish --workers` starts its worker pool instead of respawning failing workers (#106).
+
+## [showcase-1] - 2026-11-07
+
+The polished and pruned robots of the first showcase: 13 robots, body model 20, the ones in the README figures and the Results page.
+
+### Added
+
+- `showcase.pkl`: the 13 robots as an archive. Replay any of them with `experiments/replay.py --archive showcase.pkl --list`.
+- `validate.py`, `export.py` and `tools/render_assembled.py` take the same `--archive`.
+
+[Unreleased]: https://github.com/mpena2099/darwinbot/compare/showcase-3...HEAD
+[showcase-3]: https://github.com/mpena2099/darwinbot/releases/tag/showcase-3
+[showcase-2]: https://github.com/mpena2099/darwinbot/releases/tag/showcase-2
+[showcase-1]: https://github.com/mpena2099/darwinbot/releases/tag/showcase-1

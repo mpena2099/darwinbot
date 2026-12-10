@@ -65,6 +65,25 @@ def test_short_parity(wheels):
            _ref(morph, ctrls, commands, 1.0))
 
 
+def test_coupling_parity():
+    """Nonzero couple_k with partners present: the Warp phase kernel adds the
+    same coupling as controller.advance_phases."""
+    morph = mo.template(2)
+    assert (co.couple_partners(morph) >= 0).any()
+    rng = np.random.default_rng(4)
+    ctrls = np.stack([co.random_controller(rng) for _ in range(4)])
+    ctrls[:, 1 + co.COUPLE_K::co.CTRL_PER_NODE] = 0.4
+    commands = np.array([[-1.0, 1.0], [0.0, 1.0], [1.0, 1.0], [0.0, 0.5]])
+    batch = WarpBatchEpisode(morph, te.get_terrains("flat")[0], seconds=1.0,
+                             device=DEVICE)
+    ref = _ref(morph, ctrls, commands, 1.0)
+    _check(batch.run_batch(ctrls, commands), ref)
+    # The case is not vacuous: the same controller with k = 0 moves otherwise.
+    plain = ctrls.copy()
+    plain[:, 1 + co.COUPLE_K::co.CTRL_PER_NODE] = 0.0
+    assert abs(_ref(morph, plain[:1], commands[:1], 1.0)[0].dx - ref[0].dx) > 1e-4
+
+
 def test_body_ground_parity():
     """Bodies that drag (random trees, random controllers) report the same
     share of ticks with a non-terminal geom on the ground as the CPU."""

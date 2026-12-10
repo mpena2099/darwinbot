@@ -93,9 +93,10 @@ the current limits hold back.
   with two seeds and at least 80 batches, and the user's review in replay,
   before it enters a long run. A rule that drops the movers fails.
 - **Coupled oscillators on the GPU backends** (release 4): `sim_gpu.py` (MJX)
-  and `sim_warp.py` (MuJoCo Warp) do not simulate the coupling that release 3
-  adds to the controller, so `--device gpu` and `--device warp` refuse to
-  train until they do and a GPU session checks their parity with the CPU.
+  and `sim_warp.py` (MuJoCo Warp) now simulate the coupling that release 3
+  adds to the controller, so `--device gpu` and `--device warp` train again.
+  Their parity with the CPU (`tests/test_sim_gpu.py`, `tests/test_sim_warp.py`)
+  is written but still has to pass in a GPU session.
 - **Turning in place** (release 4): the `steer` task trains turns while the
   robot walks at full speed, so on the real robot a turn at speed 0 only bends
   its slowest gait. An extra episode, turning with as little displacement as

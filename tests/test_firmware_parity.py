@@ -69,7 +69,7 @@ def _tick_lines(c, loads, limits):
 
 
 def _write_case(path, ctrl, loads, command=0.0, speed=1.0, servo_speed=co.SERVO_SPEED,
-                partners=None, prefix=None):
+                partners=None, prefix=None, wheel_speed=None):
     """Write a case file; expected targets come from controller.py.
 
     With prefix, the controller first runs those ticks, then a "reset" line,
@@ -86,6 +86,8 @@ def _write_case(path, ctrl, loads, command=0.0, speed=1.0, servo_speed=co.SERVO_
                       (p.omega / (2 * np.pi), co.RAMP_TIME,
                        round(1 / co.CONTROL_DT), n, co.LOAD_FULL_SCALE,
                        command, speed, servo_speed))]
+    if wheel_speed is not None:             # the wheel top speed the Python side used
+        lines[0] += " " + _fmt(wheel_speed)
     if co.CLIP_MODE == "headroom":          # the clip mode the Python side used
         lines[0] += " headroom"
     for i, act in enumerate(LAYOUT):
@@ -115,12 +117,13 @@ def _write_case(path, ctrl, loads, command=0.0, speed=1.0, servo_speed=co.SERVO_
 
 
 def _run_case(tmp_path, ctrl, loads, command=0.0, speed=1.0,
-              servo_speed=co.SERVO_SPEED, partners=None, prefix=None):
+              servo_speed=co.SERVO_SPEED, partners=None, prefix=None, wheel_speed=None):
     compiler = next((c for c in COMPILERS if shutil.which(c)), None)
     if compiler is None:
         pytest.skip("no C++ compiler found")
     case = tmp_path / "case.txt"
-    _write_case(case, ctrl, loads, command, speed, servo_speed, partners, prefix)
+    _write_case(case, ctrl, loads, command, speed, servo_speed, partners, prefix,
+                wheel_speed)
     exe = tmp_path / "parity"
     build = subprocess.run(
         [compiler, "-std=c++17", "-O2", "-Wall", "-Wextra", "-o", str(exe),
@@ -289,6 +292,32 @@ def test_parity_with_a_slower_servo(tmp_path, monkeypatch):
     assert np.all(np.abs(p.offset[[3, 4]]) <= slow)
     loads = rng.uniform(-1.0, 1.0, size=(TICKS, len(LAYOUT)))
     _run_case(tmp_path, ctrl, loads, 0.5, 1.0, slow)
+
+
+def test_parity_wheel_speed_below_servo_speed(tmp_path, monkeypatch):
+    """A kit whose wheels are slower than its joints (MG996R wheels): the core
+    clips only the wheels to wheel_speed and keeps servo_speed for the joints."""
+    servo, wheel = 7.48, 6.0
+    monkeypatch.setattr(co, "SERVO_SPEED", servo)
+    monkeypatch.setattr(co, "WHEEL_SPEED", wheel)
+    monkeypatch.setattr(co, "WHEEL_RANGE", (-wheel, wheel))
+    monkeypatch.setattr(co, "WHEEL_STEER_RANGE", (-wheel, wheel))
+    monkeypatch.setattr(co, "WHEEL_SPEED_RANGE", (-wheel, wheel))
+    monkeypatch.setattr(co, "WHEEL_DEADBAND", 0.0)
+    rng, ctrl = _genes(15)
+    for slot in (1, 2, 3):                 # joints ask for more than wheel_speed
+        b = co.node_base(slot)
+        ctrl[b + co.AMP1], ctrl[b + co.AMP2] = 1.0, 1.0
+    ctrl[co.node_base(4) + co.OFFSET] = 1.0      # wheels pushed past their top speed
+    ctrl[co.node_base(5) + co.OFFSET] = -1.0
+    ctrl[co.node_base(4) + co.STEER_SHIFT] = 1.0
+    ctrl[co.node_base(5) + co.STEER_SHIFT] = 1.0
+    p = co.Controller(ctrl, LAYOUT, 1.0).params
+    assert np.any(np.abs(p.offset[[3, 4]]) == wheel)     # the wheel clamp is active
+    assert np.all(np.abs(p.offset[[3, 4]]) <= wheel)
+    loads = rng.uniform(-1.0, 1.0, size=(TICKS, len(LAYOUT)))
+    _run_case(tmp_path, ctrl, loads, command=1.0, servo_speed=servo,
+              wheel_speed=wheel)
 
 
 def test_reset_restarts_the_controller(tmp_path):

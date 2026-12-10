@@ -64,10 +64,20 @@ bool load_config(Config& cfg, char* err, size_t err_len) {
     c.control_hz = doc["control_hz"].as<float>();
     c.load_full_scale = doc["load_full_scale"] | darwinbot::Controller::kLoadFullScale;
     c.servo_speed = doc["servo_speed"] | darwinbot::Controller::kServoSpeed;
+    c.wheel_speed = doc["wheel_speed"] | c.servo_speed;
     if (!std::isfinite(c.load_full_scale) || !std::isfinite(c.servo_speed) ||
-        c.load_full_scale <= 0.0f || c.load_full_scale > 1.0f || c.servo_speed <= 0.0f) {
+        !std::isfinite(c.wheel_speed) || c.load_full_scale <= 0.0f ||
+        c.load_full_scale > 1.0f || c.servo_speed <= 0.0f || c.wheel_speed <= 0.0f) {
         return fail(err, err_len,
-                    "/control.json needs load_full_scale in (0, 1] and a positive servo_speed");
+                    "/control.json needs load_full_scale in (0, 1], a positive servo_speed "
+                    "and a positive wheel_speed");
+    }
+    const char* driver = doc["driver"] | "bus";
+    if (std::strcmp(driver, "pwm") == 0) {
+        c.driver = Config::Driver::Pwm;
+    } else if (std::strcmp(driver, "bus") != 0) {
+        snprintf(err, err_len, "/control.json driver '%s', expected bus or pwm", driver);
+        return false;
     }
     const char* clip = doc["clip_mode"] | "command";
     if (std::strcmp(clip, "headroom") == 0) {
@@ -90,8 +100,11 @@ bool load_config(Config& cfg, char* err, size_t err_len) {
     for (int i = 0; i < n; ++i) {
         JsonObjectConst s = servos[i].as<JsonObjectConst>();
         const int id = s["id"] | 0;
-        if (id < 1 || id > 253) {
-            snprintf(err, err_len, "/control.json: servo %d, id outside 1..253", id);
+        const int id_min = c.driver == Config::Driver::Pwm ? 0 : 1;
+        const int id_max = c.driver == Config::Driver::Pwm ? 15 : 253;
+        if (id < id_min || id > id_max) {
+            snprintf(err, err_len, "/control.json: servo %d, id outside %d..%d", id, id_min,
+                     id_max);
             return false;
         }
         for (int j = 0; j < i; ++j) {

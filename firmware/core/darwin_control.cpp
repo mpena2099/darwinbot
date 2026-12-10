@@ -15,12 +15,13 @@ constexpr float kStepsPerRad = 4096.0f / kTwoPi;
 
 Controller::Controller(float frequency, float ramp_time, float control_hz,
                        std::vector<ServoParams> servos, float load_full_scale,
-                       float servo_speed, ClipMode clip_mode)
+                       float servo_speed, ClipMode clip_mode, float wheel_speed)
     : omega_(kTwoPi * frequency),
       ramp_time_(ramp_time),
       dt_(control_hz > 0.0f ? 1.0f / control_hz : 0.0f),
       load_full_scale_(load_full_scale > 0.0f ? load_full_scale : kLoadFullScale),
       servo_speed_(servo_speed > 0.0f ? servo_speed : kServoSpeed),
+      wheel_speed_(wheel_speed > 0.0f ? wheel_speed : servo_speed_),
       clip_mode_(clip_mode),
       servos_(std::move(servos)),
       base_(servos_) {
@@ -58,7 +59,7 @@ void Controller::apply() {
         if (p.mode == ServoParams::Mode::Wheel) {
             p.speed = std::clamp(b.speed + command_ * b.steer_shift +
                                      d * b.speed_shift,
-                                 -servo_speed_, servo_speed_);
+                                 -wheel_speed_, wheel_speed_);
             continue;
         }
         const float gain =

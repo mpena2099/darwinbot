@@ -11,6 +11,8 @@
 namespace darwinbot_esp32 {
 
 struct Config {
+    enum class Driver { Bus, Pwm };
+
     char robot[24] = "";
     int format = 0;
     float frequency = 0.0f;       // Hz
@@ -18,6 +20,8 @@ struct Config {
     float control_hz = 50.0f;
     float load_full_scale = darwinbot::Controller::kLoadFullScale;
     float servo_speed = darwinbot::Controller::kServoSpeed;
+    float wheel_speed = darwinbot::Controller::kServoSpeed;  // servo_speed if absent
+    Driver driver = Driver::Bus;
     darwinbot::Controller::ClipMode clip_mode =
         darwinbot::Controller::ClipMode::Command;
     int n = 0;                    // servos, in layout order

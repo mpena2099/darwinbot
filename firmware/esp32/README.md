@@ -59,6 +59,34 @@ read too, with the missing genes at zero). If it is missing or invalid the
 firmware prints one line with the reason at 115200 baud and the robot stays
 still: no torque is enabled and no control task starts.
 
+## PWM kit: PCA9685 and MPU-6050
+
+The same firmware drives a cheap PWM kit instead of the STS3215 bus. Set
+`"driver": "pwm"` in `/control.json`; `id` then means the PCA9685 channel
+(0 to 15). Nothing is read back from these servos: load is always 0, there is no
+battery voltage reading, and arming just starts sending pulses. The joint and
+wheel mapping is in `src/pwm.h`.
+
+| Signal | ESP32 pin | Notes |
+|---|---|---|
+| I2C SDA | GPIO 21 | PCA9685 and MPU-6050, 400 kHz |
+| I2C SCL | GPIO 22 | both boards |
+| Servo power | 6 V UBEC | separate supply, ground joined to the ESP32's |
+
+The PCA9685 is at address 0x40 and runs at 50 Hz. Joints use 1500 us at 0 rad
+and 500 to 2500 us over +/-90 degrees; continuous-rotation wheels use 1500 us
+neutral and 1000 to 2000 us over `-wheel_speed` to `+wheel_speed`. `wheel_speed`
+is an optional field of `/control.json` (rad/s); without it the wheels use
+`servo_speed`.
+
+The MPU-6050 at 0x68 shares the I2C bus. A complementary filter gives the torso
+roll and pitch, which the web JSON (`roll`, `pitch`) and the serial `status`
+line show. The controller does not use them yet. If either chip does not answer
+at boot, the firmware logs it once and carries on.
+
+**Untested on hardware.** Neither the PCA9685 nor the MPU-6050 path has run on
+a real board.
+
 ## Wi-Fi and the page
 
 Without `/wifi.json` the robot is its own access point, `darwinbot-XXXX` (the
@@ -80,8 +108,8 @@ network instead, add `firmware/esp32/data/wifi.json` (uploaded with the same
 The page (`data/index.html`, everything inline, no external download) has a
 touch joystick (left is negative, as `docs/formato-controle.md` defines), a
 speed slider (it starts at 0, so the robot stays stopped when you connect) and a
-stop button, and repeats its command every 200 ms while the link is open. It shows the load and phase of every servo and
-the battery voltage, pushed at 10 Hz over a WebSocket on port 81:
+stop button, and repeats its command every 200 ms while the link is open. It shows the load and phase of every servo, the battery voltage and the roll
+and pitch, pushed at 10 Hz over a WebSocket on port 81:
 
 ```bash
 curl http://192.168.4.1/            # the page
@@ -97,7 +125,7 @@ core 1, the web and serial on core 0.
 | `cmd <c>` | steering, -1 to 1 (negative turns left) |
 | `speed <s>` | speed, 0 to 1 (1 is the gait as evolved) |
 | `stop` | enter STOPPED (see below) |
-| `status` | robot, rates, command, battery, load/target/phase of every servo |
+| `status` | robot, rates, command, battery, roll/pitch, load/target/phase of every servo |
 
 Non-finite values (`nan`, `inf`) are rejected on every transport.
 

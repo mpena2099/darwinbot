@@ -10,7 +10,8 @@
 // Wheel: speed = ramp(t) * speed * sign, phase and load ignored.
 // Steering: command c in [-1, 1] scales position amplitudes by
 // clip(1 + c * steer_gain, 0, 2), shifts position offsets by c * steer_shift
-// and shifts wheel speeds by c * steer_shift (clipped to +/-4.71 rad/s).
+// and shifts wheel speeds by c * steer_shift (clipped to +/-wheel_speed,
+// servo_speed when the control file does not set one).
 // Speed: command s in [0, 1] (1 = the gait as evolved), d = 1 - s. Position
 // amplitudes are also scaled by clip(1 - d * speed_gain, 0, 2) and offsets
 // shifted by d * speed_shift; wheel speeds shift by d * speed_shift. The wheel
@@ -68,7 +69,8 @@ public:
                std::vector<ServoParams> servos,
                float load_full_scale = kLoadFullScale,
                float servo_speed = kServoSpeed,
-               ClipMode clip_mode = ClipMode::Command);
+               ClipMode clip_mode = ClipMode::Command,
+               float wheel_speed = 0.0f);
 
     // One control period: targets from the current phases at t, then
     // kSubsteps explicit-Euler phase steps under the same loads.
@@ -102,6 +104,7 @@ private:
     float dt_;
     float load_full_scale_;
     float servo_speed_;
+    float wheel_speed_;     // wheel top speed; servo_speed when not given
     ClipMode clip_mode_;
     float time_ = 0.0f;
     float command_ = 0.0f;

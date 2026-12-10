@@ -23,6 +23,8 @@ gerado.
   "ramp_time": 0.5,
   "load_full_scale": 0.7,
   "servo_speed": 4.71,
+  "wheel_speed": 4.71,
+  "driver": "bus",
   "frequency": 1.31,
   "servos": [
     {"id": 1, "name": "s8_pitch", "mode": "position",
@@ -57,7 +59,9 @@ gerado.
 | `control_hz` | int | frequência do laço de controle; a simulação usa a mesma (50) |
 | `ramp_time` | float, s | tempo da rampa de partida, igual a `controller.RAMP_TIME` |
 | `load_full_scale` | float | opcional, padrão `0.7`: fração do torque máximo do STS3215 que vale `N = 1`; é a `SERVO_TORQUE` da simulação (70% do torque de travamento) |
-| `servo_speed` | float, rad/s | opcional, padrão `4.71`, deve ser positivo: velocidade sem carga do servo do kit (`hardware.SERVO.speed`); o firmware limita a amplitude (`(amp1 + 2 * amp2) * (omega + |sigma|) <= servo_speed`) e a velocidade das rodas a ela |
+| `servo_speed` | float, rad/s | opcional, padrão `4.71`, deve ser positivo: velocidade sem carga do servo do kit (`hardware.SERVO.speed`); o firmware limita a amplitude (`(amp1 + 2 * amp2) * (omega + |sigma|) <= servo_speed`) |
+| `wheel_speed` | float, rad/s | opcional, padrão `servo_speed`, deve ser positivo: velocidade máxima de uma roda (`controller.WHEEL_SPEED`, de `hardware.SERVO.wheel_speed`); o firmware corta a velocidade das rodas nela, sem mudar o limite das juntas. Arquivos antigos, sem o campo, usam `servo_speed` |
+| `driver` | string, opcional | `"bus"` (padrão, ausente do arquivo): servos STS3215 no barramento half-duplex; `"pwm"`: servos PWM de hobby num PCA9685 por I2C, com `id` de 0 a 15 (canal), sem leitura de carga nem de tensão |
 | `clip_mode` | string, opcional | `"command"` (padrão, ausente do arquivo): o corte de `servo_speed` roda depois dos comandos de direção e velocidade; `"headroom"`: antes, com as amplitudes de base escaladas pela folga do lado mais forte, para que os dois lados mantenham a proporção |
 | `frequency` | float, Hz | frequência natural global; `omega = 2π · frequency` |
 | `servos` | lista | um item por servo, na ordem do layout (a ordem do modelo; `id` = posição + 1) |
@@ -66,7 +70,7 @@ Por servo:
 
 | Campo | Modo | Significado |
 |---|---|---|
-| `id` | todos | ID do servo no barramento (1 a 253) |
+| `id` | todos | ID do servo no barramento (1 a 253) ou, com `driver` = `pwm`, o canal do PCA9685 (0 a 15) |
 | `name` | todos | `s<vaga>_<eixo>`: vaga do módulo na árvore do corpo e eixo (`pitch`, `yaw`, `roll` ou `wheel`), para montar e depurar |
 | `mode` | todos | `position` (junta) ou `wheel` (rotação contínua) |
 | `amp1`, `phase1` | position | amplitude base (rad) e fase (rad) do primeiro harmônico, antes da direção |
@@ -82,7 +86,7 @@ Por servo:
 | `couple_lag` | todos | defasagem do acoplamento, em rad (rodas: sempre `0`) |
 | `min`, `max` | position | limites da junta em radianos; o firmware corta o alvo neles |
 | `speed` | wheel | velocidade base em rad/s (positiva anda para a frente), antes da direção |
-| `steer_shift` | wheel | mudança da velocidade com o comando `c`, em rad/s, cortada em `±servo_speed` (`WHEEL_RANGE`) |
+| `steer_shift` | wheel | mudança da velocidade com o comando `c`, em rad/s, cortada em `±wheel_speed` (`WHEEL_RANGE`) |
 | `speed_shift` | wheel | mudança da velocidade com o comando de velocidade, `d * speed_shift`, em rad/s; a soma com `steer_shift` é cortada uma vez em `WHEEL_RANGE` |
 | `sign` | todos | `1` ou `-1`: corrige o sentido de montagem do servo |
 | `zero` | position | posição do servo (0 a 4095) que corresponde a 0 rad; vem da calibração |
@@ -162,7 +166,7 @@ alvo    = ramp * (offset + amp1 * sin(theta + phase1)
 alvo    = clamp(alvo, min, max)
 passos  = zero + sign * alvo * 4096 / (2π)
 
-speed   = clamp(speed_base + c * steer_shift + d * speed_shift, -servo_speed, servo_speed)   # wheel
+speed   = clamp(speed_base + c * steer_shift + d * speed_shift, -wheel_speed, wheel_speed)   # wheel
 vel     = ramp * speed * sign                     # wheel
 ```
 
@@ -192,8 +196,13 @@ vel     = ramp * speed * sign                     # wheel
   deslocamentos dos dois comandos e só então refaz o corte `(amp1 + 2 * amp2) * (omega + |sigma|) <= servo_speed` (padrão 4,71 rad/s), com as
   duas amplitudes reduzidas na mesma proporção quando passam disso.
 - Nas rodas o `steer_shift` é uma mudança de velocidade em rad/s, cortada em
-  `WHEEL_RANGE` (a velocidade máxima do servo, com sinal). Rodas ignoram fase e
-  carga: só `speed`, com a direção e a rampa.
+  `WHEEL_RANGE` (a velocidade máxima da roda, `wheel_speed`, com sinal). Rodas
+  ignoram fase e carga: só `speed`, com a direção e a rampa.
+- Com `driver` = `pwm` os `id` são canais 0 a 15 do PCA9685 e o firmware não lê
+  carga nem tensão: a carga que chega ao núcleo é sempre 0 e armar só começa a
+  enviar pulsos. Junta: 1500 us em 0 rad, 500 a 2500 us em ±90°, linear e
+  cortado. Roda: 1500 us parada, 1000 a 2000 us de `-wheel_speed` a
+  `+wheel_speed`. O barramento STS3215 (`driver` = `bus`) não muda.
 - O `steer_gain` e o `speed_gain` da roda não são usados, mas os campos são
   gravados para o formato ser uniforme; arquivos do formato 2 são lidos com
   `steer_gain = steer_shift = 0` e os dos formatos 2 e 3 com

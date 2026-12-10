@@ -163,3 +163,30 @@ def test_servo_speed_field(tmp_path):
         d["servo_speed"] = bad
         with pytest.raises(ValueError, match="servo_speed"):
             write_control_file(d, tmp_path / "c.json")
+
+
+def test_wheel_speed_field(tmp_path):
+    d = _make()
+    assert d["format"] == 5 and d["wheel_speed"] == 4.71
+    d["wheel_speed"] = 6.0                    # a kit with slower wheels
+    write_control_file(d, tmp_path / "c.json")
+    r = read_control_file(tmp_path / "c.json")
+    assert r["wheel_speed"] == 6.0 and r["servo_speed"] == 4.71
+    del d["wheel_speed"]                      # optional: older files lack it
+    write_control_file(d, tmp_path / "c.json")
+    assert read_control_file(tmp_path / "c.json")["wheel_speed"] == 4.71
+    for bad in (0, -1.0, "6.0", True):
+        d["wheel_speed"] = bad
+        with pytest.raises(ValueError, match="wheel_speed"):
+            write_control_file(d, tmp_path / "c.json")
+
+
+def test_driver_field(tmp_path):
+    d = _make()
+    assert "driver" not in d                # optional, absent means the servo bus
+    d["driver"] = "pwm"
+    write_control_file(d, tmp_path / "c.json")
+    assert read_control_file(tmp_path / "c.json")["driver"] == "pwm"
+    d["driver"] = "i2c"
+    with pytest.raises(ValueError, match="driver"):
+        write_control_file(d, tmp_path / "c.json")

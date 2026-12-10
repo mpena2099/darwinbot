@@ -4,7 +4,7 @@
 // Case file (plain text, one record per line, blank lines and lines starting
 // with '#' are ignored):
 //
-//   frequency ramp_time control_hz n_servos [load_full_scale [command [speed [servo_speed]]]]
+//   frequency ramp_time control_hz n_servos [load_full_scale [command [speed [servo_speed [wheel_speed [clip_mode]]]]]]
 //   <servo line>                                (n_servos times)
 //   loads (n_servos) expected targets (n_servos) expected wheel speeds (n_servos)
 //   expected phases (n_servos)                  (one line per tick)
@@ -22,8 +22,9 @@
 // over the servo maximum
 // torque (signed, in [-1, 1]); the core divides them by load_full_scale
 // (default 0.7). The optional command is the steering command in [-1, 1] and the optional
-// speed the speed command in [0, 1] (1 if absent), the last the servo no-load
-// speed in rad/s (4.71 if absent).
+// speed the speed command in [0, 1] (1 if absent), then the servo no-load speed
+// in rad/s (4.71 if absent), the wheel top speed in rad/s (servo_speed if
+// absent or not a number) and the clip mode ("command" if absent).
 // Expected targets are radians for position servos and rad/s for wheels
 // (unsigned). Expected wheel speeds are the signed rad/s a wheel servo is
 // commanded, 0 for position servos. Expected phases are the controller's
@@ -88,6 +89,7 @@ int main(int argc, char** argv) {
     float command = 0.0f;
     float speed_cmd = 1.0f;
     float servo_speed = darwinbot::Controller::kServoSpeed;
+    float wheel_speed = -1.0f;      // absent: follow servo_speed
     std::string clip_name = "command";
     int n_servos = 0;
     {
@@ -101,8 +103,17 @@ int main(int argc, char** argv) {
         header >> command;              // optional, 0 (straight) if absent
         header >> speed_cmd;            // optional, 1 (full speed) if absent
         header >> servo_speed;          // optional, 4.71 if absent
-        header >> clip_name;            // optional, "command" if absent
+        std::string token;
+        if (header >> token) {
+            if (token == "command" || token == "headroom") {
+                clip_name = token;
+            } else {                    // optional wheel top speed, then maybe a clip mode
+                wheel_speed = std::stof(token);
+                if (header >> token) clip_name = token;
+            }
+        }
     }
+    if (wheel_speed <= 0.0f) wheel_speed = servo_speed;
     const darwinbot::Controller::ClipMode clip_mode =
         clip_name == "headroom" ? darwinbot::Controller::ClipMode::Headroom
                                  : darwinbot::Controller::ClipMode::Command;
@@ -132,7 +143,7 @@ int main(int argc, char** argv) {
 
     darwinbot::Controller controller(frequency, ramp_time, control_hz,
                                      std::move(servos), load_full_scale,
-                                     servo_speed, clip_mode);
+                                     servo_speed, clip_mode, wheel_speed);
     controller.set_command(command);
     controller.set_speed(speed_cmd);
     std::vector<float> loads(static_cast<size_t>(n_servos));

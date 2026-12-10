@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `train.py --stand-start N` (off by default): an offset-only CMA-ES pre-search for a random new body, maximising torso height times upright on flat ground before its gait search starts (#122).
 - `train.py --plastic-range LO,HI` (off by default, needs `--variants` above 0): each randomised variant draws one friction factor in [LO, HI] for the hard-plastic geoms (#123).
 - Terrain `step7`: one 7 cm step, which a robot sliding on its body cannot ride over (#125).
+- CI check `changelog`: a pull request that changes `darwinbot/`, `experiments/`, `firmware/` or `tools/` must update this file, unless it carries the `no-changelog` label.
 
 ### Changed
 

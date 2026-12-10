@@ -66,7 +66,7 @@ python tools/kaggle/islands.py ... --profile my-kit.yaml
 
 ## The MG996R kit
 
-`--profile darwinbot/profiles/kits/mg996r.yaml` trains with a cheap PWM hobby servo: the TowerPro MG996R at 6 V on its joints and its continuous-rotation version on the wheels, a 2S pack through a 6 V regulator and an ESP32 with a PCA9685 PWM driver. The MG996R reports nothing back, so load feedback is off. Its numbers come from the datasheet and shop listings, not yet from a bench, and its cradle, fork and horn adapter are not drawn yet: the housing and horn measures are the STS3215 ones as placeholders, so train and compare with this kit but do not print one of its robots yet.
+`--profile darwinbot/profiles/kits/mg996r.yaml` trains with a cheap PWM hobby servo: the TowerPro MG996R at 6 V on its joints and its continuous-rotation version on the wheels, a 2S pack through a 6 V regulator and an ESP32 with a PCA9685 PWM driver. The MG996R reports nothing back, so load feedback is off. Its numbers come from the datasheet, the standard-size servo class and shop listings, not yet from a bench or a caliper; the case-screw pattern is an estimate, and the cradle keeps the STS3215 shape with a cap on both faces, so the back cap needs a printed pivot. Train and compare with this kit, but do not print one of its robots until the measures are confirmed.
 
 ## Checking a kit
 

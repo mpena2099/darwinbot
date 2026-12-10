@@ -1,15 +1,17 @@
 # TowerPro MG996R at 6 V: a PWM hobby servo with metal gears, about 4 to 8 times
 # cheaper than the STS3215 (docs/hardware-profiles.md). It reports nothing back,
 # so load feedback is off; its continuous-rotation version drives the wheels.
-# Datasheet values, not yet measured on the bench; the printed-part measures
-# below are the STS3215 ones until the MG996R cradle and fork exist, so do not
-# print a robot of this kit yet.
+# Datasheet values, not yet measured on the bench. The case and horn measures
+# come from the datasheet and the standard-size servo class; the screw pattern
+# is an estimate. The cradle still has the STS3215 shape (a cap on both faces,
+# so the back cap needs a printed pivot), so do not print a robot of this kit
+# until a caliper confirms the measures.
 speed: 7.48                 # rad/s, 0.14 s/60 deg at 6 V (datasheet)
 stall_torque: 1.08          # N*m, 11 kg*cm at 6 V (datasheet)
 load_full_scale: 0.7        # unused with load_feedback false; kept for the control file
 mass: 0.055                 # kg, the servo alone (datasheet)
-cradle_mass_plate: 0.0227   # kg, PLACEHOLDER: the STS3215 cradle
-cradle_mass_link: 0.0173    # kg, PLACEHOLDER: the STS3215 cradle
+cradle_mass_plate: 0.0259   # kg, its printed cradle on a torso or segment plate (solid PLA, parts.cradle volume)
+cradle_mass_link: 0.0182    # kg, its printed cradle at a link tip or on an elbow (solid PLA, parts.cradle volume)
 current_idle: 0.01          # A, standing current (datasheet: 10 mA)
 current_stall: 2.5          # A, stall current at 6 V (datasheet)
 joint_friction: 0.025       # N*m, scaled from the STS3215 by stall torque (estimate)
@@ -18,23 +20,23 @@ joint_kp: 4.91              # position gain, same ratio to the stall torque as t
 wheel_kv: 0.74              # N*m per rad/s, same ratio to torque/speed as the STS3215
 box: [0.041, 0.020, 0.043]  # m, body length, width and height along the output axis
 axis_offset: 0.0105         # m, output axis from the body centre (datasheet drawing)
-print_body_height: 0.0307   # m, PLACEHOLDER: STS3215 value
-length: 45.4                # mm, PLACEHOLDER: STS3215 value
-width: 24.8                 # mm, PLACEHOLDER
-height: 35.0                # mm, PLACEHOLDER
-body_height: 30.7           # mm, PLACEHOLDER
-z0: -15.5                   # mm, PLACEHOLDER
-axis_x: 12.5                # mm, PLACEHOLDER
+print_body_height: 0.038     # m, case along the output axis, spline excluded (estimate from the 42.9 mm datasheet height)
+length: 40.7                # mm, case length (datasheet)
+width: 19.7                 # mm, case width (datasheet)
+height: 43.0                # mm, envelope along the output axis, spline and horn included (datasheet 42.9)
+body_height: 38.0           # mm, case alone, ears excluded (estimate: 42.9 mm minus the 4 mm spline)
+z0: -21.5                   # mm, bottom cover face, the mounting side (the envelope centred on the box)
+axis_x: 10.5                # mm, output axis from the case centre (datasheet drawing, as axis_offset)
 clearance: 0.4              # mm, printing slack per side
-tap_x: [5.0, -19.5]         # mm, PLACEHOLDER
-tap_y: 10.2                 # mm, PLACEHOLDER
-m2: 2.4                     # mm, PLACEHOLDER
-horn_bolt_circle: 14.0      # mm, PLACEHOLDER
-horn_hole_yaw: 45.0         # degrees, PLACEHOLDER
+tap_x: [16.8, -16.8]        # mm, ESTIMATE: the four case screws, swapped for longer M2 ones that also hold the cradle
+tap_y: 7.3                  # mm, ESTIMATE: their distance from the case centre line
+m2: 2.4                     # mm, M2 clearance
+horn_bolt_circle: 14.0      # mm, a ring of holes on the stock 25T disc horn (estimate)
+horn_hole_yaw: 45.0         # degrees, hole pattern turned to the body axes
 horn_n_holes: 4
-horn_hole_d: 2.5            # mm, PLACEHOLDER
-horn_bore_d: 6.0            # mm, PLACEHOLDER
-horn_thickness: 3.0         # mm, PLACEHOLDER
+horn_hole_d: 2.5            # mm, clearance for the M2 self-tapping screws into the horn
+horn_bore_d: 6.5            # mm, clearance for the M3 centre screw head
+horn_thickness: 3.0         # mm, stock disc horn (estimate)
 load_feedback: false        # PWM: no position, load or speed report
 travel: 1.48                # rad, about 85 degrees each way of its 180 degree swing
 wheel_speed: 6.0            # rad/s, continuous-rotation MG996R, about 57 rpm at 6 V (listings)

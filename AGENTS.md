@@ -26,6 +26,7 @@ python experiments/replay.py --type 12servos-high-trot --speed 0.5
 python experiments/snapshot.py --archive <archive.pkl> --types a,b   # code-independent recording for later playback
 python experiments/snapshot.py --robot a.pkl:3servos-low-roll-1:flat-roller --robot b.pkl:10servos-mid-belly-0 --out showcase.snap.pkl   # robots of several archives, ARCHIVE:TYPE[:NAME]
 python experiments/replay.py --snapshot a.snap.pkl --type <type>   # play a snapshot without the archive's code
+python experiments/browse.py --archive <archive.pkl> --out browse/   # one HTML page to pick robots by eye: three clips each, --where, --types, --max
 python experiments/validate.py --type <type>  # PASS if robust: mean loss, p5 loss and falls per row, body on the ground (--max-body)
 python experiments/strip_test.py --archive <archive.pkl> --type <type>   # change of grip mid-stride: upright and pass share per strip position
 python experiments/export.py --type <type>    # exports/<type>/; --organic adds hollowed links and elbows

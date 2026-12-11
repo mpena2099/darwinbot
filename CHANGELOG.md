@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `train.py --plastic-range LO,HI` (off by default, needs `--variants` above 0): each randomised variant draws one friction factor in [LO, HI] for the hard-plastic geoms (#123).
 - Terrain `step7`: one 7 cm step, which a robot sliding on its body cannot ride over (#125).
 - CI check `changelog`: a pull request that changes `darwinbot/`, `experiments/`, `firmware/` or `tools/` must update this file, unless it carries the `no-changelog` label.
+- `experiments/browse.py`: one HTML page per archive to pick robots by eye, with a straight, left and right clip each, filters, a validate summary and the ready `showcase.py` command.
 
 ### Changed
 

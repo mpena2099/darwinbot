@@ -69,6 +69,19 @@ def matches(row, conds):
     return all(WHERE_OPS[op](row[field], value) for field, op, value in conds)
 
 
+def list_row(elite):
+    """The values --list prints for one elite (field name to number)."""
+    b = elite.behaviour
+    morph = morpho.decode(elite.morph)
+    kinds = [n.kind for n in morph.nodes.values()]
+    return dict(fitness=elite.fitness, duty=b.duty, height=b.height,
+                servos=int(b.servos), legs=int(b.legs), cot=b.cot,
+                wheels=morph.n_wheels, feet=kinds.count("foot"),
+                segments=morph.n_segments,
+                passive=sum(k in PASSIVE_KINDS for k in kinds),
+                nodes=len(kinds), body=100 * b.body_ground)
+
+
 def open_archive(path, plugin=None):
     """Unpickle an archive, turning the usual failures into a plain message, and
     turn on the ablations, score rules and body limits it was trained with."""
@@ -423,19 +436,14 @@ def main():
         shown = 0
         for cell, e in sorted(archive.cells.items(), key=lambda kv: -kv[1].fitness):
             b = e.behaviour
-            morph = morpho.decode(e.morph)
-            kinds = [n.kind for n in morph.nodes.values()]
-            row = dict(fitness=e.fitness, duty=b.duty, height=b.height, servos=int(b.servos),
-                       legs=int(b.legs), cot=b.cot, wheels=morph.n_wheels,
-                       feet=kinds.count("foot"), segments=morph.n_segments,
-                       passive=sum(k in PASSIVE_KINDS for k in kinds), nodes=len(kinds),
-                       body=100 * b.body_ground)
+            row = list_row(e)
             if not matches(row, conds):
                 continue
             shown += 1
-            print(f"{names[cell]:26s} {e.fitness:7.2f}  {b.duty:4.2f}  {b.height:6.2f}  "
-                  f"{row['servos']:6d}  {row['legs']:4d}  {b.cot:5.1f}  {row['wheels']:6d}  "
-                  f"{row['feet']:4d}  {row['segments']:8d}  {row['passive']:7d}  "
+            print(f"{names[cell]:26s} {row['fitness']:7.2f}  {row['duty']:4.2f}  "
+                  f"{row['height']:6.2f}  {row['servos']:6d}  {row['legs']:4d}  "
+                  f"{row['cot']:5.1f}  {row['wheels']:6d}  {row['feet']:4d}  "
+                  f"{row['segments']:8d}  {row['passive']:7d}  "
                   f"{row['nodes']:5d}  {row['body']:4.0f}%")
         print(f"{shown} of {len(archive.cells)} robots")
         return

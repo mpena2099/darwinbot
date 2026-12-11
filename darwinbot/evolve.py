@@ -1187,10 +1187,6 @@ def run(
         raise ValueError("screen must be in (0, 1] (1.0 turns it off)")
     if screen < 1.0 and device in ("gpu", "warp"):
         raise ValueError(f"--screen is CPU only; use --screen 1 with --device {device}")
-    if device in ("gpu", "warp"):
-        # sim_gpu and sim_warp do not simulate the oscillator coupling yet
-        # (BODY_MODEL 24); every controller drawn here carries it.
-        raise ValueError(f"--device {device} does not simulate coupled oscillators yet; use --device cpu")
     if axes not in AXES:
         raise ValueError(f"axes must be one of {AXES}")
     if clip_mode not in CLIP_MODES:

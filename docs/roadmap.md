@@ -122,9 +122,12 @@ the items release 4 did not reach.
     solver iterations, measured first and changed only if the physics stays
     the same.
 - **Coupled oscillators on the GPU backends** (release 5): `sim_gpu.py` (MJX)
-  and `sim_warp.py` (MuJoCo Warp) do not simulate the coupling that release 3
-  adds to the controller, so `--device gpu` and `--device warp` refuse to
-  train until they do and a GPU session checks their parity with the CPU.
+  and `sim_warp.py` (MuJoCo Warp) now simulate the coupling that release 3
+  adds to the controller, so `--device gpu` and `--device warp` train again.
+  On a Kaggle GPU the Warp coupling test passes, but one body-contact case
+  (`test_body_ground_parity`, a robot that falls) differs by 0.2, as it did
+  before the coupling; the MJX tests cannot run yet, because MJX 3.17 does not
+  implement one of the collision pairs the robots use.
 - **Turning in place** (release 5): the `steer` task trains turns while the
   robot walks at full speed, so on the real robot a turn at speed 0 only bends
   its slowest gait. An extra episode, turning with as little displacement as

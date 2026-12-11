@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - MG996R kit (`profiles/kits/mg996r.yaml`): MG996R hobby servos at 6 V on the joints, their continuous-rotation version on the wheels, a 2S pack and an ESP32 with a PCA9685 PWM driver. Optional servo keys `load_feedback`, `travel`, `wheel_speed` and `wheel_deadband`, whose defaults keep the STS3215 behaviour (#129).
 - Firmware: `driver: pwm` drives the servos through a PCA9685 (joint and wheel pulses, limp on torque off), an MPU-6050 reports roll and pitch in the telemetry, and the control file carries `wheel_speed` and `driver` (#130).
 - MG996R profile: case, axis and horn measures from the datasheet, cradle masses from the cradle volume; the case-screw pattern is an estimate (#133).
+- `--device gpu` and `--device warp` simulate the coupled oscillators and train again; the Warp coupling parity test passes on a GPU (#132).
 - CI check `changelog`: a pull request that changes `darwinbot/`, `experiments/`, `firmware/` or `tools/` must update this file, unless it carries the `no-changelog` label.
 
 ### Changed

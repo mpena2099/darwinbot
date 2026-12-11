@@ -22,7 +22,8 @@ import numpy as np
 from mujoco import mjx
 
 from darwinbot.builder import build_mjcf
-from darwinbot.controller import (CTRL_LENGTH, RAMP_TIME, SERVO_TORQUE, Params)
+from darwinbot.controller import (CTRL_LENGTH, RAMP_TIME, SERVO_TORQUE, Params,
+                                  couple_partners)
 from darwinbot.morphology import Morphology, violations
 from darwinbot.sim import (EPISODE_SECONDS, UPRIGHT_MIN, Metrics, behaviour,
                            body_geoms, control_hold, is_buildable,
@@ -65,10 +66,18 @@ class BatchEpisode:
         self.bgeoms = jnp.asarray(body_geoms(model, morph), dtype=int)
         self.trgeoms = jnp.asarray(np.flatnonzero(model.geom_contype == 4), dtype=int)
         self.feet = jnp.asarray(~np.asarray(self.twheel))
+        # Coupling partners: the same for the whole batch, so they are closed
+        # over instead of passed to every vmap lane. A safe index (0) and a
+        # mask stand in for -1 (no partner).
+        partner = couple_partners(morph)
+        self.partner = partner
+        self.psafe = jnp.asarray(np.maximum(partner, 0))
+        self.pjoined = jnp.asarray(partner >= 0)
         self.d0 = mjx.forward(self.model, mjx.make_data(self.model))
         self._run = jax.jit(jax.vmap(self._episode))
 
-    def _episode(self, omega, amp1, phase1, offset, amp2, phase2, sigma):
+    def _episode(self, omega, amp1, phase1, offset, amp2, phase2, sigma,
+                 couple_k, couple_lag):
         mx, torso, dt = self.model, self.torso, self.dt
         x0 = self.d0.xpos[torso, 0]
         y0 = self.d0.xpos[torso, 1]
@@ -83,7 +92,18 @@ class BatchEpisode:
             held = jnp.where(k % self.hold == 0, new, held)   # 50 Hz hold
             d = mjx.step(mx, d.replace(ctrl=held))
             load = jnp.clip(d.actuator_force / SERVO_TORQUE, -1.0, 1.0)
-            theta = theta + dt * (omega - sigma * load * jnp.cos(theta))
+            rate = omega - sigma * load * jnp.cos(theta)
+            # Coupling, as controller.advance_phases: every term reads the
+            # phases from the start of the step; the reaction of j on its
+            # partner p is scattered back into p.
+            th_p = theta[self.psafe]
+            on = (couple_k != 0.0) & self.pjoined
+            rate = rate + jnp.where(
+                on, couple_k * jnp.sin(th_p - theta - couple_lag), 0.0)
+            react = jnp.where(
+                on, couple_k * jnp.sin(theta - th_p + couple_lag), 0.0)
+            rate = rate.at[self.psafe].add(react)
+            theta = theta + dt * rate
             work = jnp.abs(d.actuator_force * d._impl.actuator_velocity).sum() * dt
             blew_up = ~jnp.isfinite(d.qacc).all() | (jnp.abs(d.qvel).max() > 1e3)
             falling = ~blew_up & (d.xmat[torso, 2, 2] < UPRIGHT_MIN)
@@ -167,7 +187,8 @@ class BatchEpisode:
         pad = -n % BATCH_ALIGN
         if pad:
             ctrls = np.concatenate([ctrls, np.repeat(ctrls[-1:], pad, axis=0)])
-        ps = [Params(c, self.layout, command, speed) for c in ctrls]
+        ps = [Params(c, self.layout, command, speed,
+                     self.partner) for c in ctrls]
 
         def stack(name):
             return jnp.asarray(np.stack([getattr(p, name) for p in ps]))
@@ -175,7 +196,7 @@ class BatchEpisode:
         out = self._run(
             jnp.asarray([p.omega for p in ps]),
             *(stack(n) for n in ("amp1", "phase1", "offset", "amp2", "phase2",
-                                 "sigma")),
+                                 "sigma", "couple_k", "couple_lag")),
         )
         dx, dy, energy, fell, unstable, duration, touch, zsum, upsum, ticks, yaw, progress, tiltsum, slipsum, sgsum, bgsum, tgsum = (
             np.asarray(v) for v in out)

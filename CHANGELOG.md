@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Release workflow: a tag `vX.Y.Z` publishes the GitHub release with that version's CHANGELOG section, and fails when the tag and `pyproject.toml` disagree; pull request template; `SECURITY.md`.
 - Rule `walk` (opt-in, off by default): a steer episode keeps only `1 - body_ground` of its straight progress and turn credit, so a robot that walks earns it and one that slides on its torso does not (#122).
 - Rule `torso` (opt-in, off by default): `Metrics.torso_ground`, the share of ticks the torso volume (plate, electronics, battery) touches the ground; a steer episode keeps `1 - torso_ground` of its credit. Measured on the CPU, the compiled loop and MJX; `--device warp` refuses it (#124).
 - `train.py --stand-start N` (off by default): an offset-only CMA-ES pre-search for a random new body, maximising torso height times upright on flat ground before its gait search starts (#122).

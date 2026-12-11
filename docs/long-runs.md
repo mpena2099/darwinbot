@@ -136,6 +136,10 @@ Search options (`Archive.search`):
   population of at most K robots, kept by dominated novelty above a quality floor
   (objective > 0 and straight progress > 0.05 m). The normal archive still takes
   every robot. Default 0 (off).
+- `--stand-start N`: before a new body's gait search, a short CMA-ES over its joint
+  offsets (amplitudes at 0) maximises torso height times upright on flat ground.
+  The N evaluations count toward the body's budget. Off by default; no effect in
+  gate r6a.
 - `--clip-mode command|headroom`: where the servo speed clip runs. `command`
   (default) clips after the steering and speed commands. `headroom` scales the base
   amplitudes first, so the stronger steering side keeps its proportion. The mode

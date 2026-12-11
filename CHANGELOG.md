@@ -1,8 +1,8 @@
 # Changelog
 
-All notable changes to DarwinBot. Releases are tagged `showcase-N` on GitHub; each release page carries the archives, snapshots and export packages.
+All notable changes to DarwinBot. Each release page on GitHub carries the archives, snapshots and export packages.
 
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/): a release with new robots or features raises the minor number (`v0.4.0`), a release with only fixes raises the patch number (`v0.4.1`). Version 1.0.0 waits for a robot built and walking. The first three releases were tagged `showcase-1` to `showcase-3`.
 
 ## [Unreleased]
 

@@ -34,6 +34,21 @@ from darwinbot.terrain import Terrain
 BATCH_ALIGN = 8          # pad small batches so x0 reuses the compiled shape
 
 
+def _mjx_model(xml: str) -> mujoco.MjModel:
+    """The model MJX compiles. MJX has no cylinder-mesh collision, so a robot
+    cylinder (a foot's socket hub, a wheel) keeps its ground contact but leaves
+    the robot's self-collision with the mesh parts (torso plates, contour
+    prism); the CPU model keeps it. A separate copy, so every geom mask that
+    sim.py derives from the CPU model stays the same."""
+    model = mujoco.MjModel.from_xml_string(xml)
+    cyl = model.geom_type == mujoco.mjtGeom.mjGEOM_CYLINDER
+    if (model.geom_type == mujoco.mjtGeom.mjGEOM_MESH).any():
+        robot = cyl & (model.geom_contype == 2)
+        model.geom_contype[robot] = 0
+        model.geom_conaffinity[robot] &= ~2
+    return model
+
+
 class BatchEpisode:
     def __init__(self, morph: Morphology, terrain: Terrain,
                  seconds: float = EPISODE_SECONDS, payload: float = 0.0):
@@ -50,7 +65,7 @@ class BatchEpisode:
         self.n_parts = morph.n_nodes - 1
         if not self.buildable:
             return
-        self.model = mjx.put_model(model)
+        self.model = mjx.put_model(_mjx_model(xml))
         self.hold = control_hold(self.dt)
         self.n_steps = int(seconds / self.dt)
         self.torso = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "torso")

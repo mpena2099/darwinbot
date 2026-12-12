@@ -1,98 +1,92 @@
 {
- "name": "long12m",
+ "name": "r12b-tpu",
  "train_limit": 30000,
  "summary": false,
  "commits": {
   "code": "d9c92762d63b4cd7cdf224329f67bf3385bf521a"
  },
  "islands": {
-  "t-701": [
-   14,
+  "c-701": [
+   15,
    "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 701",
    "progress:",
    "code"
   ],
-  "t-702": [
-   14,
+  "bt-701": [
+   15,
+   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 701 --rules basal --basal-mode relative --tie-parts 0.02",
+   "progress:",
+   "code"
+  ],
+  "c-702": [
+   15,
    "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 702",
    "progress:",
    "code"
   ],
-  "t-703": [
-   14,
+  "bt-702": [
+   15,
+   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 702 --rules basal --basal-mode relative --tie-parts 0.02",
+   "progress:",
+   "code"
+  ],
+  "c-703": [
+   15,
    "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 703",
    "progress:",
    "code"
   ],
-  "t-704": [
-   14,
+  "bt-703": [
+   15,
+   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 703 --rules basal --basal-mode relative --tie-parts 0.02",
+   "progress:",
+   "code"
+  ],
+  "c-704": [
+   15,
    "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 704",
    "progress:",
    "code"
   ],
-  "t-705": [
-   14,
+  "bt-704": [
+   15,
+   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 704 --rules basal --basal-mode relative --tie-parts 0.02",
+   "progress:",
+   "code"
+  ],
+  "c-705": [
+   15,
    "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 705",
    "progress:",
    "code"
   ],
-  "t-706": [
-   14,
+  "bt-705": [
+   15,
+   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 705 --rules basal --basal-mode relative --tie-parts 0.02",
+   "progress:",
+   "code"
+  ],
+  "c-706": [
+   15,
    "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 706",
    "progress:",
    "code"
   ],
-  "t-707": [
-   14,
+  "bt-706": [
+   15,
+   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 706 --rules basal --basal-mode relative --tie-parts 0.02",
+   "progress:",
+   "code"
+  ],
+  "c-707": [
+   15,
    "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 707",
    "progress:",
    "code"
   ],
-  "t-708": [
-   14,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 708",
-   "progress:",
-   "code"
-  ],
-  "t-709": [
-   14,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 709",
-   "progress:",
-   "code"
-  ],
-  "t-710": [
-   14,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 710",
-   "progress:",
-   "code"
-  ],
-  "t-711": [
-   14,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 711",
-   "progress:",
-   "code"
-  ],
-  "t-712": [
-   14,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 712",
-   "progress:",
-   "code"
-  ],
-  "t-713": [
-   14,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 713",
-   "progress:",
-   "code"
-  ],
-  "t-714": [
-   14,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 714",
-   "progress:",
-   "code"
-  ],
-  "t-715": [
-   14,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 715",
+  "bt-707": [
+   15,
+   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --seed 707 --rules basal --basal-mode relative --tie-parts 0.02",
    "progress:",
    "code"
   ]

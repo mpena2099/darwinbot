@@ -153,6 +153,58 @@ def test_load_full_scale_field(tmp_path):
         write_control_file(d, tmp_path / "c.json")
 
 
+def test_rejects_non_finite_numbers(tmp_path):
+    for key, bad in (("amp1", float("nan")), ("min", float("inf")),
+                     ("sign", float("-inf"))):
+        d = _make()
+        d["servos"][0][key] = bad
+        with pytest.raises(ValueError, match="finite"):
+            write_control_file(d, tmp_path / "c.json")
+    for key, bad in (("frequency", float("nan")), ("ramp_time", float("inf")),
+                     ("control_hz", float("-inf"))):
+        d = _make()
+        d[key] = bad
+        with pytest.raises(ValueError, match=key):
+            write_control_file(d, tmp_path / "c.json")
+    d = _make()
+    d["servos"][0]["amp1"] = float("nan")
+    (tmp_path / "c.json").write_text(json.dumps(d))     # json.dumps writes NaN
+    with pytest.raises(ValueError, match="finite"):
+        read_control_file(tmp_path / "c.json")
+
+
+def test_write_refuses_a_nan_json_cannot_carry(tmp_path):
+    d = _make()
+    d["fitness"] = float("nan")        # not a servo number: allow_nan=False catches it
+    with pytest.raises(ValueError, match="JSON"):
+        write_control_file(d, tmp_path / "c.json")
+
+
+def test_rejects_a_bad_sign(tmp_path):
+    d = _make()
+    d["servos"][0]["sign"] = 0
+    with pytest.raises(ValueError, match="sign"):
+        write_control_file(d, tmp_path / "c.json")
+
+
+def test_rejects_min_above_max(tmp_path):
+    d = _make()
+    d["servos"][0]["min"], d["servos"][0]["max"] = 2.0, -2.0
+    with pytest.raises(ValueError, match="above max"):
+        write_control_file(d, tmp_path / "c.json")
+
+
+def test_rejects_a_bad_couple_to_index(tmp_path):
+    d = _make()
+    d["servos"][0]["couple_to"] = len(d["servos"])       # one past the last servo
+    with pytest.raises(ValueError, match="couple_to"):
+        write_control_file(d, tmp_path / "c.json")
+    d = _make()
+    d["servos"][0]["couple_to"] = -2
+    with pytest.raises(ValueError, match="couple_to"):
+        write_control_file(d, tmp_path / "c.json")
+
+
 def test_servo_speed_field(tmp_path):
     d = _make()
     assert d["format"] == 5 and d["servo_speed"] == 4.71

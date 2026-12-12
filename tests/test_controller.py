@@ -87,6 +87,23 @@ def test_load_is_clipped_to_servo_torque():
     assert c1.theta[0] == c2.theta[0]
 
 
+def test_advance_phases_takes_the_torque_as_an_argument():
+    """The compiled update divides by the torque passed in (so the on-disk
+    Numba cache does not freeze SERVO_TORQUE) and with SERVO_TORQUE matches
+    phase_rate."""
+    theta = np.array([0.4])
+    k, lag, partner = np.zeros(1), np.zeros(1), np.array([-1])
+    omega, sigma, force, dt = 1.0, np.array([0.5]), np.array([0.5]), 0.01
+    at_torque, at_double = theta.copy(), theta.copy()
+    co.advance_phases(at_torque, omega, sigma, force, dt, co.SERVO_TORQUE,
+                      k, lag, partner)
+    co.advance_phases(at_double, omega, sigma, force, dt, 2 * co.SERVO_TORQUE,
+                      k, lag, partner)
+    assert at_torque[0] != at_double[0]
+    ref = theta + dt * co.phase_rate(theta, omega, sigma, force, k, lag, partner)
+    assert at_torque[0] == pytest.approx(ref[0], rel=1e-12)
+
+
 def test_sigma_range_is_signed():
     lo = co.Controller(_genes(1, sigma=0.0), [JOINT]).params.sigma[0]
     hi = co.Controller(_genes(1, sigma=1.0), [JOINT]).params.sigma[0]

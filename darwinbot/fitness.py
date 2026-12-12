@@ -56,7 +56,7 @@ The turn credit and the turn task's drift use the whole episode (hypot(dx, dy)).
 Optional rules (darwinbot/rules.py, off by default, switched on per run with
 `train.py --rules`; each is meant to be tried alone in a short run first):
 
-  worse_turn    steer: 0.5 * straight + 0.5 * min(left, right)
+  worse_turn    steer: 0.4 * straight + 0.4 * min(left, right) + 0.2 * half
   turn_forward  steer: a turn's distance cap is zero when the torso ended
                 behind the spawn (dx <= 0), so a curve driven in reverse earns nothing
   tilt          every episode: - TILT_W * Metrics.tilt (mean tilt, rad)

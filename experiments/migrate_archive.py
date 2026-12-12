@@ -106,8 +106,7 @@ def migrate(archive: Archive, workers: int = 1, budget: int = 60, seconds: float
         jobs.append((e.morph, e.ctrl, steps, archive.terrains, archive.seconds,
                      archive.variants, archive.task, archive.payload, budget, seed))
     if workers > 1:
-        with Pool(workers, evolve._init_worker, (archive.ablate, archive.rules,
-                                                 archive.body, plugins.loaded())) as pool:
+        with Pool(workers, evolve._init_worker, evolve.pool_initargs(archive)) as pool:
             results = pool.map(_migrate_one, jobs)
     else:
         results = [_migrate_one(j) for j in jobs]

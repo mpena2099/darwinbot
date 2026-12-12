@@ -40,7 +40,7 @@ from typing import List, NamedTuple, Optional, Tuple
 import numpy as np
 
 from darwinbot import morphology as morpho
-from darwinbot import ablate, body_options, plugins, power, rules, randomize
+from darwinbot import ablate, body_options, evolve, power, rules, randomize
 from darwinbot.evolve import BODY_SHARE
 from darwinbot.fitness import commands
 from darwinbot.sim import Episode
@@ -161,7 +161,8 @@ def run_rows(elite, archive, terrains, n, seed, workers) -> List[Row]:
               (archive.ablate, archive.rules, archive.body))
              for i, t in enumerate(terrains) for c in commands(archive.task)]
     if workers > 1:
-        with multiprocessing.Pool(workers, plugins.load_all, (plugins.loaded(),)) as pool:
+        with multiprocessing.Pool(workers, evolve._init_worker,
+                                  evolve.pool_initargs(archive)) as pool:
             return pool.map(validate_terrain, tasks)
     return [validate_terrain(t) for t in tasks]
 

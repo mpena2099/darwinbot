@@ -26,7 +26,7 @@ from typing import List, NamedTuple, Tuple
 import numpy as np
 
 from darwinbot import morphology as morpho
-from darwinbot import ablate, body_options, plugins, rules, randomize
+from darwinbot import ablate, body_options, evolve, rules, randomize
 from darwinbot.sim import Episode
 from darwinbot.terrain import get_terrains, strip
 
@@ -130,7 +130,8 @@ def main():
     tasks = [(*common, at, a.length, a.mu, at + a.length, body, a.n, archive.seconds,
               a.seed, archive.payload, settings) for at in positions]
 
-    pool = (multiprocessing.Pool(a.workers, plugins.load_all, (plugins.loaded(),))
+    pool = (multiprocessing.Pool(a.workers, evolve._init_worker,
+                                 evolve.pool_initargs(archive))
             if a.workers > 1 else None)
     try:
         flat_dx = pool.apply(flat_progress, (flat_task,)) if pool else flat_progress(flat_task)

@@ -476,6 +476,47 @@ def test_a_batch_where_every_body_fails_stops_the_run(monkeypatch, tmp_path):
                    variants=0, episode_seconds=1.0, out_dir=str(tmp_path))
 
 
+def test_run_stops_when_no_body_is_buildable(monkeypatch, tmp_path):
+    def unbuildable(job):
+        return (job[0], CTRL, -5.0, [-5.0], 0, None, job[10], False)
+
+    class FakePool:
+        def __init__(self, *a): pass
+        def imap_unordered(self, f, tasks): return map(f, tasks)
+        def close(self): pass
+        def terminate(self): pass
+        def join(self): pass
+
+    monkeypatch.setattr(evolve, "_work", unbuildable)
+    monkeypatch.setattr(evolve.multiprocessing, "Pool", FakePool)
+    monkeypatch.setattr(evolve, "MAX_SEED_TRIES", 2)
+    with pytest.raises(RuntimeError, match="--body"):
+        evolve.run(terrains="flat", n_init=2, n_batches=1, batch_size=2, workers=1,
+                   variants=0, episode_seconds=0.5, body="no-wheels",
+                   out_dir=str(tmp_path))
+    assert not (tmp_path / "archive.pkl").exists()
+
+
+def test_pool_is_terminated_when_the_run_raises(monkeypatch, tmp_path):
+    class FakePool:
+        terminated = False
+        def __init__(self, *a): pass
+        def imap_unordered(self, f, tasks): return map(f, tasks)
+        def close(self): pass
+        def terminate(self): FakePool.terminated = True
+        def join(self): pass
+
+    def boom(self):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(evolve.multiprocessing, "Pool", FakePool)
+    monkeypatch.setattr(evolve.Archive, "stats", boom)
+    with pytest.raises(RuntimeError, match="boom"):
+        evolve.run(terrains="flat", n_init=2, n_batches=1, batch_size=2, workers=1,
+                   variants=0, episode_seconds=0.5, out_dir=str(tmp_path))
+    assert FakePool.terminated
+
+
 def test_budget_grows_with_joints_up_to_a_cap():
     few, many = mo.template(1), mo.template(2)
     assert evolve.scaled_budget(100, few) == 100 * max(1, few.n_joints / evolve.BUDGET_JOINTS) \
@@ -694,6 +735,12 @@ def test_graft_that_fits_no_slot_is_a_mutation(monkeypatch):
     assert origin == "graft" and child is grown
 
 
+def test_stats_on_an_empty_archive():
+    s = evolve.Archive(terrains="flat").stats()
+    assert (s["cells"], s["best"], s["mean"], s["qd_score"], s["symmetric"]) == (
+        0, None, 0.0, 0.0, 0)
+
+
 def test_stats_counts_the_symmetric_elites():
     archive = evolve.Archive(terrains="flat")
     rng = np.random.default_rng(4)
@@ -742,3 +789,25 @@ def test_archive_without_search_field_still_loads(tmp_path):
     with open(path, "wb") as f:
         pickle.dump(old, f)
     assert evolve.load_archive(str(path)).search == {}
+
+
+def test_load_archive_reports_a_body_model_error(tmp_path):
+    old = evolve.Archive(terrains="flat")
+    old.__dict__.pop("body_model")
+    path = tmp_path / "old.pkl"
+    with open(path, "wb") as f:
+        pickle.dump(old, f)
+    with pytest.raises(SystemExit, match="Train a new archive"):
+        evolve.load_archive(path)
+
+
+def test_load_archive_keeps_unrelated_value_errors(tmp_path, monkeypatch):
+    path = tmp_path / "broken.pkl"
+    path.write_bytes(b"")
+
+    def broken(f):
+        raise ValueError("broken record")
+
+    monkeypatch.setattr(evolve.pickle, "load", broken)
+    with pytest.raises(ValueError, match="broken record"):
+        evolve.load_archive(path)

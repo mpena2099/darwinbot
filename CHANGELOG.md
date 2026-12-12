@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- MJX (`--device gpu`): MuJoCo MJX has no cylinder-mesh collision, so the model it compiles drops the robot cylinders' self-collision with the mesh parts (they keep their ground contact); the MJX parity tests run again (part of #138).
 - Worker pools outside `evolve.run` now use `evolve.pool_initargs` with `evolve._init_worker`, so `migrate_archive.py`, `validate.py`, `strip_test.py`, `rescore_archive.py` and `polish.py` keep the archive's rules, clip mode, face fix and plastic range (#151).
 - `controller.advance_phases` takes the servo torque as an argument, so the Numba cache no longer freezes `SERVO_TORQUE` (#152).
 - The `worse_turn` rule's docstring now matches its 0.4/0.4/0.2 score with the half-speed term (#155).

@@ -215,18 +215,19 @@ def phase_rate(theta, omega, sigma, force, couple_k=None, couple_lag=None,
 
 
 @njit(cache=True)
-def advance_phases(theta, omega, sigma, force, dt, couple_k, couple_lag,
+def advance_phases(theta, omega, sigma, force, dt, torque, couple_k, couple_lag,
                    partner):
     """theta += dt * phase_rate(theta, omega, sigma, force, couple_k,
     couple_lag, partner), in place, compiled: the physics loop calls it every
-    step. Every term reads the phases from the start of the step. Same
-    operations in the same order as phase_rate, so the phases match the NumPy
-    version bit for bit, and with every k = 0 exactly the old load-coupled
-    update."""
+    step. `torque` is the normalising load (controller.SERVO_TORQUE), passed in
+    so the on-disk Numba cache does not freeze a module global. Every term
+    reads the phases from the start of the step. Same operations in the same
+    order as phase_rate, so the phases match the NumPy version bit for bit, and
+    with every k = 0 exactly the old load-coupled update."""
     n = theta.shape[0]
     rate = np.empty(n)
     for i in range(n):
-        load = force[i] / SERVO_TORQUE
+        load = force[i] / torque
         if load > 1.0:
             load = 1.0
         elif load < -1.0:
@@ -356,7 +357,7 @@ class Controller:
     def advance(self, dt: float, load: np.ndarray) -> None:
         """Integrate the phases over one physics step (explicit Euler)."""
         p = self.params
-        advance_phases(self.theta, self.omega, p.sigma, load, dt,
+        advance_phases(self.theta, self.omega, p.sigma, load, dt, SERVO_TORQUE,
                        p.couple_k, p.couple_lag, p.partner)
 
     def step(self, t: float, dt: float, load: np.ndarray) -> np.ndarray:

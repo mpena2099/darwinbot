@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- Worker pools outside `evolve.run` now use `evolve.pool_initargs` with `evolve._init_worker`, so `migrate_archive.py`, `validate.py`, `strip_test.py`, `rescore_archive.py` and `polish.py` keep the archive's rules, clip mode, face fix and plastic range (#151).
+- `controller.advance_phases` takes the servo torque as an argument, so the Numba cache no longer freezes `SERVO_TORQUE` (#152).
+- The `worse_turn` rule's docstring now matches its 0.4/0.4/0.2 score with the half-speed term (#155).
+- The tests, firmware and changelog workflows declare `permissions: contents: read` (#156).
 - `tools/kaggle/islands.py set_constant` uses a function replacement, so backslash escapes in a value stay escapes instead of becoming real newlines (#149).
 - `evolve.run` stops with a clear error after `MAX_SEED_TRIES` seeding batches with no elite, and `body_options.parse` rejects impossible servo, leg, size and bed limits (#150).
 - `Archive.stats` returns zeros for an empty archive, `evolve.run` terminates and joins its pool on any exception, `plugins.load` uses `os.path.splitext` for the module name, and `load_archive` only turns body-model and axes errors into "Train a new archive" (#153).

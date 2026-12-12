@@ -112,7 +112,7 @@ def write_control_file(d: dict, path) -> None:
     """Validate d, then write it as indented JSON."""
     _validate(d)
     with open(path, "w") as f:
-        json.dump(d, f, indent=2)
+        json.dump(d, f, indent=2, allow_nan=False)
         f.write("\n")
 
 
@@ -132,6 +132,12 @@ def read_control_file(path) -> dict:
     return d
 
 
+def _finite(value, where: str) -> None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) \
+            or not math.isfinite(value):
+        raise ValueError(f"{where} must be a finite number, got {value!r}")
+
+
 def _validate(d) -> None:
     if not isinstance(d, dict):
         raise ValueError("control file must be a JSON object")
@@ -142,17 +148,29 @@ def _validate(d) -> None:
     for k in _TOP_KEYS:
         if k not in d:
             raise ValueError(f"control file missing field '{k}'")
+    _finite(d["frequency"], "frequency")
+    if d["frequency"] <= 0:
+        raise ValueError(f"frequency must be positive, got {d['frequency']!r}")
+    _finite(d["ramp_time"], "ramp_time")
+    if d["ramp_time"] < 0:
+        raise ValueError(f"ramp_time must be >= 0, got {d['ramp_time']!r}")
+    _finite(d["control_hz"], "control_hz")
+    if d["control_hz"] <= 0:
+        raise ValueError(f"control_hz must be positive, got {d['control_hz']!r}")
     scale = d.get("load_full_scale", LOAD_FULL_SCALE)
-    if not isinstance(scale, (int, float)) or not 0 < scale <= 1:
+    _finite(scale, "load_full_scale")
+    if not 0 < scale <= 1:
         raise ValueError(f"load_full_scale must be in (0, 1], got {scale!r}")
     speed = d.get("servo_speed", SERVO_SPEED)
-    if isinstance(speed, bool) or not isinstance(speed, (int, float)) or not speed > 0:
+    _finite(speed, "servo_speed")
+    if not speed > 0:
         raise ValueError(f"servo_speed must be a positive number, got {speed!r}")
     clip = d.get("clip_mode", "command")
     if clip not in controller.CLIP_MODES:
         raise ValueError(f"clip_mode must be one of {controller.CLIP_MODES}, "
                          f"got {clip!r}")
     ids = set()
+    n = len(d["servos"])
     for s in d["servos"]:
         mode = s.get("mode")
         if mode not in _SERVO_KEYS:
@@ -167,6 +185,19 @@ def _validate(d) -> None:
         for k in keys:
             if k not in s:
                 raise ValueError(f"servo {s.get('id')!r} missing field '{k}'")
+            if k not in ("id", "name", "mode"):
+                _finite(s[k], f"servo {s.get('id')!r} {k}")
         if s["id"] in ids or not 1 <= s["id"] <= 253:
             raise ValueError(f"servo id {s['id']!r} duplicated or outside 1..253")
         ids.add(s["id"])
+        if s["sign"] not in (-1, 1):
+            raise ValueError(f"servo {s['id']!r} sign must be -1 or 1, got {s['sign']!r}")
+        if mode == "position" and not s["min"] <= s["max"]:
+            raise ValueError(f"servo {s['id']!r} has min {s['min']!r} "
+                             f"above max {s['max']!r}")
+        if "couple_to" in s:
+            couple_to = s["couple_to"]
+            if (isinstance(couple_to, bool) or not isinstance(couple_to, int)
+                    or not -1 <= couple_to < n):
+                raise ValueError(f"servo {s['id']!r} couple_to {couple_to!r} is not "
+                                 f"an index in -1..{n - 1}")

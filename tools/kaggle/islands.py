@@ -50,8 +50,9 @@ def kaggle(*args, check=True) -> str:
 
 
 def set_constant(src: str, name: str, value: str) -> str:
-    return re.sub(rf"^{name} = .*$", f"{name} = {json.dumps(value)}", src, count=1,
-                  flags=re.M)
+    # a function replacement: json.dumps escapes must not become real newlines
+    return re.sub(rf"^{name} = .*$", lambda m: f"{name} = {json.dumps(value)}", src,
+                  count=1, flags=re.M)
 
 
 def push_island(work, i, a, start_dataset):

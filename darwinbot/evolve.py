@@ -165,6 +165,10 @@ def loading_stale():
     finally:
         _stale_ok = False
 
+class ArchiveFormatError(ValueError):
+    """An archive pickle this code cannot read (body model or archive axes)."""
+
+
 def load_archive(path, stale: bool = False):
     """Open an archive pickle. A missing file or an archive of another body model
     stops with a plain message; stale=True returns an archive of an older body
@@ -180,7 +184,7 @@ def load_archive(path, stale: bool = False):
         return archive
     except FileNotFoundError:
         raise SystemExit(f"{path} not found: train first with experiments/train.py")
-    except ValueError as e:
+    except ArchiveFormatError as e:
         raise SystemExit(f"{path}: {e}. Train a new archive with experiments/train.py "
                          f"(or pass --archive with a newer one).")
 
@@ -569,18 +573,18 @@ class Archive:
         grid = state.get("_grid")
         old = state.get("body_model")
         if "cells" in state or (grid is not None and not isinstance(grid, CVTArchive)):
-            raise ValueError("archive from an older body model, retrain")
+            raise ArchiveFormatError("archive from an older body model, retrain")
         if old != BODY_MODEL and not _stale_ok:
             if migration_path(old):
-                raise ValueError(
+                raise ArchiveFormatError(
                     f"archive from body model {old}, this code is {BODY_MODEL}: "
                     "run experiments/migrate_archive.py to bring it up to date")
-            raise ValueError("archive from an older body model, retrain")
+            raise ArchiveFormatError("archive from an older body model, retrain")
         if grid is not None and not _stale_ok:
             axes = state.get("axes", "default")
             n_descriptors = AXES_SPEC.get(axes, AXES_SPEC["default"])[0]
             if grid.measure_dim != n_descriptors:
-                raise ValueError(
+                raise ArchiveFormatError(
                     f"archive with {grid.measure_dim} archive axes, this archive "
                     f"uses {n_descriptors} (--axes {axes}): retrain")
         self.__dict__.update(state)
@@ -610,6 +614,10 @@ class Archive:
 
     def stats(self) -> dict:
         fits = [e.fitness for e in self.cells.values()]
+        if not fits:                    # an empty archive has no best or mean
+            return {"batch": self.batch, "evals": self.evals, "cells": 0,
+                    "best": None, "mean": 0.0, "novelty": 0.0,
+                    "qd_score": 0.0, "symmetric": 0}
         nov = self.novelty()
         return {"batch": self.batch, "evals": self.evals, "cells": len(fits),
                 "best": max(fits), "mean": float(np.mean(fits)),
@@ -1391,12 +1399,17 @@ def run(
     code = code_version()
     print(f"[darwinbot] code {code}")
     saved = None                                  # batch count in the file on disk
+    finished = False                              # the pool closes only on a clean end
     try:
         left, seeding_tries = n_batches, 0
         # Until the archive has a body, batches are random and do not count;
         # that happens at start, or when every body of the first batch was
-        # unbuildable.
-        while left > 0 or (not archive.cells and seeding_tries < MAX_SEED_TRIES):
+        # unbuildable. A limit the bodies can never meet would loop forever.
+        while left > 0 or not archive.cells:
+            if not archive.cells and seeding_tries >= MAX_SEED_TRIES:
+                raise RuntimeError(
+                    f"no buildable body after {MAX_SEED_TRIES} random batches: "
+                    f"the --body limits ({archive.body or 'default'}) may be impossible")
             if archive.cells:
                 left -= 1
             else:
@@ -1487,11 +1500,8 @@ def run(
                 pickle.dump(archive, f)
             os.replace(path + ".tmp", path)      # a Ctrl+C never leaves half a file
             saved = archive.batch
+        finished = True
     except KeyboardInterrupt:
-        if pool is not None:
-            pool.terminate()
-            pool.join()
-            pool = None
         # The file on disk is the archive saved after the last finished batch.
         if saved is None:
             print("stopped before the first batch finished, nothing saved")
@@ -1499,7 +1509,11 @@ def run(
             print(f"stopped, archive saved at batch {saved}")
         archive.interrupted = True     # lets a caller running several presets stop too
         return archive
-    if pool is not None:
-        pool.close()
-        pool.join()
+    finally:
+        if pool is not None:
+            if finished:
+                pool.close()
+            else:
+                pool.terminate()
+            pool.join()
     return archive

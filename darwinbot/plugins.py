@@ -25,6 +25,11 @@ def loaded() -> tuple:
     return tuple(LOADED)
 
 
+def _module_name(path: str) -> str:
+    """Unique module name from the file's stem, whatever its extension."""
+    return f"darwinbot_plugin_{len(LOADED)}_{os.path.splitext(os.path.basename(path))[0]}"
+
+
 def load(path: str) -> dict:
     """Import a plugin file by path; return the record stored in the archive."""
     path = os.path.abspath(path)
@@ -32,7 +37,7 @@ def load(path: str) -> dict:
         digest = hashlib.sha256(f.read()).hexdigest()
     if path in LOADED:      # already imported: its registrations must not run twice
         return {"name": os.path.basename(path), "sha256": digest}
-    name = f"darwinbot_plugin_{len(LOADED)}_{os.path.basename(path)[:-3]}"
+    name = _module_name(path)
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     sys.modules[name] = module

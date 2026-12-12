@@ -50,8 +50,10 @@ def test_each_token_and_round_trip():
 
 def test_bad_tokens_raise():
     for text in ("fins", "no-wheels=1", "max-servos=x", "max-servos=0",
-                 "legs=a..b", "legs=5..3", "legs=-1", "max-size=0",
-                 "bed=wide", "bed=-4"):
+                 f"max-servos={mo.MAX_SERVOS + 1}",
+                 "legs=a..b", "legs=5..3", "legs=-1", f"legs=0..{mo.MAX_NODES + 1}",
+                 f"legs={mo.MAX_NODES + 1}", "max-size=0", "max-size=-1",
+                 "bed=wide", "bed=0", "bed=-4"):
         with pytest.raises(ValueError):
             body_options.parse(text)
 

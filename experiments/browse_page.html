@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title data-i18n="page.title"></title><style>
 body{font-family:system-ui,sans-serif;background:#111;color:#ddd;margin:0;font-size:15px;line-height:1.5}
+.title{display:flex;align-items:flex-start;gap:12px}.title .info{flex:1;min-width:0}.title .lang{flex:none;margin-left:auto;white-space:nowrap}
 header{position:sticky;top:0;background:#1b1b1b;padding:10px 16px;border-bottom:1px solid #333;z-index:2}
 .title{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.title .grow{flex:1}
 .src{color:#8f8f8f}
@@ -51,8 +52,8 @@ button{font:inherit;padding:4px 12px;border-radius:4px;border:1px solid #555;bac
 <dt data-i18n="gloss.dim.term"></dt><dd data-i18n="gloss.dim.def"></dd>
 </dl>
 </details>
-<header><div class="title"><b data-i18n="header.title"></b> · <span><span data-i18n="header.archive"></span> <code>__ARCHIVE__</code></span> · <b id="count" data-i18n="header.count" data-vars='{"n":__TOTAL__,"m":__TOTAL__}'></b> <span class="src" data-i18n="header.source" data-vars='{"a":__ARCHIVE_TOTAL__,"g":__GROUPS__}'></span>
-<span class="grow"></span><label><span data-i18n="lang.label"></span> <select id="lang"></select></label></div>
+<header><div class="title"><div class="info"><b data-i18n="header.title"></b> · <span><span data-i18n="header.archive"></span> <code>__ARCHIVE__</code></span> · <b id="count" data-i18n="header.count" data-vars='{"n":__TOTAL__,"m":__TOTAL__}'></b> <span class="src" data-i18n="header.source" data-vars='{"a":__ARCHIVE_TOTAL__,"g":__GROUPS__}'></span>
+</div><label class="lang"><span data-i18n="lang.label"></span> <select id="lang"></select></label></div>
 <div class="filters"><label><span data-i18n="filter.locomotion"></span> <select id="fw"><option value="all" data-i18n="filter.locomotion.all"></option><option value="legs" data-i18n="filter.locomotion.legs"></option><option value="wheels" data-i18n="filter.locomotion.wheels"></option><option value="both" data-i18n="filter.locomotion.both"></option></select></label><label><input type="checkbox" id="ft"> <span data-i18n="filter.turns"></span></label><label><input type="checkbox" id="fo"> <span data-i18n="filter.ok"></span><span class="tip" tabindex="0"><span class="i" data-i18n-title="validate.tooltip">i</span><span class="box" data-i18n="validate.info"></span></span></label><label><span data-i18n="filter.servos.before"></span> <input type="number" id="fs" value="16" min="1" max="16" style="width:3em"> <span data-i18n="filter.servos.after"></span></label></div>
 <div class="cmd"><code id="cmd"></code><button id="copy" data-i18n="copy.button"></button></div></header>
 <main>__CARDS__

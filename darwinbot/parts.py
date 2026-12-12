@@ -15,9 +15,9 @@ Minimum wall 2 mm; slots and holes are vertical, so little needs support.
 import math
 
 import numpy as np
-from build123d import (Align, Box, BuildPart, Circle, Cone, Cylinder, Location,
+from build123d import (Align, Box, BuildPart, Cone, Cylinder, Location,
                        Locations, gp_Trsf,
-                       Part, Polygon, Pos, Rot, Sphere, SlotOverall, extrude,
+                       Part, Polygon, Pos, Rot, Sphere, extrude,
                        export_stl as _export_stl)
 
 from darwinbot import dims, hardware
@@ -585,7 +585,6 @@ def spring(width_mm: float = LINK_W, blade_mm: float = 4.0) -> Part:
         raise ValueError("spring blade must be 2..8 mm")
     t = max(LINK_T, blade_mm)
     wb = max(width_mm, MOUNT_MIN_W)
-    total = SPRING_FLEX + 2 * SPRING_BLOCK
     xb = (SPRING_FLEX + SPRING_BLOCK) / 2          # block centres, at +-xb
     part = Pos(-xb, 0, 0) * Box(SPRING_BLOCK, wb, t,
                                 align=(Align.CENTER, Align.CENTER, Align.MIN))

@@ -124,7 +124,7 @@ def printed_frames(morph, frames: dict) -> dict:
     for i in morph.order[1:]:
         node = morph.nodes[i]
         pb = "torso" if node.parent == 0 else f"n{node.parent}"
-        (pt, pr), (st, sr) = out[pb], frames[pb]
+        (pt, pr), (_, sr) = out[pb], frames[pb]
         off_sim, rot_sim = morph.rel_frame(node)
         joint = rot_sim.T @ (sr.T @ frames[f"n{i}"][1])      # the joint's turn
         off, rot = printed_rest(morph, node)

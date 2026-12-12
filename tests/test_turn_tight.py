@@ -1,5 +1,5 @@
 import math
-from darwinbot import fitness, rules
+from darwinbot import fitness
 from darwinbot.sim import Metrics
 
 

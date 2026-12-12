@@ -54,6 +54,11 @@ def test_load_registers_task_and_terrain(plugin_path):
     assert te.TERRAINS["bump"]().name == "bump"
 
 
+def test_module_name_uses_the_file_stem():
+    assert plugins._module_name("/tmp/some.plugin.pyc").endswith("_some.plugin")
+    assert plugins._module_name("/tmp/some.plugin.py").endswith("_some.plugin")
+
+
 def test_builtin_scores_unchanged(plugin_path):
     m = _metrics()
     expected = (m.progress - fitness.LATERAL_W * abs(m.dy)

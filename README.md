@@ -12,14 +12,15 @@
 Quality-diversity evolution of robot bodies and locomotion controllers, built
 from real parts so the result can be printed and assembled.
 
-![Four evolved robots moving: two trotters, a roller and a belly crawler](docs/img/gait.gif)
+![The four v0.4.0 robots, each on its own ground: a belly crawler on the flat, a crawler on steps, a wheel-leg roller on rubble and a trotter on rough ground](docs/img/gait.gif)
 
 Every robot is a tree of real modules (Karl Sims and Revolve2 style) driven by
 Feetech STS3215 servos. Bodies are evolved with a MAP-Elites archive laid out by
 behaviour and cost, while a central pattern generator with load feedback
 (Tegotae) is tuned with CMA-ES for each candidate body. Any robot in the archive
 can be exported as printable parts, a bill of materials and a control file for an
-ESP32. The firmware core exists, but the ESP32 layer is not written yet.
+ESP32. The firmware core and the ESP32 layer exist, but neither has run on a
+real robot yet.
 
 > **Status:** the robots are evolved and validated in simulation only. No robot
 > has been printed or assembled yet, the parts have never been fitted together,
@@ -30,10 +31,10 @@ ESP32. The firmware core exists, but the ESP32 layer is not written yet.
 
 ## What evolution came up with
 
-| Body plans found in one run | Printable parts of the best robot |
+| The four v0.4.0 robots | Printable parts of the trotter |
 |---|---|
-| ![Evolved body plans](docs/img/robots.png) | ![Printable parts of the best robot](docs/img/parts.png) |
-| Wheels, legs and hybrids, each the best of its region of the map. | Every part fits a 220 mm print bed, and links pass a simple bending check at the servo's stall torque. |
+| ![The four v0.4.0 robots](docs/img/robots.png) | ![Printable parts of 12servos-low-trot-415](docs/img/parts.png) |
+| Two crawlers (6 and 7 servos), a roller with wheels on legs and a trotter (12 servos each). All four cross rough ground, steps and rubble and turn both ways. | Every part fits a 220 mm print bed, and links pass a simple bending check at the servo's stall torque. |
 
 Trained on four environments: flat floor, bumps, low steps and rubble
 ([all environments](https://mpena2099.github.io/darwinbot/environments/)).
@@ -51,8 +52,8 @@ python experiments/replay.py --type 8servos-mid-trot                  # watch on
 python experiments/export.py --type 8servos-mid-trot                  # parts, BOM, control file
 ```
 
-The showcase robots trained on the `steer` preset (`--preset steer`: four
-environments, steering commands), as islands over several days
+The v0.4.0 robots trained on the `steer` preset (`--preset steer`: four
+environments, steering commands), as 21 islands over five days
 ([how to train a showcase](https://mpena2099.github.io/darwinbot/results/#showcase)).
 
 To train for your own limits (no wheels, at most N servos, a number of legs,
@@ -66,20 +67,22 @@ and pass it with `--profile`. To start from a robot you drew yourself, write
 it as YAML and seed an archive with `experiments/seed.py`
 ([Starting from your own design](https://mpena2099.github.io/darwinbot/own-design/)).
 
-To watch the showcase robots without training, download their snapshot from
-the [showcase release](https://github.com/mpena2099/darwinbot/releases/tag/showcase-2):
+To watch the robots without training, download their snapshot from the
+[v0.4.0 release](https://github.com/mpena2099/darwinbot/releases/tag/v0.4.0):
 
 ```bash
-curl -LO https://github.com/mpena2099/darwinbot/releases/download/showcase-2/showcase.snap.pkl
+curl -LO https://github.com/mpena2099/darwinbot/releases/download/v0.4.0/showcase.snap.pkl
 python experiments/replay.py --snapshot showcase.snap.pkl --list
-python experiments/replay.py --snapshot showcase.snap.pkl --type flat-3servos-low-roll --speed 0.5
+python experiments/replay.py --snapshot showcase.snap.pkl --type 12servos-low-trot-415 --speed 0.5
 ```
 
-The release also carries the archives (`showcase-*.pkl` and `long8-*.pkl`, body model 23);
-`experiments/migrate_archive.py` brings it up to the current code.
-To print one of them, take its package from the
-[showcase-3 release](https://github.com/mpena2099/darwinbot/releases/tag/showcase-3),
-which fixes the elbow parts of the four robots that have one.
+The release also carries the merged archive of the run (body model 28) and a
+print package for each of the four robots: STL parts, bill of materials,
+assembly guide and control file. Older robots are in the
+[showcase-2](https://github.com/mpena2099/darwinbot/releases/tag/showcase-2) and
+[showcase-3](https://github.com/mpena2099/darwinbot/releases/tag/showcase-3)
+releases; `experiments/migrate_archive.py` brings their archives up to the
+current code.
 Every release and unreleased change is listed in the [changelog](CHANGELOG.md).
 
 ## Documentation
@@ -120,7 +123,7 @@ catálogo de soluções diferentes. Os robôs são montados com peças reais (se
 STS3215, peças impressas em 3D, ESP32 e bateria LiPo), treinados com física
 propositalmente variada para resistir às diferenças entre simulação e mundo real,
 e qualquer um deles pode ser exportado como peças STL, lista de materiais, guia de
-montagem e arquivo de controle. O núcleo do firmware já existe, mas a camada do ESP32 ainda não foi escrita. Quem quiser limitar o corpo (sem rodas, poucos
+montagem e arquivo de controle. O núcleo do firmware e a camada do ESP32 já existem, mas ainda não rodaram num robô de verdade. Quem quiser limitar o corpo (sem rodas, poucos
 servos, impressora menor) monta o comando de treino no
 [montador de comandos](https://mpena2099.github.io/darwinbot/command-builder/). Código e documentação técnica em inglês; os dados
 de hardware em `docs/` estão em português.

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-i18n="page.title"></title><style>
+body{font-family:system-ui,sans-serif;background:#111;color:#ddd;margin:0;font-size:15px;line-height:1.5}
+.title{display:flex;align-items:flex-start;gap:12px}.title .info{flex:1;min-width:0}.title .lang{flex:none;margin-left:auto;white-space:nowrap}
+header{position:sticky;top:0;background:#1b1b1b;padding:10px 16px;border-bottom:1px solid #333;z-index:2}
+.title{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.title .grow{flex:1}
+.src{color:#8f8f8f}
+.filters{margin-top:8px}.filters label{margin-right:14px}
+select{font:inherit;background:#2a2a2a;color:#eee;border:1px solid #555;border-radius:4px;padding:2px 4px}
+.cmd{display:flex;gap:8px;margin-top:8px}.cmd code{flex:1;background:#000;padding:6px;border-radius:4px;font-size:12px;overflow-x:auto;white-space:nowrap}
+main{padding:12px 16px;display:grid;gap:14px}.card{background:#1c1c1c;border-radius:8px;padding:10px}
+.head{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.vids{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+figure{margin:0}video{width:100%;border-radius:4px;background:#000}
+figcaption{font-size:13px;color:#999;text-align:center}
+.b{font-size:13px;padding:2px 6px;border-radius:10px;margin-left:4px}
+.g{background:#1f4d2b}.r{background:#5a2323}.n{background:#23405a}
+.card.dim video{filter:grayscale(.8) brightness(.7)}.card.dim .head b{color:#bbb}
+.card.picked{outline:2px solid #4a9eff;outline-offset:-2px}
+.head input.pick{width:20px;height:20px;vertical-align:middle;margin-right:6px;accent-color:#4a9eff}
+.head label{cursor:pointer;font-size:16px}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 14px;font-size:14px;color:#cfcfcf;font-variant-numeric:tabular-nums}
+.facts span.k{color:#8f8f8f;margin-right:4px}.facts .wide{grid-column:1/-1}
+.tip{position:relative;display:inline-block}
+.tip>span.i{display:inline-block;width:16px;height:16px;line-height:16px;text-align:center;border-radius:50%;background:#444;font-size:11px;cursor:help;margin-left:3px}
+.tip .box{display:none;position:absolute;left:0;top:22px;width:340px;background:#262626;border:1px solid #555;border-radius:6px;padding:10px;font-size:13px;font-weight:normal;line-height:1.4;z-index:5;box-shadow:0 4px 14px #000a}
+.tip:hover .box,.tip:focus-within .box{display:block}
+.intro{margin:12px 16px 0;background:#1a2230;border:1px solid #2f4566;border-radius:8px;padding:4px 16px 12px}
+.intro summary{cursor:pointer;font-weight:600;padding:8px 0;font-size:16px}.intro ol{margin:6px 0 10px 20px;padding:0}.intro li{margin:4px 0}
+.intro dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:6px 0 0;font-size:14px}.intro dt{color:#9fb8dd}.intro dd{margin:0;color:#cfcfcf}
+.intro code{background:#000;padding:1px 5px;border-radius:3px}.intro p{margin:6px 0}
+:focus-visible{outline:2px solid #4a9eff;outline-offset:2px}
+button{font:inherit;padding:4px 12px;border-radius:4px;border:1px solid #555;background:#2a2a2a;color:#eee;cursor:pointer;min-height:32px}
+@media (max-width:700px){.vids{grid-template-columns:1fr}.filters label{display:inline-block;margin-bottom:4px}}
+</style></head><body>
+<details class="intro" id="intro" open><summary data-i18n="intro.title"></summary>
+<p data-i18n="intro.what"></p>
+<p data-i18n="intro.use"></p>
+<p data-i18n="intro.todo"></p>
+<ol>
+<li data-i18n="intro.step1"></li>
+<li data-i18n="intro.step2"></li>
+<li data-i18n="intro.step3"></li>
+<li data-i18n="intro.step4"></li>
+</ol>
+<dl>
+<dt data-i18n="gloss.units.term"></dt><dd data-i18n="gloss.units.def"></dd>
+<dt data-i18n="gloss.body.term"></dt><dd data-i18n="gloss.body.def"></dd>
+<dt data-i18n="gloss.terrain.term"></dt><dd data-i18n="gloss.terrain.def"></dd>
+<dt data-i18n="gloss.dim.term"></dt><dd data-i18n="gloss.dim.def"></dd>
+</dl>
+</details>
+<header><div class="title"><div class="info"><b data-i18n="header.title"></b> · <span><span data-i18n="header.archive"></span> <code>__ARCHIVE__</code></span> · <b id="count" data-i18n="header.count" data-vars='{"n":__TOTAL__,"m":__TOTAL__}'></b> <span class="src" data-i18n="header.source" data-vars='{"a":__ARCHIVE_TOTAL__,"g":__GROUPS__}'></span>
+</div><label class="lang"><span data-i18n="lang.label"></span> <select id="lang"></select></label></div>
+<div class="filters"><label><span data-i18n="filter.locomotion"></span> <select id="fw"><option value="all" data-i18n="filter.locomotion.all"></option><option value="legs" data-i18n="filter.locomotion.legs"></option><option value="wheels" data-i18n="filter.locomotion.wheels"></option><option value="both" data-i18n="filter.locomotion.both"></option></select></label><label><input type="checkbox" id="ft"> <span data-i18n="filter.turns"></span></label><label><input type="checkbox" id="fo"> <span data-i18n="filter.ok"></span><span class="tip" tabindex="0"><span class="i" data-i18n-title="validate.tooltip">i</span><span class="box" data-i18n="validate.info"></span></span></label><label><span data-i18n="filter.servos.before"></span> <input type="number" id="fs" value="16" min="1" max="16" style="width:3em"> <span data-i18n="filter.servos.after"></span></label></div>
+<div class="cmd"><code id="cmd"></code><button id="copy" data-i18n="copy.button"></button></div></header>
+<main>__CARDS__
+</main>
+<script type="application/json" id="langs">__LANGS__</script>
+<script>
+const A = __ARCHIVE_JS__;
+const LANGS = JSON.parse(document.getElementById("langs").textContent);
+const $ = id => document.getElementById(id);
+const sel = $("lang");
+Object.keys(LANGS).sort().forEach(c => {
+  const o = document.createElement("option");
+  o.value = c; o.textContent = LANGS[c]._name || c; sel.appendChild(o);
+});
+let lang = "en";
+try { const s = localStorage.getItem("lang"); if (s && LANGS[s]) lang = s; } catch (e) {}
+sel.value = lang;
+function t(key, vars) {
+  let s = (LANGS[lang] && LANGS[lang][key]) || LANGS.en[key] || key;
+  for (const k in vars || {}) s = s.split("{" + k + "}").join(vars[k]);
+  return s;
+}
+function render() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(e => {
+    e.innerHTML = t(e.dataset.i18n, e.dataset.vars ? JSON.parse(e.dataset.vars) : null);
+  });
+  document.querySelectorAll("[data-i18n-title]").forEach(e => e.title = t(e.dataset.i18nTitle));
+  document.querySelectorAll("video").forEach(v =>
+    v.setAttribute("aria-label", v.dataset.name + ", " + t("clip." + v.dataset.clip)));
+  document.title = t("page.title");
+  cmdUp();
+}
+sel.addEventListener("change", () => {
+  lang = sel.value;
+  try { localStorage.setItem("lang", lang); } catch (e) {}
+  render();
+});
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const io = new IntersectionObserver(entries => entries.forEach(e => {
+  const v = e.target;
+  if (e.isIntersecting) {
+    if (!v.src) v.src = v.dataset.src;
+    if (!still) v.play().catch(() => {});
+  } else v.pause();
+}), {rootMargin: "200px"});
+document.querySelectorAll("video").forEach(v => { io.observe(v); if (still) v.controls = true; });
+const fw = $("fw"), ft = $("ft"), fo = $("fo"), fs = $("fs"), count = $("count"),
+  cmd = $("cmd"), copy = $("copy");
+const total = document.querySelectorAll(".card").length;
+function filt() {
+  let shown = 0;
+  const w = fw.value, turns = ft.checked, ok = fo.checked, servos = +fs.value;
+  document.querySelectorAll(".card").forEach(c => {
+    const d = c.dataset;
+    const loco = !((w === "legs" && d.wheels !== "0") ||
+                   (w === "wheels" && (d.wheels === "0" || d.legs !== "0")) ||
+                   (w === "both" && (d.wheels === "0" || d.legs === "0")));
+    const show = loco && (!turns || d.turns === "1") && (!ok || d.ok === "1") &&
+                 +d.servos <= servos;
+    c.style.display = show ? "" : "none";
+    if (show) shown++;
+  });
+  count.dataset.vars = JSON.stringify({n: shown, m: total});
+  count.innerHTML = t("header.count", {n: shown, m: total});
+}
+[fw, ft, fo, fs].forEach(e => {
+  e.addEventListener("input", filt); e.addEventListener("change", filt);
+});
+function cmdUp() {
+  document.querySelectorAll(".pick").forEach(x =>
+    x.closest(".card").classList.toggle("picked", x.checked));
+  const picked = [...document.querySelectorAll(".pick:checked")].map(x => x.value);
+  cmd.textContent = picked.length ?
+    "python experiments/showcase.py --archive " + A + " --types " +
+    picked.join(",") + " --out showcase/" : t("cmd.empty");
+}
+document.querySelectorAll(".pick").forEach(x => x.addEventListener("change", cmdUp));
+copy.onclick = () => {
+  const done = () => {
+    copy.textContent = t("copy.done");
+    setTimeout(() => copy.textContent = t("copy.button"), 1500);
+  };
+  const text = cmd.textContent;
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, done);
+  else {
+    const x = document.createElement("textarea");
+    x.value = text;
+    document.body.appendChild(x);
+    x.select();
+    document.execCommand("copy");
+    x.remove();
+    done();
+  }
+};
+const intro = $("intro");
+try {
+  if (localStorage.getItem("introClosed") === "1") intro.open = false;
+  intro.addEventListener("toggle", () =>
+    localStorage.setItem("introClosed", intro.open ? "0" : "1"));
+} catch (e) {}
+render();
+filt();
+</script></body></html>

@@ -60,7 +60,7 @@ def geometry(model):
         # robot geoms: physical (contype 2) and look-only parts (render group 1)
         if model.geom_contype[g] != 2 and model.geom_group[g] != 1:
             continue
-        kind = GEOM_TYPES.get(model.geom_type[g])
+        kind = GEOM_TYPES.get(int(model.geom_type[g]))   # numpy ints do not match the enum keys
         if kind is None:
             continue
         out.append({"body": int(model.geom_bodyid[g]), "type": kind,

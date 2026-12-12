@@ -1,5 +1,8 @@
 name: changelog
 
+permissions:
+  contents: read
+
 # A pull request that changes code must add a line to CHANGELOG.md
 # (AGENTS.md, Conventions). The no-changelog label skips the check.
 

@@ -44,10 +44,14 @@ class BodyOptions:
     def __post_init__(self):
         if self.max_servos < 1:
             raise ValueError("max-servos must be at least 1 (a body needs a servo)")
+        if self.max_servos > morpho.MAX_SERVOS:
+            raise ValueError(f"max-servos must be at most {morpho.MAX_SERVOS}")
         if self.min_legs < 0 or (self.max_legs is not None and self.max_legs < 0):
             raise ValueError("legs must not be negative")
         if self.max_legs is not None and self.max_legs < self.min_legs:
             raise ValueError("legs range ends before it starts")
+        if self.max_legs is not None and self.max_legs > morpho.MAX_NODES:
+            raise ValueError(f"legs must be at most {morpho.MAX_NODES}")
         if self.min_legs and self.max_legs is None:
             raise ValueError("a minimum number of legs needs an upper bound: legs=A..B")
         if self.max_size_mm is not None and self.max_size_mm <= 0:

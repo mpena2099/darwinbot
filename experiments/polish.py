@@ -28,7 +28,7 @@ from multiprocessing import Pool
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from darwinbot import builder, morphology as morpho, plugins   # noqa: E402
+from darwinbot import builder, evolve, morphology as morpho   # noqa: E402
 from darwinbot.evolve import Archive, cell_of, scaled_budget, type_name   # noqa: E402
 from darwinbot.export import organic_factors, organic_ratios   # noqa: E402
 from darwinbot.inner import cpu_evaluator, optimise_controller   # noqa: E402
@@ -43,8 +43,8 @@ _score = None   # a population worker's cpu_evaluator
 
 def _init_population_worker(args):
     global _score
-    (init, factors), plugin_paths = args
-    plugins.load_all(plugin_paths)
+    (init, factors), settings = args
+    evolve._init_worker(*settings)
     builder.mass_factors(factors).__enter__()   # the hollow masses, for the worker's life
     _score = cpu_evaluator(*init)[1]
 
@@ -77,7 +77,7 @@ def polish_elite(job, workers=1):
             init = (m, terrains, a.seconds, a.payload, a.variants, seed, a.task)
             # initargs is the tuple of the initializer's arguments: one here
             with Pool(workers, _init_population_worker,
-                      (((init, factors), plugins.loaded()),)) as pool:
+                      (((init, factors), evolve.pool_initargs(a)),)) as pool:
                 r = optimise_controller(m, terrains, map_many=lambda cs: pool.map(_score_one, cs), **kw)
         else:
             r = optimise_controller(m, terrains, **kw)
@@ -141,7 +141,7 @@ def main():
         # fewer robots than workers: one robot at a time, its generations in parallel
         results = [polish_elite(job, args.workers) for job in jobs]
     elif args.workers > 1:
-        with Pool(args.workers, plugins.load_all, (plugins.loaded(),)) as pool:
+        with Pool(args.workers, evolve._init_worker, evolve.pool_initargs(a)) as pool:
             results = pool.map(polish_elite, jobs)
     else:
         results = [polish_elite(job) for job in jobs]

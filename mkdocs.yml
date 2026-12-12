@@ -60,6 +60,7 @@ nav:
       - Hardware data: hardware-dados.md
       - Hardware profiles: hardware-profiles.md
   - Results and gallery:
+      - Browsing an archive: browsing.md
       - Results: results.md
       - Gallery: gallery.md
       - Related work: related-work.md

@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import numpy as np   # noqa: E402
 
-from darwinbot import hardware, morphology as morpho, plugins, randomize   # noqa: E402
+from darwinbot import evolve, hardware, morphology as morpho, plugins, randomize   # noqa: E402
 from darwinbot.evolve import Archive, Elite, load_archive   # noqa: E402
 from darwinbot.fitness import UNSTABLE_SCORE   # noqa: E402
 from darwinbot.inner import evaluate   # noqa: E402
@@ -49,7 +49,7 @@ def rescore(archive: Archive, workers: int, seed: int = 0,
     cells = list(archive.cells.values())
     jobs = [(e.morph, e.ctrl, archive.terrains, archive.seconds, archive.variants,
              archive.task, archive.payload, seed) for e in cells]
-    with Pool(workers, plugins.load_all, (plugins.loaded(),)) as pool:
+    with Pool(workers, evolve._init_worker, evolve.pool_initargs(archive)) as pool:
         results = pool.map(_score, jobs)
     out = pickle.loads(pickle.dumps(archive))
     out._grid = None

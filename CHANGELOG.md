@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-12
+
+A fixes release: the code is linted in CI. No behaviour change.
+
 ### Added
 
 - Lint: `ruff check` with the F and E9 rules (`[tool.ruff]` in `pyproject.toml`, `ruff` in the new `dev` extra) and a `lint` job in CI (#138).

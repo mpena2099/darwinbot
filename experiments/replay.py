@@ -435,7 +435,6 @@ def main():
               "  wheels  feet  segments  passive  nodes   body")
         shown = 0
         for cell, e in sorted(archive.cells.items(), key=lambda kv: -kv[1].fitness):
-            b = e.behaviour
             row = list_row(e)
             if not matches(row, conds):
                 continue

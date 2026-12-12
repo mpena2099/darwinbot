@@ -30,7 +30,7 @@ from darwinbot import randomize
 
 from darwinbot.controller import (AMP1, AMP2, CTRL_LENGTH, CTRL_PER_NODE, OFFSET,
                                  active_genes, node_base, random_controller)
-from darwinbot.fitness import UNSTABLE_SCORE, aggregate, commands, score, task_score
+from darwinbot.fitness import UNSTABLE_SCORE, aggregate, commands, task_score
 from darwinbot.morphology import BLOCK_GENES, MAX_NODES, Morphology, decode, encode
 from darwinbot.sim import (COT_MAX, EPISODE_SECONDS, Behaviour, Episode, Metrics,
                            cost_of_transport)

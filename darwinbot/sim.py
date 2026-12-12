@@ -12,7 +12,6 @@ at spawn (overlapping legs) is not buildable and is never simulated.
 """
 
 import math
-import os
 from typing import NamedTuple, Optional
 from collections import deque
 from dataclasses import dataclass

@@ -132,7 +132,7 @@ def test_pruned_fail_with_polished_pass_ships_the_polished_version(tmp_path, mon
     import dataclasses
     import pickle
     from darwinbot import evolve
-    names = _archive_with_belly(tmp_path / "a.pkl")
+    _archive_with_belly(tmp_path / "a.pkl")
     a = evolve.load_archive(tmp_path / "a.pkl")
     cell = next(c for c, e in a.cells.items() if e.behaviour.body_ground < 0.5)
     elite = a.cells[cell]
@@ -148,7 +148,6 @@ def test_pruned_fail_with_polished_pass_ships_the_polished_version(tmp_path, mon
 
     def fake_run(stage, argv, log=None):
         ran.append((stage, argv))
-        out = Path(argv[argv.index("--out") + 1]).parent if "--out" in argv else None
         if stage == "polish":
             stage_archive(argv[argv.index("--out") + 1], 7.0)
         elif stage == "prune":

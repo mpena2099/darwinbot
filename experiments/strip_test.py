@@ -21,7 +21,7 @@ validate.py.
 import argparse
 import multiprocessing
 import sys
-from typing import List, NamedTuple, Optional, Tuple
+from typing import List, NamedTuple, Tuple
 
 import numpy as np
 

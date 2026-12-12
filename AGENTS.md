@@ -26,6 +26,7 @@ python experiments/replay.py --type 12servos-high-trot --speed 0.5
 python experiments/snapshot.py --archive <archive.pkl> --types a,b   # code-independent recording for later playback
 python experiments/snapshot.py --robot a.pkl:3servos-low-roll-1:flat-roller --robot b.pkl:10servos-mid-belly-0 --out showcase.snap.pkl   # robots of several archives, ARCHIVE:TYPE[:NAME]
 python experiments/replay.py --snapshot a.snap.pkl --type <type>   # play a snapshot without the archive's code
+python experiments/browse.py --archive <archive.pkl> --out browse/   # one HTML page to pick robots by eye: three clips each, --where, --types, --max
 python experiments/validate.py --type <type>  # PASS if robust: mean loss, p5 loss and falls per row, body on the ground (--max-body)
 python experiments/strip_test.py --archive <archive.pkl> --type <type>   # change of grip mid-stride: upright and pass share per strip position
 python experiments/export.py --type <type>    # exports/<type>/; --organic adds hollowed links and elbows
@@ -89,4 +90,4 @@ The plan is in `docs/roadmap.md` (Next, Later, and the ROS 2 extension). Notes f
 - Hardware values come from the profile YAMLs in `darwinbot/profiles/`, documented in `docs/hardware-dados.md`. The servo measures in `parts.py` come from the SO-ARM100 STEP model of the STS3215, not from a caliper, until someone measures a real servo.
 - `.scratch/` is a scratch area outside git; `checkpoints/`, `exports/` and `*.mp4` stay out too.
 - Commit messages and pull request descriptions carry no AI attribution.
-- Every pull request that changes behaviour adds a line under `## [Unreleased]` in `CHANGELOG.md` (Added, Changed, Fixed or Removed, with the PR number). At a release, that section becomes the `showcase-N` entry and the GitHub release notes are taken from it. CI fails a pull request that changes `darwinbot/`, `experiments/`, `firmware/` or `tools/` without touching `CHANGELOG.md`, unless it carries the `no-changelog` label.
+- Every pull request that changes behaviour adds a line under `## [Unreleased]` in `CHANGELOG.md` (Added, Changed, Fixed or Removed, with the PR number). At a release, that section becomes the `vX.Y.Z` entry and the GitHub release notes are taken from it. Versions follow semver: a release with new robots or features raises the minor number (release 4 is `v0.4.0`), one with only fixes raises the patch number (`v0.4.1`, cut from `main`); the tag and `version` in `pyproject.toml` change together. `showcase-1` to `showcase-3` are the old tags. CI fails a pull request that changes `darwinbot/`, `experiments/`, `firmware/` or `tools/` without touching `CHANGELOG.md`, unless it carries the `no-changelog` label.

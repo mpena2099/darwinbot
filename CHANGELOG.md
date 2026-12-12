@@ -37,6 +37,7 @@ Each robot is pruned (`experiments/prune.py`); the longer controller search (`po
 
 ### Fixed
 
+- `tools/make_site.py` wrote every robot with no geoms, so the gallery replay showed nothing: the geom type is now converted to `int` before the lookup (numpy integers do not match the MuJoCo enum keys).
 - `--stand-start` skips its CMA-ES for a single offset gene, since pycma cannot run in one dimension (#123).
 - Kaggle train kernel: it drops the notebook's own session token, so the CLI uses `KAGGLE_API_TOKEN` (#126).
 

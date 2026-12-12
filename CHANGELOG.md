@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- `tools/kaggle/islands.py set_constant` uses a function replacement, so backslash escapes in a value stay escapes instead of becoming real newlines (#149).
+- `evolve.run` stops with a clear error after `MAX_SEED_TRIES` seeding batches with no elite, and `body_options.parse` rejects impossible servo, leg, size and bed limits (#150).
+- `Archive.stats` returns zeros for an empty archive, `evolve.run` terminates and joins its pool on any exception, `plugins.load` uses `os.path.splitext` for the module name, and `load_archive` only turns body-model and axes errors into "Train a new archive" (#153).
+- `control_file` writes with `allow_nan=False` and rejects non-finite numbers, a sign outside {-1, 1}, `min` above `max` and an invalid `couple_to` (#154).
+
 ## [0.4.1] - 2026-12-12
 
 A fixes release: the code is linted in CI. No behaviour change.

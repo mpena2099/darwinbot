@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- Worker pools outside `evolve.run` now use `evolve.pool_initargs` with `evolve._init_worker`, so `migrate_archive.py`, `validate.py`, `strip_test.py`, `rescore_archive.py` and `polish.py` keep the archive's rules, clip mode, face fix and plastic range (#151).
+- `controller.advance_phases` takes the servo torque as an argument, so the Numba cache no longer freezes `SERVO_TORQUE` (#152).
+- The `worse_turn` rule's docstring now matches its 0.4/0.4/0.2 score with the half-speed term (#155).
+- The tests, firmware and changelog workflows declare `permissions: contents: read` (#156).
+
 ## [0.4.1] - 2026-12-12
 
 A fixes release: the code is linted in CI. No behaviour change.

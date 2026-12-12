@@ -701,6 +701,15 @@ def code_version() -> str:
         return "unknown"
 
 
+def pool_initargs(archive) -> tuple:
+    """Arguments of _init_worker for a pool that must see the archive's own
+    settings: the run options a fresh interpreter would otherwise reset."""
+    return (archive.ablate, archive.rules, archive.body, plugins.loaded(),
+            archive.score, archive.search.get("clip_mode", "command"),
+            archive.search.get("face_fix", False),
+            archive.search.get("plastic_range"))
+
+
 def _init_worker(ablations=(), score_rules=(), body="", plugin_paths=(), score=None,
                  clip_mode="command", face_fix=False, plastic_range=None):
     """Pool workers leave Ctrl+C to the main process, which stops them, and
@@ -1372,19 +1381,10 @@ def run(
         # CUDA does not survive fork: spawned workers, each bound to one GPU.
         ctx = multiprocessing.get_context("spawn")
         pool = ctx.Pool(workers, _warp_worker,
-                        (ctx.Value("i", 0), _cuda_devices(), archive.ablate, archive.rules,
-                         archive.body, plugins.loaded(), archive.score,
-                         archive.search.get("clip_mode", "command"),
-                         archive.search.get("face_fix", False),
-                         archive.search.get("plastic_range")))
+                        (ctx.Value("i", 0), _cuda_devices(), *pool_initargs(archive)))
     else:
         fastloop.warmup()        # compiled before the fork, so workers inherit it
-        pool = multiprocessing.Pool(workers, _init_worker,
-                                    (archive.ablate, archive.rules, archive.body,
-                                     plugins.loaded(), archive.score,
-                                     archive.search.get("clip_mode", "command"),
-                                     archive.search.get("face_fix", False),
-                                     archive.search.get("plastic_range")))
+        pool = multiprocessing.Pool(workers, _init_worker, pool_initargs(archive))
     if tdir:
         os.makedirs(tdir, exist_ok=True)
     path = os.path.join(out_dir, "archive.pkl")

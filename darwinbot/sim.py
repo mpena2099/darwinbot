@@ -410,7 +410,7 @@ class Episode:
                 d.ctrl[:] = target
             self._k += 1
             step(sim_model, d)
-            advance_phases(theta, omega, sigma, force, dt,
+            advance_phases(theta, omega, sigma, force, dt, SERVO_TORQUE,
                            couple_k, couple_lag, partner)
             energy += float(np.abs(force * velocity).sum()) * dt
             # Per-step wrapped differences: the sum is the unwrapped heading change.

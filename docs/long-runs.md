@@ -29,6 +29,10 @@ pip install -e ".[gpu]"
 python experiments/train.py --device gpu --popsize 128
 ```
 
+Training with `--device gpu` or `--device warp` is refused for now: the GPU
+simulators do not yet simulate the coupled oscillators that every controller
+carries. Use the CPU until they do.
+
 On the GPU, bodies are optimised one at a time and `--workers` is ignored (one
 device, and forking with CUDA does not work). `--popsize` defaults to 64 on the
 GPU. A strong NVIDIA GPU is needed to beat the CPU: the GeForce 940MX on this

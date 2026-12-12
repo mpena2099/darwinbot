@@ -16,7 +16,7 @@ import numpy as np
 import pytest
 
 from darwinbot import evolve
-from darwinbot.morphology import (decode, encode, mirror_slot, mutate, prune,
+from darwinbot.morphology import (decode, encode, mutate, prune,
                                   random_morphology, symmetry, template,
                                   _drop_subtree)
 

@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Lint: `ruff check` with the F and E9 rules (`[tool.ruff]` in `pyproject.toml`, `ruff` in the new `dev` extra) and a `lint` job in CI (#138).
+
+### Fixed
+
+- Unused imports and variables found by the linter; no behaviour change (#138).
+
 ## [0.4.0] - 2026-12-12
 
 Release 4: four new robots that cross rough ground, steps and rubble and turn both ways, picked by eye from a five-day run of 21 islands (246 cells, 92 body types, body model 28). The snapshot, the four robots as an archive (`v0.4.0-robots.pkl`), the merged archive of the run (`v0.4.0-archive.pkl`) and a print package for each robot are attached to the release.

@@ -38,7 +38,7 @@ from darwinbot.controller import SERVO_SPEED, SERVO_TORQUE
 from darwinbot.morphology import (AXIS_LOCAL, CASTER_FORK_SIZE, CASTER_WHEEL_T,
                                   CLAW_LENGTH, CLAW_RADIUS, CLAW_SPREAD,
                                   ELECTRONICS_BOX, ELBOW_BOSS_R, FIN_HALF_W,
-                                  SEGMENT_HEIGHT, SERVO_BOX, STRUT_HALF_W,
+                                  SEGMENT_HEIGHT, STRUT_HALF_W,
                                   TAB_SIZE, TONGUE_HALF_H, TONGUE_HALF_W,
                                   TONGUE_T, PLATE_THICK, cradle_box, fork_boxes,
                                   servo_box,

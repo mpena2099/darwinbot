@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-12
+
+A fixes release from a whole-project review: clearer errors on bad input, worker pools that keep the archive's settings, and tighter CI permissions. No robot or score change.
+
 ### Fixed
 
 - Worker pools outside `evolve.run` now use `evolve.pool_initargs` with `evolve._init_worker`, so `migrate_archive.py`, `validate.py`, `strip_test.py`, `rescore_archive.py` and `polish.py` keep the archive's rules, clip mode, face fix and plastic range (#151).

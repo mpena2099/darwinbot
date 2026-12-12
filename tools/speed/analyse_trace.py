@@ -361,7 +361,7 @@ def section_l2(bodies):
         T, V = z["metrics"].shape[1:3]
         e0, e1 = 0, int(np.argmax(b.fitness))
 
-        def parts(e):
+        def parts(e, b=b, T=T, V=V):   # used at once, inside this iteration
             p = np.array([[steer_parts([b.m(e, t, v, c) for c in range(4)]) for v in range(V)]
                           for t in range(T)])           # [T, V, 3]
             return p.mean(axis=(0, 1)), p

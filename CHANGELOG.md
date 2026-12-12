@@ -1,24 +1,54 @@
 # Changelog
 
-All notable changes to DarwinBot. Releases are tagged `showcase-N` on GitHub; each release page carries the archives, snapshots and export packages.
+All notable changes to DarwinBot. Each release page on GitHub carries the archives, snapshots and export packages.
 
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/): a release with new robots or features raises the minor number (`v0.4.0`), a release with only fixes raises the patch number (`v0.4.1`). Version 1.0.0 waits for a robot built and walking. The first three releases were tagged `showcase-1` to `showcase-3`.
 
 ## [Unreleased]
 
 ### Added
 
-- Rule `walk` (opt-in, off by default): a steer episode keeps only `1 - body_ground` of its straight progress and turn credit, so a robot that walks earns it and one that slides on its torso does not (#122).
-- Rule `torso` (opt-in, off by default): `Metrics.torso_ground`, the share of ticks the torso volume (plate, electronics, battery) touches the ground; a steer episode keeps `1 - torso_ground` of its credit. Measured on the CPU, the compiled loop and MJX; `--device warp` refuses it (#124).
-- `train.py --stand-start N` (off by default): an offset-only CMA-ES pre-search for a random new body, maximising torso height times upright on flat ground before its gait search starts (#122).
-- `train.py --plastic-range LO,HI` (off by default, needs `--variants` above 0): each randomised variant draws one friction factor in [LO, HI] for the hard-plastic geoms (#123).
-- Terrain `step7`: one 7 cm step, which a robot sliding on its body cannot ride over (#125).
 - `--ablate feedback`: trains with the load feedback off, as on a servo that reports nothing back (#128).
 - MG996R kit (`profiles/kits/mg996r.yaml`): MG996R hobby servos at 6 V on the joints, their continuous-rotation version on the wheels, a 2S pack and an ESP32 with a PCA9685 PWM driver. Optional servo keys `load_feedback`, `travel`, `wheel_speed` and `wheel_deadband`, whose defaults keep the STS3215 behaviour (#129).
 - Firmware: `driver: pwm` drives the servos through a PCA9685 (joint and wheel pulses, limp on torque off), an MPU-6050 reports roll and pitch in the telemetry, and the control file carries `wheel_speed` and `driver` (#130).
 - MG996R profile: case, axis and horn measures from the datasheet, cradle masses from the cradle volume; the case-screw pattern is an estimate (#133).
 - `--device gpu` and `--device warp` simulate the coupled oscillators and train again; the Warp coupling parity test passes on a GPU (#132).
+
+## [0.4.1] - 2026-12-12
+
+A fixes release: the code is linted in CI. No behaviour change.
+
+### Added
+
+- Lint: `ruff check` with the F and E9 rules (`[tool.ruff]` in `pyproject.toml`, `ruff` in the new `dev` extra) and a `lint` job in CI (#138).
+
+### Fixed
+
+- Unused imports and variables found by the linter; no behaviour change (#138).
+
+## [0.4.0] - 2026-12-12
+
+Release 4: four new robots that cross rough ground, steps and rubble and turn both ways, picked by eye from a five-day run of 21 islands (246 cells, 92 body types, body model 28). The snapshot, the four robots as an archive (`v0.4.0-robots.pkl`), the merged archive of the run (`v0.4.0-archive.pkl`) and a print package for each robot are attached to the release.
+
+| Robot | Servos | Gait | Validation |
+|---|---|---|---|
+| `6servos-low-belly-430` | 6 | belly crawler on two wheels | fails only on body contact (64%) |
+| `7servos-low-belly-79` | 7 | belly crawler on one wheel | fails only on body contact (84%) |
+| `12servos-low-roll-488` | 12 | wheels on legs | PASS |
+| `12servos-low-trot-415` | 12 | trot, no wheels | PASS |
+
+Each robot is pruned (`experiments/prune.py`); the longer controller search (`polish.py`) did not improve any of them and is not used. From this release on, versions follow semver: `v0.4.0` replaces the `showcase-N` tags.
+
+### Added
+
+- Release workflow: a tag `vX.Y.Z` publishes the GitHub release with that version's CHANGELOG section, and fails when the tag and `pyproject.toml` disagree; pull request template; `SECURITY.md`.
+- Rule `walk` (opt-in, off by default): a steer episode keeps only `1 - body_ground` of its straight progress and turn credit, so a robot that walks earns it and one that slides on its torso does not (#122).
+- Rule `torso` (opt-in, off by default): `Metrics.torso_ground`, the share of ticks the torso volume (plate, electronics, battery) touches the ground; a steer episode keeps `1 - torso_ground` of its credit. Measured on the CPU, the compiled loop and MJX; `--device warp` refuses it (#124).
+- `train.py --stand-start N` (off by default): an offset-only CMA-ES pre-search for a random new body, maximising torso height times upright on flat ground before its gait search starts (#122).
+- `train.py --plastic-range LO,HI` (off by default, needs `--variants` above 0): each randomised variant draws one friction factor in [LO, HI] for the hard-plastic geoms (#123).
+- Terrain `step7`: one 7 cm step, which a robot sliding on its body cannot ride over (#125).
 - CI check `changelog`: a pull request that changes `darwinbot/`, `experiments/`, `firmware/` or `tools/` must update this file, unless it carries the `no-changelog` label.
+- `experiments/browse.py`: one HTML page per archive to pick robots by eye, with a straight, left and right clip each, filters, a validate summary and the ready `showcase.py` command (#141, #142).
 
 ### Changed
 
@@ -27,6 +57,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- `tools/make_site.py` wrote every robot with no geoms, so the gallery replay showed nothing: the geom type is now converted to `int` before the lookup (numpy integers do not match the MuJoCo enum keys) (#146).
 - `--stand-start` skips its CMA-ES for a single offset gene, since pycma cannot run in one dimension (#123).
 - Kaggle train kernel: it drops the notebook's own session token, so the CLI uses `KAGGLE_API_TOKEN` (#126).
 

@@ -91,8 +91,7 @@ What it did:
     required, with fewer crossers and unequal compute.
   - r10t, rule `torso`, rule against control, three seeds pooled: walkers 1 vs 3,
     movers 67 vs 73, QD score -1.57 vs 10.54, crossers 50 vs 55.
-- **Shipped**: the merged long runs (Kaggle CPU islands, TPU islands, one machine
-  at night), with the default search and score.
+- **Shipped**: the merged long runs (21 islands), with the default search and score.
 
 The weak point: polishing a chosen robot raises its speed but drifts it
 back to dragging. Penalising drag in the score kills movement, so drag is not
@@ -158,10 +157,10 @@ the items release 4 did not reach.
   - code-only releases (firmware, tools, docs) ship on their own, without
     waiting for a training run from scratch;
   - every gate is sized right from the start, two seeds and enough batches,
-    all arms in parallel on Kaggle, instead of short gates that show nothing
+    all arms in parallel, instead of short gates that show nothing
     and have to be run again;
   - the speed levers in release 5, worth 2 to 3 times less time per batch;
-  - a Kaggle GPU island whenever the weekly quota allows it.
+  - a GPU island when one is available.
 - **A review of the body limits**: `MAX_NODES = 20` modules and
   `MAX_SERVOS = 16` servos fit a dog or a two-servo-leg spider, but leave a
   centipede with about five leg pairs once six spine servos are spent. Raising

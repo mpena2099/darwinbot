@@ -32,8 +32,7 @@ watch. Dragging the body is accepted when the robot still crosses.
 
 The run trained 21 islands from 2026-12-05 to 2026-12-10, all on the `steer`
 preset (flat, rough, steps and rubble), with wheels allowed and body model
-28: 15 islands on one Kaggle TPU VM used as a many-core CPU machine, 5 on
-Kaggle CPU sessions and 1 on a local machine at night.
+28, each island on its own seed.
 `experiments/merge_archives.py` merged them into one archive, keeping the
 best elite of each cell:
 

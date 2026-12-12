@@ -23,11 +23,11 @@ A fixes release: the code is linted in CI. No behaviour change.
 
 ### Added
 
-- Lint: `ruff check` with the F and E9 rules (`[tool.ruff]` in `pyproject.toml`, `ruff` in the new `dev` extra) and a `lint` job in CI (#138).
+- Lint: `ruff check` with the F and E9 rules (`[tool.ruff]` in `pyproject.toml`, `ruff` in the new `dev` extra) and a `lint` job in CI (#137).
 
 ### Fixed
 
-- Unused imports and variables found by the linter; no behaviour change (#138).
+- Unused imports and variables found by the linter; no behaviour change (#137).
 
 ## [0.4.0] - 2026-12-12
 

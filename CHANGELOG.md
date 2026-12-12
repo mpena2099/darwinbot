@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-12
+
+Release 4: four new robots that cross rough ground, steps and rubble and turn both ways, picked by eye from a five-day run of 21 islands (246 cells, 92 body types, body model 28). The snapshot, the four robots as an archive (`v0.4.0-robots.pkl`), the merged archive of the run (`v0.4.0-archive.pkl`) and a print package for each robot are attached to the release.
+
+| Robot | Servos | Gait | Validation |
+|---|---|---|---|
+| `6servos-low-belly-430` | 6 | belly crawler on two wheels | fails only on body contact (64%) |
+| `7servos-low-belly-79` | 7 | belly crawler on one wheel | fails only on body contact (84%) |
+| `12servos-low-roll-488` | 12 | wheels on legs | PASS |
+| `12servos-low-trot-415` | 12 | trot, no wheels | PASS |
+
+Each robot is pruned (`experiments/prune.py`); the longer controller search (`polish.py`) did not improve any of them and is not used. From this release on, versions follow semver: `v0.4.0` replaces the `showcase-N` tags.
+
 ### Added
 
 - Release workflow: a tag `vX.Y.Z` publishes the GitHub release with that version's CHANGELOG section, and fails when the tag and `pyproject.toml` disagree; pull request template; `SECURITY.md`.
@@ -15,7 +28,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `train.py --plastic-range LO,HI` (off by default, needs `--variants` above 0): each randomised variant draws one friction factor in [LO, HI] for the hard-plastic geoms (#123).
 - Terrain `step7`: one 7 cm step, which a robot sliding on its body cannot ride over (#125).
 - CI check `changelog`: a pull request that changes `darwinbot/`, `experiments/`, `firmware/` or `tools/` must update this file, unless it carries the `no-changelog` label.
-- `experiments/browse.py`: one HTML page per archive to pick robots by eye, with a straight, left and right clip each, filters, a validate summary and the ready `showcase.py` command.
+- `experiments/browse.py`: one HTML page per archive to pick robots by eye, with a straight, left and right clip each, filters, a validate summary and the ready `showcase.py` command (#141, #142).
 
 ### Changed
 

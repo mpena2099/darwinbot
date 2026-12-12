@@ -1,8 +1,8 @@
 """Optional score rules: off by default, each moves the score the intended way."""
 
-import dataclasses
 import importlib.util
 import os
+import pickle
 import sys
 
 import numpy as np
@@ -109,24 +109,24 @@ def test_episode_measures_new_metrics():
     assert 0.0 <= m.servo_ground <= 1.0
 
 
-def test_basal_lowers_a_known_body_by_the_formula():
-    m = _m(n_servos=6, mass=1.5)
+def test_basal_keeps_a_share_of_a_known_body():
+    m = _m(n_servos=6, n_parts=8)        # 8 modules, 2 of them without a servo
     base = fitness.task_score([m], "forward")
+    assert base > 0
     rules.set_active(["basal"])
-    cost = rules.BASAL_PER_SERVO * 6 + rules.BASAL_PER_KG * 1.5
-    assert cost > 0.0
-    assert fitness.task_score([m], "forward") == pytest.approx(base - cost)
+    f = 6 * rules.BASAL_SERVO_SHARE + 2 * rules.BASAL_PART_SHARE
+    assert fitness.task_score([m], "forward") == pytest.approx(base * (1 - f))
 
 
 def test_basal_is_charged_once_per_evaluation():
-    straight = _m(n_servos=8, mass=2.0)
+    straight = _m(n_servos=8, n_parts=8)
     ms = _steer(_turn(1.0), _turn(-1.0), straight=straight)
     base = fitness.task_score(ms, "steer")
     per_episode = fitness.score(straight, "forward")
     rules.set_active(["basal"])
-    cost = rules.BASAL_PER_SERVO * 8 + rules.BASAL_PER_KG * 2.0
+    f = 8 * rules.BASAL_SERVO_SHARE       # every part carries a servo
     # one deduction for the whole evaluation, not one for each of its episodes
-    assert fitness.task_score(ms, "steer") == pytest.approx(base - cost)
+    assert fitness.task_score(ms, "steer") == pytest.approx(base * (1 - f))
     # and an episode's own score is untouched (basal is a task-level cost)
     assert fitness.score(straight, "forward") == pytest.approx(per_episode)
 
@@ -140,48 +140,18 @@ def test_episode_reports_the_basal_terms():
     assert m.mass > 0.0
 
 
-def _grounded(ms, share):
-    return [dataclasses.replace(m, body_ground=share) for m in ms]
-
-
-def test_walk_leaves_a_walking_robot_alone():
-    ms = _steer(_turn(1.0, dx=0.5), _turn(-1.0, dx=0.5))
-    assert all(m.body_ground == 0.0 for m in ms)
-    base = fitness.task_score(ms, "steer")
-    rules.set_active(["walk"])
-    assert fitness.task_score(ms, "steer") == pytest.approx(base)
-
-
-def test_walk_gives_no_credit_to_a_robot_on_its_torso():
-    walking = _steer(_turn(1.0, dx=0.5), _turn(-1.0, dx=0.5))
-    ms = _grounded(walking, 1.0)
-    rules.set_active(["walk"])
-    assert fitness.task_score(ms, "steer") == pytest.approx(0.0)
-    # the rule is a steer-task rule: a single episode's forward score is untouched
-    assert fitness.score(ms[1], "forward") == pytest.approx(
-        fitness.score(walking[1], "forward"))
-
-
-def test_walk_halves_credit_at_half_the_episode_on_the_ground():
-    walking = _steer(_turn(1.0, dx=0.5), _turn(-1.0, dx=0.5))
-    base = fitness.task_score(walking, "steer")
-    rules.set_active(["walk"])
-    assert base > 0.0
-    assert fitness.task_score(_grounded(walking, 0.5), "steer") == pytest.approx(0.5 * base)
-
-
-def test_walk_is_a_rule_name_train_accepts(monkeypatch, tmp_path):
-    assert rules.normalise(["walk"]) == ("walk",)
+def test_a_rule_name_train_accepts_is_stored(monkeypatch, tmp_path):
+    assert rules.normalise(["tilt"]) == ("tilt",)
     with pytest.raises(ValueError, match="unknown rule"):
-        rules.normalise(["walking"])
+        rules.normalise(["walk"])          # removed in release 5
     train = _train()
     calls = []
     monkeypatch.setattr(train.evolve, "run",
                         lambda **kw: calls.append(kw) or evolve.Archive(terrains="flat"))
     monkeypatch.setattr(sys, "argv",
-                        _TRAIN_ARGS + ["--out", str(tmp_path), "--rules", "walk"])
+                        _TRAIN_ARGS + ["--out", str(tmp_path), "--rules", "tilt"])
     train.main()
-    assert calls[-1]["score_rules"] == ("walk",)
+    assert calls[-1]["score_rules"] == ("tilt",)
 
 
 def _train():
@@ -196,16 +166,43 @@ _TRAIN_ARGS = ["train.py", "--init", "1", "--batches", "0", "--batch-size", "1",
                "--workers", "1", "--variants", "0", "--seconds", "1"]
 
 
-def test_walk_run_is_stored_and_a_resume_refuses_another_rule(tmp_path):
+def test_run_stores_its_rules_and_a_resume_refuses_another(tmp_path):
     a = evolve.run(terrains="flat", n_init=1, n_batches=0, batch_size=1,
                    budget_init=2, budget_child=2, workers=1, seed=9,
                    episode_seconds=0.3, variants=0, out_dir=str(tmp_path / "a"),
-                   score_rules=("walk",))
-    assert a.rules == ("walk",)
+                   score_rules=("tilt",))
+    assert a.rules == ("tilt",)
     path = str(tmp_path / "a" / "archive.pkl")
     with pytest.raises(ValueError, match="--rules"):
         evolve.run(resume=path, n_batches=0, workers=1, seed=9,
-                   out_dir=str(tmp_path / "b"), score_rules=("tilt",))
+                   out_dir=str(tmp_path / "b"), score_rules=("slip",))
     again = evolve.run(resume=path, n_batches=0, workers=1, seed=9,
                        out_dir=str(tmp_path / "c"))
-    assert again.rules == ("walk",)
+    assert again.rules == ("tilt",)
+
+
+def _saved(tmp_path, score_rules, score=None, name="old.pkl"):
+    a = evolve.Archive(terrains="flat", rules=tuple(score_rules), score=score or {})
+    path = str(tmp_path / name)
+    with open(path, "wb") as f:
+        pickle.dump(a, f)
+    return path
+
+
+def test_archive_with_a_removed_rule_is_refused(tmp_path):
+    with pytest.raises(SystemExit, match="torso"):
+        evolve.load_archive(_saved(tmp_path, ("torso",)))
+    with pytest.raises(SystemExit, match="walk"):
+        evolve.load_archive(_saved(tmp_path, ("walk",), name="b.pkl"))
+
+
+def test_archive_with_the_absolute_basal_is_refused(tmp_path):
+    with pytest.raises(SystemExit, match="absolute"):
+        evolve.load_archive(_saved(tmp_path, ("basal",), {"basal_mode": "absolute"}))
+    with pytest.raises(SystemExit, match="absolute"):   # the old default, unrecorded
+        evolve.load_archive(_saved(tmp_path, ("basal",), name="b.pkl"))
+
+
+def test_archive_with_the_relative_basal_opens(tmp_path):
+    a = evolve.load_archive(_saved(tmp_path, ("basal",), {"basal_mode": "relative"}))
+    assert a.rules == ("basal",)

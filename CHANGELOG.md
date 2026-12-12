@@ -26,6 +26,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `Archive.stats` returns zeros for an empty archive, `evolve.run` terminates and joins its pool on any exception, `plugins.load` uses `os.path.splitext` for the module name, and `load_archive` only turns body-model and axes errors into "Train a new archive" (#153).
 - `control_file` writes with `allow_nan=False` and rejects non-finite numbers, a sign outside {-1, 1}, `min` above `max` and an invalid `couple_to` (#154).
 
+### Removed
+
+- Score rules `walk` and `torso`, and the absolute `--basal-mode` (relative only now); an archive that stored one stops on load with a message naming it (C8, #145).
+
 ## [0.4.1] - 2026-12-12
 
 A fixes release: the code is linted in CI. No behaviour change.

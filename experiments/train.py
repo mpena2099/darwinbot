@@ -228,11 +228,11 @@ def main():
                         + ", ".join(rules.NAMES) + "); stored in the archive, and a "
                         "resume must repeat the archive's (or give none)")
     p.add_argument("--basal-scale", type=float, default=None, metavar="SCALE",
-                   help="multiply the basal rule's per-servo and per-kg costs "
-                        "(default 1); stored in the archive")
+                   help="multiply the former absolute basal costs (kept for "
+                        "compatibility, no effect on the relative mode); "
+                        "stored in the archive")
     p.add_argument("--basal-mode", choices=rules.BASAL_MODES, default=None,
-                   help="absolute (default): subtract the per-servo and per-kg "
-                        "costs; relative: keep (1 - f) of a positive score, "
+                   help="relative (default): keep (1 - f) of a positive score, "
                         "f = servo share * servos + part share * passive parts, "
                         "capped at 0.8; stored in the archive")
     p.add_argument("--basal-servo-share", type=float, default=None, metavar="SHARE",

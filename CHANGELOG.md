@@ -13,10 +13,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Firmware: `driver: pwm` drives the servos through a PCA9685 (joint and wheel pulses, limp on torque off), an MPU-6050 reports roll and pitch in the telemetry, and the control file carries `wheel_speed` and `driver` (#130).
 - MG996R profile: case, axis and horn measures from the datasheet, cradle masses from the cradle volume; the case-screw pattern is an estimate (#133).
 - `--device gpu` and `--device warp` simulate the coupled oscillators and train again; the Warp coupling parity test passes on a GPU (#132).
-
 ### Fixed
 
 - MJX (`--device gpu`): MuJoCo MJX has no cylinder-mesh collision, so the model it compiles drops the robot cylinders' self-collision with the mesh parts (they keep their ground contact); the MJX parity tests run again (part of #138).
+
+### Removed
+
+- Score rules `walk` and `torso`, and the absolute `--basal-mode` (relative only now); an archive that stored one stops on load with a message naming it (C8, #145).
+
+## [0.4.2] - 2026-12-12
+
+A fixes release from a whole-project review: clearer errors on bad input, worker pools that keep the archive's settings, and tighter CI permissions. No robot or score change.
+
+### Fixed
+
 - Worker pools outside `evolve.run` now use `evolve.pool_initargs` with `evolve._init_worker`, so `migrate_archive.py`, `validate.py`, `strip_test.py`, `rescore_archive.py` and `polish.py` keep the archive's rules, clip mode, face fix and plastic range (#151).
 - `controller.advance_phases` takes the servo torque as an argument, so the Numba cache no longer freezes `SERVO_TORQUE` (#152).
 - The `worse_turn` rule's docstring now matches its 0.4/0.4/0.2 score with the half-speed term (#155).
@@ -25,10 +35,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `evolve.run` stops with a clear error after `MAX_SEED_TRIES` seeding batches with no elite, and `body_options.parse` rejects impossible servo, leg, size and bed limits (#150).
 - `Archive.stats` returns zeros for an empty archive, `evolve.run` terminates and joins its pool on any exception, `plugins.load` uses `os.path.splitext` for the module name, and `load_archive` only turns body-model and axes errors into "Train a new archive" (#153).
 - `control_file` writes with `allow_nan=False` and rejects non-finite numbers, a sign outside {-1, 1}, `min` above `max` and an invalid `couple_to` (#154).
-
-### Removed
-
-- Score rules `walk` and `torso`, and the absolute `--basal-mode` (relative only now); an archive that stored one stops on load with a message naming it (C8, #145).
 
 ## [0.4.1] - 2026-12-12
 

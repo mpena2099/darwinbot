@@ -151,10 +151,9 @@ Search options (`Archive.search`):
 
 Score options (`Archive.score`):
 
-- `--basal-mode absolute|relative`: how the basal rule charges the body. `absolute`
-  (default) subtracts the per-servo and per-kg costs. `relative` keeps `1 - f` of a
-  positive score, where `f` is the servo share times the servo count plus the part
-  share times the passive parts, capped at 0.8. The shares are set with
+- `--basal-mode relative`: the only mode. A positive score keeps `1 - f` of it,
+  where `f` is the servo share times the servo count plus the part share times
+  the passive parts, capped at 0.8. The shares are set with
   `--basal-servo-share` (default 0.04) and `--basal-part-share` (default 0.02). It
   has no effect unless the `basal` rule is on (`--rules basal`).
 - `--turn-tight W`: a tight-turn bonus. A turn's credit grows by up to W times as
@@ -170,8 +169,7 @@ Results so far, judged at equal machine time against the default (r5 gate, 2026-
   did not beat the default consistently. The combined arm lost 7 to 34% of the body
   types.
 - `--novel-class 3` was better in 1 of 6 flat seeds, with a mean of -8%.
-- `--turn-tight 1.0` and `--basal-mode relative` looked better in small tests but
-  have not been run in a long run.
+- `--turn-tight 1.0` looked better in small tests but has not been run in a long run.
 
 ## Resuming after a code change
 

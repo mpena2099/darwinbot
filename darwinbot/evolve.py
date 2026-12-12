@@ -604,6 +604,14 @@ class Archive:
         self.__dict__.setdefault("population", [])    # nor a DNS population
         if "profile" not in state:                    # nor hardware profiles
             self.__dict__["profile"] = hardware.default_profile()
+        removed = [n for n in self.__dict__["rules"] if n in ("walk", "torso")]
+        if removed:
+            raise ValueError(f"archive uses the removed score rule '{removed[0]}': "
+                             "train a new archive")
+        if ("basal" in self.__dict__["rules"]
+                and self.__dict__["score"].get("basal_mode", "absolute") != "relative"):
+            raise ValueError("archive uses the removed basal mode 'absolute': "
+                             "train a new archive")
 
     def best(self) -> Elite:
         return max(self.cells.values(), key=lambda e: e.fitness)
@@ -1168,8 +1176,6 @@ def run(
         raise ValueError(f"inner_strategy must be one of {INNER_STRATEGIES}")
     if variant_mode not in VARIANT_MODES:
         raise ValueError(f"variant_mode must be one of {VARIANT_MODES}")
-    if device == "warp" and score_rules and "torso" in rules.normalise(score_rules):
-        raise ValueError("rule torso is not measured by --device warp; use cpu or gpu")
     if variant_mode == "first" and device == "warp":
         raise ValueError("--variant-mode first is CPU only; use all with --device warp")
     if protect_new < 1.0:
@@ -1225,11 +1231,15 @@ def run(
         terrains = archive.terrains     # task and payload also come from the archive
         rng = np.random.default_rng(seed + archive.batch)
     else:
+        active_rules = rules.normalise(score_rules)
+        archive_score = dict(score or {})
+        if "basal" in active_rules:   # relative is the only mode now; record it
+            archive_score.setdefault("basal_mode", rules.BASAL_MODE)
         archive = Archive(terrains=terrains, seconds=episode_seconds,
                           variants=variants, task=task, payload=payload,
                           ablate=ablate.normalise(ablations),
-                          rules=rules.normalise(score_rules),
-                          score=dict(score or {}),
+                          rules=active_rules,
+                          score=archive_score,
                           body=body_options.parse(body).to_string(),
                           axes=axes, plugin=plugin or {})
     search = {"parent_selection": parent_selection, "inner_strategy": inner_strategy,

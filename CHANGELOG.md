@@ -8,8 +8,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- Rule `walk` (opt-in, off by default): a steer episode keeps only `1 - body_ground` of its straight progress and turn credit, so a robot that walks earns it and one that slides on its torso does not (#122).
-- Rule `torso` (opt-in, off by default): `Metrics.torso_ground`, the share of ticks the torso volume (plate, electronics, battery) touches the ground; a steer episode keeps `1 - torso_ground` of its credit. Measured on the CPU, the compiled loop and MJX; `--device warp` refuses it (#124).
 - `train.py --stand-start N` (off by default): an offset-only CMA-ES pre-search for a random new body, maximising torso height times upright on flat ground before its gait search starts (#122).
 - `train.py --plastic-range LO,HI` (off by default, needs `--variants` above 0): each randomised variant draws one friction factor in [LO, HI] for the hard-plastic geoms (#123).
 - Terrain `step7`: one 7 cm step, which a robot sliding on its body cannot ride over (#125).
@@ -29,6 +27,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `--stand-start` skips its CMA-ES for a single offset gene, since pycma cannot run in one dimension (#123).
 - Kaggle train kernel: it drops the notebook's own session token, so the CLI uses `KAGGLE_API_TOKEN` (#126).
+
+### Removed
+
+- Score rules `walk` and `torso`, and the absolute `--basal-mode` (relative only now); an archive that stored one stops on load with a message naming it.
 
 ## [showcase-3] - 2026-11-30
 

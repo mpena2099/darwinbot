@@ -15,7 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `--device gpu` and `--device warp` simulate the coupled oscillators and train again; the Warp coupling parity test passes on a GPU (#132).
 ### Changed
 
-- `showcase.py` no longer polishes by default; `--polish` runs the stage, which pays after a physics change such as a measured servo profile (#PR).
+- `showcase.py` no longer polishes by default; `--polish` runs the stage, which pays after a physics change such as a measured servo profile (#165).
 
 ### Fixed
 

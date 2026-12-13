@@ -23,6 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Fixed
 
 - MJX (`--device gpu`): MuJoCo MJX has no cylinder-mesh collision, so the model it compiles drops the robot cylinders' self-collision with the mesh parts (they keep their ground contact); the MJX parity tests run again (part of #138).
+- MuJoCo Warp (`--device warp`): a robot whose fall landed on a behaviour sample kept counting every later sample, so its height, tilt, duty and body contact took in the time it lay fallen (part of #138).
 
 ### Removed
 

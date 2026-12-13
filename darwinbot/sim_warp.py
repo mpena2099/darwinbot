@@ -201,12 +201,16 @@ def _sample(
     """Torso height, uprightness and tilt angle of one behaviour tick. The
     tick a fall was seen on still counts, as in Episode.run; the ticks after
     it do not. `step` freezes on the fall step, so a multiple of `hold` there
-    means the fall landed on this sample."""
+    means the fall landed on this sample. That stays true on every later
+    sample, so the fall tick is counted once and `fell` becomes 2 (still
+    true for the metrics) to keep the later ones out."""
     w = wp.tid()
-    if done[w] != 0 and (fell[w] == 0 or step[w] % hold != 0):
+    if done[w] != 0 and (fell[w] != 1 or step[w] % hold != 0):
         live[w] = 0
         return
     live[w] = 1
+    if done[w] != 0:
+        fell[w] = 2
     c = xmat[w, torso][2, 2]
     zsum[w] = zsum[w] + xpos[w, torso][2]
     upsum[w] = upsum[w] + c

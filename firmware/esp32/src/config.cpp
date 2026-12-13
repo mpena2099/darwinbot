@@ -80,11 +80,9 @@ bool load_config(Config& cfg, char* err, size_t err_len) {
         return false;
     }
     const char* clip = doc["clip_mode"] | "command";
-    if (std::strcmp(clip, "headroom") == 0) {
-        c.clip_mode = darwinbot::Controller::ClipMode::Headroom;
-    } else if (std::strcmp(clip, "command") != 0) {
-        snprintf(err, err_len, "/control.json clip_mode '%s', expected command or headroom",
-                 clip);
+    if (std::strcmp(clip, "command") != 0) {   // headroom was removed in v0.5.0
+        snprintf(err, err_len, "/control.json clip_mode '%s' is no longer supported; "
+                 "export the robot again", clip);
         return false;
     }
     strlcpy(c.robot, doc["robot"] | "robot", sizeof(c.robot));

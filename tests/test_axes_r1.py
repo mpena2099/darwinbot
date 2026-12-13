@@ -2,7 +2,7 @@
 test_axes_r1.py
 ---------------
 The release-1 archive axes: four descriptors in a 500-cell CVT grid, with no
-servo-count axis. The default and body options stay unchanged.
+servo-count axis. The default axes stay unchanged.
 """
 
 import importlib.util
@@ -59,13 +59,12 @@ def test_r1_cell_mapping_uses_the_archive_axes():
     assert archive.names()[cell] == "16servos-mid-walk-1"
 
 
-def test_default_and_body_archives_are_unchanged():
+def test_default_archive_is_unchanged():
     default = evolve.Archive(terrains="flat")
     assert default.insert(_elite(1.0, _behaviour()))
     assert default.n_descriptors == 5
     assert default._grid.measure_dim == 5
     assert len(default._grid.centroids) == 800
-    assert evolve._centroids(6).shape == (800, 6)
     with pytest.raises(ValueError, match="axes"):
         evolve.merge([default, evolve.Archive(terrains="flat", axes="r1")])
 
@@ -81,9 +80,6 @@ def test_r1_run_saves_and_resumes_a_four_axis_archive(tmp_path):
     again = evolve.run(resume=str(path), n_batches=0, workers=1,
                        out_dir=str(tmp_path / "again"))
     assert again.n_descriptors == 4
-    with pytest.raises(ValueError, match="axes"):
-        evolve.run(resume=str(path), axes="body", n_batches=0, workers=1,
-                   out_dir=str(tmp_path / "wrong"))
 
 
 def test_train_accepts_the_r1_axes(tmp_path, monkeypatch):

@@ -20,7 +20,7 @@ import argparse
 import os
 import sys
 
-from darwinbot import ablate, body_options, controller, evolve, hardware, plugins, rules
+from darwinbot import ablate, body_options, evolve, hardware, plugins, rules
 from darwinbot.evolve import load_archive
 from darwinbot.fitness import task_names
 from darwinbot.morphology import decode, summary
@@ -121,10 +121,6 @@ def main():
     p.add_argument("--variants", type=int, default=None,
                    help="randomised models per terrain for every evaluation "
                         "(default: 2 on cpu and warp, 0 on gpu; ignored on --resume)")
-    p.add_argument("--parent-selection", choices=evolve.PARENT_SELECTIONS,
-                   default="novelty",
-                   help="parents drawn by novelty (default), by novelty times "
-                        "the objective rank (novelty-rank) or uniformly")
     p.add_argument("--inner-strategy", choices=("default", "diagonal", "focused",
                                                 "diagonal+focused"),
                    default="default",
@@ -139,15 +135,6 @@ def main():
                         "a lot (a graft, two genome slots or an added/removed node), "
                         "so a new body is not judged on a poorly tuned controller; "
                         "1.0 (default) turns it off; not stored in the archive")
-    p.add_argument("--novel-class", type=float, default=1.0, metavar="FACTOR",
-                   help="multiply the inner-loop budget of a child whose body class "
-                        "(legs, wheels, servo band, segments, passive parts) has no elite "
-                        "with objective > 0.3 yet; 1.0 (default) turns it off")
-    p.add_argument("--stand-start", type=int, default=0, metavar="N",
-                   help="for a random new body only, spend N CMA-ES evaluations on "
-                        "its joint offsets (amplitudes at 0) to maximise torso height "
-                        "times upright before the normal gait search starts; 0 "
-                        "(default) turns it off; stored in the archive")
     p.add_argument("--plastic-range", type=plastic_range_arg, default=None, metavar="LO,HI",
                    help="randomised variants draw the hard-plastic friction factor "
                         "uniformly in [LO, HI] (absolute, e.g. 0.3,0.7) instead of the "
@@ -177,11 +164,6 @@ def main():
                         "one quick score (its inherited controller, one flat episode), "
                         "and only the best SHARE of them (0 to 1) go on to the "
                         "inner loop; 1.0 (default) turns it off; CPU only")
-    p.add_argument("--clip-mode", choices=controller.CLIP_MODES, default="command",
-                   help="servo speed clip: command (default) clips after the steering "
-                        "and speed commands; headroom scales the base amplitudes first "
-                        "so the stronger steering side keeps its proportion; stored in "
-                        "the archive and written to the control file")
     p.add_argument("--face-fix", action="store_true",
                    help="mutations never leave a joint or a wheel on a core face slot "
                         "(top and bottom, front and back), where the repair would turn "
@@ -196,13 +178,6 @@ def main():
                         "terrain seeds and keep as objective the mean of the stored "
                         "value and all re-scores, so a lucky draw does not hold a cell; "
                         "0 (default) turns it off; stored in the archive")
-    p.add_argument("--dns", type=int, default=0, metavar="K",
-                   help="hybrid Dominated Novelty Search: parents come from a separate "
-                        "population of at most K robots, kept by dominated novelty (distance "
-                        "to the nearest fitter robots) above a quality floor (objective > 0 "
-                        "and straight progress > 0.05 m); the normal archive still takes "
-                        "every robot and stays the saved museum; 0 (default) turns it off; "
-                        "stored in the archive")
     p.add_argument("--task", choices=task_names(), default="steer",
                    help="what the score rewards: walking straight and turning "
                         "when told (steer, default), walking forward only, or "
@@ -258,11 +233,9 @@ def main():
                         "no-wheels, no-passive, no-segments, max-servos=N, "
                         "legs=A..B, max-size=MM, bed=MM; stored in the archive")
     p.add_argument("--axes", choices=evolve.AXES, default="default",
-                   help="archive descriptors: default (five), body (five plus the "
-                        "share of ticks the torso touches the ground), r1 (the four "
-                        "release-1 descriptors, no servo count, 500 cells) or c300 "
-                        "(the five default descriptors in 300 cells); stored in "
-                        "the archive, new archives only")
+                   help="archive descriptors: default (five) or r1 (the four "
+                        "release-1 descriptors, no servo count, 500 cells); stored "
+                        "in the archive, new archives only")
     a = p.parse_args()
     rules_given = a.rules is not None          # None: keep the archive's rules on resume
     a.rules = tuple(n for n in (a.rules or "").split(",") if n)
@@ -273,18 +246,14 @@ def main():
         raise SystemExit(str(e))
     if a.protect_new < 1.0:
         raise SystemExit("--protect-new must be >= 1.0 (1.0 turns it off)")
-    if a.novel_class < 1.0:
-        raise SystemExit("--novel-class must be >= 1.0 (1.0 turns it off)")
-    if a.stand_start < 0:
-        raise SystemExit("--stand-start must be >= 0 (0 turns it off)")
     if not 0.0 <= a.mirror_p <= 1.0:
         raise SystemExit("--mirror-p must be in [0, 1] (0 turns it off)")
     if a.tie_parts < 0.0:
         raise SystemExit("--tie-parts must be >= 0 (0 turns it off)")
     if not 0.0 < a.screen <= 1.0:
         raise SystemExit("--screen must be in (0, 1] (1.0 turns it off)")
-    if a.reeval < 0 or a.dns < 0:
-        raise SystemExit("--reeval and --dns must be >= 0 (0 turns them off)")
+    if a.reeval < 0:
+        raise SystemExit("--reeval must be >= 0 (0 turns it off)")
 
     a.device, a.workers = resolve_device(a.device, a.workers)
     wanted = None
@@ -333,17 +302,16 @@ def main():
                   budget_init=a.budget_init, budget_child=a.budget_child,
                   workers=a.workers, seed=a.seed, episode_seconds=a.seconds,
                   device=a.device, popsize=a.popsize, variants=variants,
-                  parent_selection=a.parent_selection, ablations=tuple(a.ablate),
+                  ablations=tuple(a.ablate),
                   score_rules=a.rules if rules_given else None, score=score,
                   body=a.body, axes=a.axes, plugin=record,
                   inner_strategy=None if a.inner_strategy == "default" else a.inner_strategy,
                   variant_mode=a.variant_mode, protect_new=a.protect_new,
                   mirror_p=a.mirror_p, mutation_bias=a.mutation_bias,
                   tie_parts=a.tie_parts, deterministic=a.deterministic,
-                  screen=a.screen, clip_mode=a.clip_mode,
+                  screen=a.screen,
                   face_fix=a.face_fix, mirror_ctrl=a.mirror_ctrl, reeval=a.reeval,
-                  dns=a.dns, novel_class=a.novel_class,
-                  stand_start=a.stand_start, plastic_range=a.plastic_range)
+                  plastic_range=a.plastic_range)
     forward = "forward" in a.ablate     # the forward task replaces steer
 
     if not a.preset:

@@ -22,8 +22,6 @@ struct Config {
     float servo_speed = darwinbot::Controller::kServoSpeed;
     float wheel_speed = darwinbot::Controller::kServoSpeed;  // servo_speed if absent
     Driver driver = Driver::Bus;
-    darwinbot::Controller::ClipMode clip_mode =
-        darwinbot::Controller::ClipMode::Command;
     int n = 0;                    // servos, in layout order
     uint8_t ids[kMaxServos] = {};
     bool wheel[kMaxServos] = {};

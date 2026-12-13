@@ -202,10 +202,6 @@ def main():
                    help="experiment: optional score rules to switch on, comma list ("
                         + ", ".join(rules.NAMES) + "); stored in the archive, and a "
                         "resume must repeat the archive's (or give none)")
-    p.add_argument("--basal-scale", type=float, default=None, metavar="SCALE",
-                   help="multiply the former absolute basal costs (kept for "
-                        "compatibility, no effect on the relative mode); "
-                        "stored in the archive")
     p.add_argument("--basal-mode", choices=rules.BASAL_MODES, default=None,
                    help="relative (default): keep (1 - f) of a positive score, "
                         "f = servo share * servos + part share * passive parts, "
@@ -295,7 +291,7 @@ def main():
         a.seed = int.from_bytes(os.urandom(4), "little") >> 1
     print(f"[darwinbot] seed={a.seed}")
     variants = a.variants if a.variants is not None else (0 if a.device == "gpu" else 2)
-    score = evolve.score_options(a.basal_scale, a.turn_scale, a.turn_in_place,
+    score = evolve.score_options(a.turn_scale, a.turn_in_place,
                                  a.turn_cap_deg, a.basal_mode, a.basal_servo_share,
                                  a.basal_part_share, turn_tight=a.turn_tight)
     common = dict(n_init=a.init, n_batches=a.batches, batch_size=a.batch_size,

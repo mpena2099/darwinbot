@@ -14,7 +14,7 @@ from darwinbot import morphology as mo
 from darwinbot import terrain as te
 from darwinbot.sim import Episode, Metrics
 
-ENV = ("DARWINBOT_BASAL_SCALE", "DARWINBOT_BASAL_MODE",
+ENV = ("DARWINBOT_BASAL_MODE",
        "DARWINBOT_BASAL_SERVO_SHARE", "DARWINBOT_BASAL_PART_SHARE")
 
 
@@ -90,16 +90,14 @@ def test_mode_without_the_rule_changes_nothing():
 
 
 def test_settings_are_stored_and_restored():
-    score = evolve.score_options(basal_scale=2.0, basal_mode="relative",
+    score = evolve.score_options(basal_mode="relative",
                                  basal_servo_share=0.05, basal_part_share=0.03)
-    assert score == {"basal_scale": 2.0,
-                     "basal_servo_share": 0.05, "basal_part_share": 0.03}
+    assert score == {"basal_servo_share": 0.05, "basal_part_share": 0.03}
     a = evolve.Archive(terrains="flat", score=score)
     assert pickle.loads(pickle.dumps(a)).score == score
     assert a.like().score == score
     rules.apply_score({})
     a.activate()
-    assert rules.BASAL_PER_SERVO == pytest.approx(0.02)
     assert rules.BASAL_MODE == "relative"
     assert rules.BASAL_SERVO_SHARE == pytest.approx(0.05)
     assert rules.BASAL_PART_SHARE == pytest.approx(0.03)

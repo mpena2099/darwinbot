@@ -109,9 +109,6 @@ python experiments/showcase.py --archive checkpoints/archive.pkl --types <types>
 - **`--basal-mode MODE`** (default `relative`): the only mode; with the `basal`
   rule on, a positive score keeps `1 - f` of it. **experimental, on trial for
   v0.5.0.** Evidence: as for `basal`.
-- **`--basal-scale SCALE`** (default 1.0): multiplies the former absolute basal
-  costs, kept for compatibility and with no effect on the relative mode.
-  **rejected, to be removed.** Evidence: it killed movement on terrain.
 - **`--basal-servo-share SHARE`** (default 0.04): score fraction charged per
   servo by the relative mode. **experimental, on trial for v0.5.0.**
 - **`--basal-part-share SHARE`** (default 0.02): score fraction charged per
@@ -205,6 +202,7 @@ new archive instead. Published showcases are snapshots and still play.
 |---|---|
 | rules `walk` and `torso` | they cut the robots that move and cross |
 | absolute `--basal-mode` | it stopped movement on rough terrain |
+| `--basal-scale SCALE` | it only scaled the removed absolute mode; the relative mode is unchanged |
 | `--dns K` | it cut the number of body types by 13% |
 | `--parent-selection novelty-rank` and `uniform` | no consistent gain over novelty |
 | `--novel-class FACTOR` | better in 1 of 6 seeds, 8% worse on average |

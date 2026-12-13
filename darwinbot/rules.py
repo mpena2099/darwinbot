@@ -17,9 +17,8 @@ metrics the rules read (`tilt`, `slip`, `servo_ground`) are always measured, in
                 itself touches the ground
   energy_abs    subtract ENERGY_ABS_W * energy / (M_REF g): the servo work
                 itself, not divided by the robot's own mass, so dead weight costs
-  basal         once per evaluation keeps (1 - f) of a positive score, the
-                idle current of every servo and the weight every gram adds, as
-                a living body's basal metabolism;
+  basal         once per evaluation keeps (1 - f) of a positive score,
+                as a living body's basal metabolism;
                 f = servo share * servos + part share * passive parts,
                 capped at BASAL_REL_CAP
   fall_zero     an episode that ends in a fall earns no progress credit (only
@@ -31,23 +30,11 @@ from typing import Iterable
 NAMES = ("worse_turn", "turn_forward", "tilt", "slip", "servo_ground",
          "body_ground", "energy_abs", "basal", "fall_zero")
 
-# Servo and kg score units (metres) of rule `basal`, kept for --basal-scale;
-# the relative mode charges shares of the score instead.
-# DARWINBOT_BASAL_SCALE multiplies both, for the strength gate (1 = these values);
-# train.py --basal-scale stores the same setting in the archive.
-DEFAULT_BASAL_SCALE = 1.0
 BASAL_MODES = ("relative",)
 DEFAULT_BASAL_MODE = "relative"
 DEFAULT_BASAL_SERVO_SHARE = 0.04   # score fraction per servo, relative mode
 DEFAULT_BASAL_PART_SHARE = 0.02    # score fraction per passive part, relative mode
 BASAL_REL_CAP = 0.8               # most of the score the relative rule removes
-
-
-def _scale(value=None) -> float:
-    """The environment wins while set (gates), then an explicit value."""
-    if "DARWINBOT_BASAL_SCALE" in os.environ:
-        return float(os.environ["DARWINBOT_BASAL_SCALE"])
-    return DEFAULT_BASAL_SCALE if value is None else float(value)
 
 
 def _mode(value=None) -> str:
@@ -65,20 +52,14 @@ def _share(env: str, default: float, value=None) -> float:
     return default if value is None else float(value)
 
 
-BASAL_SCALE = _scale()
-BASAL_PER_SERVO = 0.01 * BASAL_SCALE
-BASAL_PER_KG = 0.05 * BASAL_SCALE
 BASAL_MODE = _mode()
 BASAL_SERVO_SHARE = _share("DARWINBOT_BASAL_SERVO_SHARE", DEFAULT_BASAL_SERVO_SHARE)
 BASAL_PART_SHARE = _share("DARWINBOT_BASAL_PART_SHARE", DEFAULT_BASAL_PART_SHARE)
 
 
-def score_option(value=None, mode=None, servo_share=None, part_share=None) -> dict:
+def score_option(mode=None, servo_share=None, part_share=None) -> dict:
     """Non-default basal settings for Archive.score (env wins while set)."""
     out = {}
-    scale = _scale(value)
-    if scale != DEFAULT_BASAL_SCALE:
-        out["basal_scale"] = scale
     basal_mode = _mode(mode)
     if basal_mode != DEFAULT_BASAL_MODE:
         out["basal_mode"] = basal_mode
@@ -93,11 +74,8 @@ def score_option(value=None, mode=None, servo_share=None, part_share=None) -> di
 
 def apply_score(score: dict) -> None:
     """Use an archive's stored settings; the environment overrides them when set."""
-    global BASAL_SCALE, BASAL_PER_SERVO, BASAL_PER_KG, BASAL_MODE
+    global BASAL_MODE
     global BASAL_SERVO_SHARE, BASAL_PART_SHARE
-    BASAL_SCALE = _scale(score.get("basal_scale"))
-    BASAL_PER_SERVO = 0.01 * BASAL_SCALE
-    BASAL_PER_KG = 0.05 * BASAL_SCALE
     BASAL_MODE = _mode(score.get("basal_mode"))
     BASAL_SERVO_SHARE = _share("DARWINBOT_BASAL_SERVO_SHARE",
                                DEFAULT_BASAL_SERVO_SHARE, score.get("basal_servo_share"))

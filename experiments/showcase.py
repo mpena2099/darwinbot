@@ -212,8 +212,8 @@ def main(argv=None):
     run = plan(skip)
 
     uids, fit_before, bodies = _stored(a.archive, types)
-    slid = {u for u, b in zip(uids, bodies) if b > a.max_body}
-    for t, u, b in zip(types, uids, bodies):
+    slid = {u for u, b in zip(uids, bodies, strict=True) if b > a.max_body}
+    for t, u, b in zip(types, uids, bodies, strict=True):
         if u in slid:
             print(f"warning: {t}: slides on its body {b:.0%} of the time", flush=True)
     if a.strict_body and slid:
@@ -312,7 +312,7 @@ def main(argv=None):
             if stage == "snapshot":
                 argv = [sys.executable, os.path.join(ROOT, "experiments/snapshot.py"),
                         "--out", path["snapshot"]]
-                for uid, name in zip(ids, final_names):
+                for uid, name in zip(ids, final_names, strict=True):
                     argv += ["--robot", f"{final_paths[uid]}:{uid}:{name}"]
                 if a.plugin:
                     argv += ["--plugin", a.plugin]

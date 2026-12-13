@@ -416,9 +416,9 @@ def test_wrap_angle_accumulates_across_pi():
     true = np.linspace(3.0, 3.8, 5)
     seen = ((true + np.pi) % (2 * np.pi)) - np.pi
     assert seen[-1] < 0                      # the reading did cross +pi
-    yaw = sum(float(wrap_angle(b - a)) for a, b in zip(seen[:-1], seen[1:]))
+    yaw = sum(float(wrap_angle(b - a)) for a, b in zip(seen[:-1], seen[1:], strict=True))
     assert yaw == pytest.approx(0.8)
-    assert sum(float(wrap_angle(b - a)) for a, b in zip(seen[1:], seen[:-1])) == pytest.approx(-0.8)
+    assert sum(float(wrap_angle(b - a)) for a, b in zip(seen[1:], seen[:-1], strict=True)) == pytest.approx(-0.8)
 
 
 @pytest.mark.parametrize("spin", [4.0, -4.0])

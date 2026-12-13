@@ -63,7 +63,7 @@ def evaluate(episodes: Sequence[Episode], ctrl: np.ndarray, variants=None,
             collect.append([[ms] for ms in runs])
         return aggregate(scores), scores, [ms[0] for ms in runs]
     metrics, scores, every = [], [], []
-    for ep, vs in zip(episodes, variants):
+    for ep, vs in zip(episodes, variants, strict=True):
         runs = [[ep.run(ctrl, v, *c) for c in cmds] for v in vs]
         every.append(runs)
         metrics.append(runs[0][0])
@@ -281,7 +281,7 @@ def optimise_controller(
                     np.stack([w[0] for w in worlds]),
                     np.array([w[2] for w in worlds], dtype=float),
                     None if var_sets is None else [w[1] for w in worlds]))
-            per_terrain = [b.finish(t) for b, t in zip(batches, per_terrain)]
+            per_terrain = [b.finish(t) for b, t in zip(batches, per_terrain, strict=True)]
             out = []
             for i in range(len(ctrls)):
                 scores, metrics = [], []
@@ -365,7 +365,7 @@ def optimise_controller(
         candidates = es.ask()
         losses = []
         cs = [full(np.asarray(z)) for z in candidates]
-        for c, (fit, scores, metrics) in zip(cs, run_many(cs)):
+        for c, (fit, scores, metrics) in zip(cs, run_many(cs), strict=True):
             evals += 1
             if on_eval is not None:
                 on_eval(float(fit))
@@ -385,7 +385,7 @@ def _nominal_flat(morph, terrains, best, variants, seconds, device,
                   payload=0.0) -> Metrics:
     """Metrics of the best controller on flat ground, no randomised variant."""
     if variants == 0:
-        for t, m in zip(terrains, best.metrics):
+        for t, m in zip(terrains, best.metrics, strict=True):
             if t.name == "flat":
                 return m
     if device == "gpu":

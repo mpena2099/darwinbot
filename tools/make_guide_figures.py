@@ -149,7 +149,7 @@ def draw_cycle(fig, ax, L):
     spots = [(0.50, 0.86), (0.845, 0.50), (0.50, 0.14), (0.155, 0.50)]
     tints = ["blue", "amber", "green", "violet"]
     edges = [BLUE, AMBER, GREEN, VIOLET]
-    for (cx, cy), tint, ec, (title, sub) in zip(spots, tints, edges, L["steps"]):
+    for (cx, cy), tint, ec, (title, sub) in zip(spots, tints, edges, L["steps"], strict=True):
         card(ax, cx, cy, 0.24, 0.13, title, sub, fc=TINT[tint], ec=ec)
     hw, hh = 0.12, 0.065
     for i in range(4):
@@ -176,7 +176,7 @@ def draw_genome(fig, ax, L):
         ax.text(x + w - 0.008, y + h / 2, f"{value:.2f}", fontsize=6.6, color="white",
                 va="center", ha="right", zorder=4)
     for (first, last), name, col in zip([(0, 3), (4, 7), (8, 10), (11, 12)],
-                                        L["blocks"], BLOCK_COLOURS):
+                                        L["blocks"], BLOCK_COLOURS, strict=True):
         yc = top - (first + last) / 2 * step - h / 2
         ax.text(0.073, yc, name, rotation=90, ha="center", va="center", fontsize=8.4,
                 color=col, weight="bold")
@@ -199,7 +199,7 @@ def draw_genome(fig, ax, L):
     starts = [0.752, 0.520, 0.317, 0.172]
     ends = [(0.628, 0.715), (left[0] - 0.05, 0.49), (right[0] - 0.05, 0.49),
             (hub[0] - 0.025, 0.315)]
-    for y0, end, col in zip(starts, ends, BLOCK_COLOURS):
+    for y0, end, col in zip(starts, ends, BLOCK_COLOURS, strict=True):
         arrow(ax, (0.35, y0), end, color=col, lw=1.8, rad=-0.08, ms=11)
 
 
@@ -343,7 +343,7 @@ def draw_randomize(fig, ax, L):
             color=MUTED, style="italic")
     shades = ["#8a94a3", "#9b8f7a", "#7f9488", "#8390a8"]
     for cx, gy, label, shade in zip([0.145, 0.385, 0.625, 0.865],
-                                    [0.28, 0.26, 0.30, 0.27], L["labels"], shades):
+                                    [0.28, 0.26, 0.30, 0.27], L["labels"], shades, strict=True):
         sketch(ax, cx, gy)
         ax.plot([cx - 0.10, cx + 0.10], [gy, gy], color=shade, lw=2.2,
                 solid_capstyle="round")

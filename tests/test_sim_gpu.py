@@ -32,7 +32,7 @@ def test_batch_matches_cpu(batch):
     rng = np.random.default_rng(0)
     ctrls = rng.uniform(0.0, 1.0, (4, co.CTRL_LENGTH))
     cpu = Episode(MORPH, te.flat(), seconds=1.0)
-    for got, ref in zip(batch.run_batch(ctrls), (cpu.run(c) for c in ctrls)):
+    for got, ref in zip(batch.run_batch(ctrls), (cpu.run(c) for c in ctrls), strict=True):
         assert got.fell == ref.fell
         assert abs(got.dx - ref.dx) < 0.05, (got.dx, ref.dx)
         assert abs(got.yaw - ref.yaw) < 0.1, (got.yaw, ref.yaw)
@@ -49,7 +49,7 @@ def test_coupling_matches_cpu(batch):
     assert (co.couple_partners(MORPH) >= 0).any()
     cpu = Episode(MORPH, te.flat(), seconds=1.0)
     ref = [cpu.run(c) for c in ctrls]
-    for got, r in zip(batch.run_batch(ctrls), ref):
+    for got, r in zip(batch.run_batch(ctrls), ref, strict=True):
         assert got.fell == r.fell
         assert abs(got.dx - r.dx) < 0.05, (got.dx, r.dx)
         assert abs(got.yaw - r.yaw) < 0.1, (got.yaw, r.yaw)

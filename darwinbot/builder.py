@@ -133,10 +133,10 @@ def _torso(morph: Morphology, friction: float = 1.0) -> Tuple[str, str]:
     drop = plate_drop(morph) / 1000.0
     top, bottom = -drop, -(drop + PLATE_THICK)
     areas = [abs(a[0] * b[1] - b[0] * a[1]) / 2
-             for a, b in zip(poly, poly[1:] + poly[:1])]
+             for a, b in zip(poly, poly[1:] + poly[:1], strict=True)]
     assets, geoms = [], []
     plastic = _special_geom(plastic_factor(), friction)
-    for k, (a, b) in enumerate(zip(poly, poly[1:] + poly[:1])):
+    for k, (a, b) in enumerate(zip(poly, poly[1:] + poly[:1], strict=True)):
         verts = [(0, 0, -h), (a[0], a[1], -h), (b[0], b[1], -h),
                  (0, 0, h), (a[0], a[1], h), (b[0], b[1], h)]
         vertex = _f(*[v for p in verts for v in p])
@@ -283,7 +283,7 @@ def _link_geoms(node, rgba: str = LINK_RGBA, contact: str = ROBOT_GEOM,
     and the bridge of parts._u_root."""
     pts = link_path(node)
     out = []
-    for k, (a, b) in enumerate(zip(pts, pts[1:])):
+    for k, (a, b) in enumerate(zip(pts, pts[1:], strict=False)):
         d = b - a
         rot = _rot_z(float(np.arctan2(d[1], d[0])))
         name = f"tip{node.id}" if k == len(pts) - 2 else f"lk{node.id}_{k}"

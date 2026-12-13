@@ -38,4 +38,4 @@ target-version = "py310"
 line-length = 100
 
 [tool.ruff.lint]
-select = ["F", "E9"]
+select = ["F", "E9", "B"]

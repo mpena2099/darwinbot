@@ -79,7 +79,7 @@ def main():
                              squeeze=False)
     for ax in axes.flat:
         ax.axis("off")
-    for ax, name in zip(axes.flat, names_):
+    for ax, name in zip(axes.flat, names_, strict=True):
         ax.imshow(render(morph, elite.ctrl, name))
         main_set = name in default
         ax.set_title(f"{name}: {CAPTIONS[name]}" + ("  (default set)" if main_set else ""), fontsize=9.5,

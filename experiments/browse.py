@@ -341,7 +341,7 @@ def main(argv=None):
                    Episode(morph, turn_terrain, archive.seconds, archive.payload))
         base = os.path.join(a.out, "clips", row["name"])
         for clip, command, episode in zip(CLIPS, (0.0, -1.0, 1.0),
-                                          (straight_ep, turn_ep, turn_ep)):
+                                          (straight_ep, turn_ep, turn_ep), strict=True):
             path = f"{base}-{clip}.mp4"
             record(episode, elite.ctrl, path, a.seconds, command=command)
             shrink(path, os.path.join(a.out, "clips",

@@ -31,7 +31,7 @@ def test_seed_redraws_only_random_terrains():
     a = te.get_terrains("all", seed=1)
     b = te.get_terrains("all", seed=2)
     fixed = te.get_terrains("all")
-    for ta, tb, tf in zip(a, b, fixed):
+    for ta, tb, tf in zip(a, b, fixed, strict=True):
         if ta.name in te.SEEDED:
             assert ta.world + ta.assets != tb.world + tb.assets
         else:

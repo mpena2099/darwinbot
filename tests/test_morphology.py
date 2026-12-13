@@ -381,7 +381,7 @@ def test_profile_and_foot_shape_round_trip():
 def test_link_tip_for_bent_profiles(profile, bend):
     node = mo.Node(1, "link", length=0.12, profile=profile, bend=bend)
     path = mo.link_path(node)
-    assert sum(np.linalg.norm(b - a) for a, b in zip(path, path[1:])) == \
+    assert sum(np.linalg.norm(b - a) for a, b in zip(path, path[1:], strict=False)) == \
         pytest.approx(node.length)
     pos, rot = mo.link_tip(node)
     assert rot == pytest.approx(mo._rz(np.pi / 2))

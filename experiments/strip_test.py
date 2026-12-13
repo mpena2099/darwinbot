@@ -81,7 +81,7 @@ def run_position(task) -> Row:
     runs = [ep.run(ctrl, None, *FORWARD)]
     runs += [ep.run(ctrl, randomize.perturb(ep.model, rng), *FORWARD) for _ in range(n)]
     fell = [r.fell or r.unstable for r in runs]
-    ok = [passes(r.dx, f, far_edge, body) for r, f in zip(runs, fell)]
+    ok = [passes(r.dx, f, far_edge, body) for r, f in zip(runs, fell, strict=True)]
     return Row(at, True, len(runs), 1.0 - float(np.mean(fell)), float(np.mean(ok)))
 
 
@@ -136,9 +136,9 @@ def main():
     try:
         flat_dx = pool.apply(flat_progress, (flat_task,)) if pool else flat_progress(flat_task)
         reach = [at + a.length + body <= flat_dx for at in positions]
-        todo = [t for t, r in zip(tasks, reach) if r]
+        todo = [t for t, r in zip(tasks, reach, strict=True) if r]
         done = iter(pool.map(run_position, todo) if pool else map(run_position, todo))
-        rows = [next(done) if r else Row(at, False) for at, r in zip(positions, reach)]
+        rows = [next(done) if r else Row(at, False) for at, r in zip(positions, reach, strict=True)]
     finally:
         if pool:
             pool.close()

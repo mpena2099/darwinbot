@@ -95,7 +95,7 @@ def test_no_options_is_the_old_random_bodies():
     with_opts = bodies()
     body_options.set_active(None)
     without = bodies()
-    assert all(np.array_equal(a, b) for a, b in zip(with_opts, without))
+    assert all(np.array_equal(a, b) for a, b in zip(with_opts, without, strict=True))
 
 
 def test_open_archive_turns_on_its_settings(tmp_path):

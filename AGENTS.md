@@ -36,7 +36,7 @@ python tools/make_readme_figures.py --archive <archive.pkl> --types a,b,c,d   # 
 python tools/parts_sheet.py exports/<type>    # every printed part on one image
 python tools/render_assembled.py --archive <archive.pkl> --type <type>   # the robot built from its printed parts, standing and walking
 python tools/check_assembly.py --archive <archive.pkl> --type <type>    # printed parts and servo bodies: clashes and horn holes
-python experiments/showcase.py --archive <archive.pkl> --types a,b --out showcase/   # polish, prune, validate, assembly check and snapshot in one go
+python experiments/showcase.py --archive <archive.pkl> --types a,b --out showcase/   # prune, validate, assembly check and snapshot in one go; --polish adds polish
 python experiments/prune.py --archive <archive.pkl> --types a,b --out pruned.pkl   # cut parts the robot does not need
 python experiments/polish.py --archive <archive.pkl> --types a,b --out polished.pkl   # longer controller search for chosen robots
 python experiments/migrate_archive.py old.pkl --out new.pkl   # bring an older archive (BODY_MODEL 20 to 23, the current one is 28) up to date; --seconds, --budget, --profile auto|default|keep

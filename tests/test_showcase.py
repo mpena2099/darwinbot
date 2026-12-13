@@ -162,7 +162,7 @@ def test_pruned_fail_with_polished_pass_ships_the_polished_version(tmp_path, mon
     monkeypatch.setattr(showcase, "_run", fake_run)
     out = tmp_path / "s"
     showcase.main(["--archive", str(tmp_path / "a.pkl"), "--types", str(uid),
-                   "--out", str(out)])
+                   "--out", str(out), "--polish"])
     with open(out / "final.pkl", "rb") as f:
         final = pickle.load(f)
     chosen = next(iter(final.cells.values()))

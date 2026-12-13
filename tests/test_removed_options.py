@@ -50,6 +50,17 @@ def test_removed_dns_is_refused():
         _roundtrip(archive)
 
 
+def test_removed_basal_scale_is_refused():
+    archive = _archive(score={"basal_scale": 2.0})
+    with pytest.raises(evolve.ArchiveFormatError, match="--basal-scale"):
+        _roundtrip(archive)
+
+
+def test_default_basal_scale_still_loads():
+    archive = _roundtrip(_archive(score={"basal_scale": 1.0}))
+    assert archive.score == {"basal_scale": 1.0}
+
+
 @pytest.mark.parametrize("axes", ["body", "c300"])
 def test_removed_axes_are_refused(axes):
     archive = _archive(axes=axes)
@@ -73,7 +84,8 @@ def _train():
 
 
 @pytest.mark.parametrize("flag", ["--parent-selection", "--novel-class",
-                                  "--stand-start", "--clip-mode", "--dns"])
+                                  "--stand-start", "--clip-mode", "--dns",
+                                  "--basal-scale"])
 def test_train_no_longer_accepts_the_removed_flags(flag, monkeypatch):
     train = _train()
     monkeypatch.setattr(sys, "argv", ["train.py", flag, "1"])

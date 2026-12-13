@@ -183,12 +183,12 @@ def load_archive(path, stale: bool = False):
                          f"(or pass --archive with a newer one).") from None
 
 
-def score_options(basal_scale=None, turn_scale=None, turn_in_place=None,
+def score_options(turn_scale=None, turn_in_place=None,
                   turn_cap_deg=None, basal_mode=None, basal_servo_share=None,
                   basal_part_share=None, turn_tight=None) -> dict:
     """Non-default score settings from train.py flags and the environment."""
-    return {**rules.score_option(basal_scale, basal_mode, basal_servo_share,
-                                 basal_part_share),
+    return {**rules.score_option(mode=basal_mode, servo_share=basal_servo_share,
+                                  part_share=basal_part_share),
             **fitness.score_options(turn_scale, turn_in_place, turn_cap_deg, turn_tight)}
 
 
@@ -223,6 +223,11 @@ REMOVED_SEARCH = {              # key -> (train.py flag, the default value)
     "stand_start": ("--stand-start", 0),
     "clip_mode": ("--clip-mode", "command"),
     "dns": ("--dns", 0),
+}
+# Score settings removed in release 5: an archive that stored a non-default
+# value cannot be trained further, so it is refused instead of silently read.
+REMOVED_SCORE = {              # key -> (train.py flag, the default value)
+    "basal_scale": ("--basal-scale", 1.0),
 }
 
 
@@ -600,6 +605,12 @@ class Archive:
                    if self.__dict__["search"].get(key, default) != default]
         if removed:
             raise ArchiveFormatError(f"archive uses the removed search option "
+                                     f"'{removed[0]}': train a new archive")
+        removed = [f"{flag} {self.__dict__['score'].get(key, default)}"
+                   for key, (flag, default) in REMOVED_SCORE.items()
+                   if self.__dict__["score"].get(key, default) != default]
+        if removed:
+            raise ArchiveFormatError(f"archive uses the removed score option "
                                      f"'{removed[0]}': train a new archive")
         removed = [n for n in self.__dict__["rules"] if n in ("walk", "torso")]
         if removed:

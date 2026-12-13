@@ -29,6 +29,9 @@ pip install -e ".[gpu]"
 python experiments/train.py --device gpu --popsize 128
 ```
 
+`python experiments/benchmark.py --cache FILE` measures this machine and saves
+the pick that `train.py --device auto` then reuses.
+
 On the GPU, bodies are optimised one at a time and `--workers` is ignored (one
 device, and forking with CUDA does not work). `--popsize` defaults to 64 on the
 GPU. A strong NVIDIA GPU is needed to beat the CPU: the GeForce 940MX on this
@@ -237,11 +240,14 @@ from the chain instead.
   polishes one robot; with fewer robots, they go one at a time and each
   generation is scored on all the workers, which gives the same result
   sooner. A 16-servo robot takes about 3.5 hours on one core.
+  `--per-gait crawl,walk,trot` polishes one controller per gait instead of one
+  per robot, and `--sigma` sets the initial CMA-ES step (0.12 by default).
 - `prune.py` removes, one at a time, each part whose removal does not lower
   the score, with a short controller search after each cut. The cuts of a round
   are tried in parallel (`--workers`, default: all CPUs); the result does not
   depend on the number of workers. A pruned robot can change its name (a
-  7-servo trotter became a 6-servo one).
+  7-servo trotter became a 6-servo one). `--tol` is the score share a cut may
+  lose (0.02 by default).
 - `validate.py` passes a robot only when it is robust: mean loss under 30%,
   5th-percentile loss under 60% and fall rate at most 10% on every terrain and
   command, no terrain where it fails to move at all, and no row where the
@@ -264,3 +270,5 @@ Record one before the genome or the physics changes:
 python experiments/snapshot.py --archive pruned.pkl --types 13servos-mid-trot --out showcase.snap.pkl
 python experiments/replay.py --snapshot showcase.snap.pkl --type 13servos-mid-trot
 ```
+
+`--fps` sets the recording frame rate (30 by default).

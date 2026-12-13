@@ -144,7 +144,8 @@ different robots.
 
 The map shows the merged archive of the v0.4.0 run, coloured by fitness. The
 progress plot follows the best fitness and the number of filled cells over
-the batches of one of its islands.
+the batches of one of its islands. `python tools/make_readme_figures.py
+--only map,progress` regenerates just those figures from an archive.
 
 ## What counts as success
 

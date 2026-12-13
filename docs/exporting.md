@@ -86,7 +86,9 @@ overlap, at the spawn pose and at four poses of a straight walk (0.5, 1.5, 2.5 a
 3.5 s). Only the screwed laps (0.5 mm or less: a cradle on its servo, an elbow
 tongue on its link, a wedge on its tab) are allowed. The simulation collides the
 same shapes (cradle, fork, bosses, elbow strut, torso plate and tabs), so a body
-it accepts is meant to pass this check.
+it accepts is meant to pass this check. `--no-walk` checks the spawn pose only,
+and `--servo-step FILE` uses a STEP model of the STS3215 instead of a box for
+the servo body.
 
 `python tools/parts_sheet.py exports/<type>` draws every STL of the export on
 one image (`exports/<type>/parts.png`), with its bounding box in mm, to check

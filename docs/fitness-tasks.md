@@ -73,6 +73,11 @@ in `sim.py` and `sim_gpu.py`.
 | `energy_abs` | every episode: `- 0.05 * energy / (1 kg * g)`, the servo work against a fixed 1 kg instead of the robot's own mass |
 | `fall_zero` | an episode that fell earns no progress credit (`up(progress)`, `up(abs(yaw))` and the half-speed credit); `FALL_PENALTY` still applies |
 
+After a change to the rules or the code, `python experiments/rescore_archive.py
+archive.pkl --out rescored.pkl` scores every elite again under the current rules.
+`--note LABEL` labels that rescoring in the progress plot (`scoring rules
+changed` by default).
+
 ## Fitness
 
 Per episode, from `darwinbot/fitness.py`:

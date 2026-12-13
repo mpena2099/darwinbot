@@ -117,7 +117,7 @@ def migrate(archive: Archive, workers: int = 1, budget: int = 60, seconds: float
     dropped = failed = changed = merged = 0
     same_grid = version >= SAME_GRID_SINCE
     before = [e.fitness for _, e in old]
-    for (cell, e), (genes, _ctrl, res, bad) in zip(old, results):
+    for (cell, e), (genes, _ctrl, res, bad) in zip(old, results, strict=True):
         failed += bad
         if res is None or res.evals == 0:      # no longer buildable
             dropped += 1

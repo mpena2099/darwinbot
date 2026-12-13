@@ -451,7 +451,7 @@ def main():
     morph = morpho.decode(elite.morph)
     print(morpho.summary(morph))
     print(f"fitness {elite.fitness:.3f}  (task {archive.task}, payload {archive.payload:g} kg)")
-    for terrain, s in zip(get_terrains(archive.terrains), elite.scores):
+    for terrain, s in zip(get_terrains(archive.terrains), elite.scores, strict=True):
         print(f"  {terrain.name:9s} {s:+.3f}")
 
     terrain = get_terrains(a.terrain)[0]

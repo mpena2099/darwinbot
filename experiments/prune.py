@@ -107,7 +107,7 @@ def _prune_steps(name, elite, a, budget, tol, seed):
             break
         results = yield [(leaf, trial, ctrl, floor, budget, seed) for leaf, trial in leaves]
         best = None
-        for (leaf, trial), r in zip(leaves, results):
+        for (leaf, trial), r in zip(leaves, results, strict=True):
             if r is not None and r.evals and r.fitness >= floor and \
                     (best is None or r.fitness > best[1].fitness):
                 best = (leaf, r, trial)
@@ -180,7 +180,7 @@ def main():
     names = args.types.split(",")
     elites = prune_all(a, names, args.budget, args.tol, args.seed, args.workers)
     out = a.like()
-    for t, e in zip(names, elites):
+    for t, e in zip(names, elites, strict=True):
         if not out.insert(e):
             print(f"warning: {t} landed in a cell already taken by a better pruned robot")
     with open(args.out, "wb") as f:

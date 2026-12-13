@@ -29,12 +29,12 @@ DEVICE = "cuda:0" if wp.get_cuda_device_count() > 0 else "cpu"
 def _ref(morph, ctrls, commands, seconds):
     cpu = Episode(morph, te.get_terrains("flat")[0], seconds=seconds)
     return [cpu.run(c, None, float(m[0]), float(m[1]))
-            for c, m in zip(ctrls, commands)]
+            for c, m in zip(ctrls, commands, strict=True)]
 
 
 def _check(got, ref):
     """The tolerances of test_short_parity, world by world."""
-    for i, (g, r) in enumerate(zip(got, ref)):
+    for i, (g, r) in enumerate(zip(got, ref, strict=True)):
         assert abs(g.dx - r.dx) <= 0.01 + 0.05 * abs(r.dx), (i, g.dx, r.dx)
         assert abs(g.progress - r.progress) <= 0.02 + 0.05 * abs(r.progress), (i, g.progress, r.progress)
         assert abs(g.dy - r.dy) <= 0.01 + 0.05 * abs(r.dy), (i, g.dy, r.dy)
@@ -100,7 +100,7 @@ def test_body_ground_parity():
             continue
         got = batch.run_batch(ctrls, commands)
         ref = _ref(morph, ctrls, commands, 2.0)
-        for i, (g, r) in enumerate(zip(got, ref)):
+        for i, (g, r) in enumerate(zip(got, ref, strict=True)):
             assert abs(g.body_ground - r.body_ground) <= 0.1, (i, g.body_ground, r.body_ground)
             seen = max(seen, r.body_ground)
     assert seen > 0.0, "no body touched the ground: the case checks nothing"
@@ -120,7 +120,7 @@ def test_variants_parity():
     variants[1] = dataclasses.replace(variants[1], latency=2)
     batch = WarpBatchEpisode(morph, terrain, seconds=1.0, device=DEVICE)
     _check(batch.run_batch(ctrls, 0.0, variants),
-           [cpu.run(c, v, 0.0, 1.0) for c, v in zip(ctrls, variants)])
+           [cpu.run(c, v, 0.0, 1.0) for c, v in zip(ctrls, variants, strict=True)])
 
 
 @pytest.mark.parametrize("name", ["rubble", "steps", "soft", "downhill",
@@ -145,7 +145,7 @@ def test_statistical_parity():
     ref = _ref(morph, ctrls, np.tile([0.0, 1.0], (12, 1)), 3.0)
     warp_dx = np.array([m.dx for m in got])
     cpu_dx = np.array([m.dx for m in ref])
-    fell = sum(g.fell == r.fell for g, r in zip(got, ref))
+    fell = sum(g.fell == r.fell for g, r in zip(got, ref, strict=True))
     assert np.corrcoef(warp_dx, cpu_dx)[0, 1] >= 0.9, (warp_dx, cpu_dx)
     assert fell >= 10, (fell, [g.fell for g in got], [r.fell for r in ref])
 

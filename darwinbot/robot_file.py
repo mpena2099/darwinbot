@@ -299,7 +299,7 @@ def _check_round_trip(morph: mo.Morphology, ids: Dict[str, int]):
     for attr in ("body_length", "body_width"):
         if not _same(getattr(morph, attr), getattr(back, attr)):
             raise ValueError(f"torso {attr}: not kept by the genome")
-    if not all(_same(a, b) for a, b in zip(morph.contour, back.contour)):
+    if not all(_same(a, b) for a, b in zip(morph.contour, back.contour, strict=True)):
         raise ValueError("torso contour: not kept by the genome")
 
 

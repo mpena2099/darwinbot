@@ -1269,7 +1269,7 @@ def run(
                 scored = (list(map(_reeval_work, jobs)) if pool is None
                           else list(pool.imap(_reeval_work, jobs)))
                 results = {elite_id(e.morph, e.ctrl): r
-                           for e, r in zip(top, scored) if r is not None}
+                           for e, r in zip(top, scored, strict=True) if r is not None}
                 drop, gap = apply_reeval(archive, results)
                 print(f"reeval: {len(results)} elites re-scored, mean objective drop "
                       f"{drop:.3f} (mean stored minus re-score {gap:.3f})", flush=True)

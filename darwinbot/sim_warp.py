@@ -526,7 +526,7 @@ class WarpBatchEpisode:
             variants = list(variants) + [variants[0]] * len(pad)
         ps = [Params(c, self.layout, float(cmd[0]), float(cmd[1]),
                      self._partner_np)
-              for c, cmd in zip(ctrls, cmds)]
+              for c, cmd in zip(ctrls, cmds, strict=True)]
         b = self._batch(size, variants)
         with self._on_stream():
             self._reset(b)

@@ -156,7 +156,7 @@ def test_horn_holes_follow_the_real_horn():
     # 4 holes on a 9.9 mm square at 45 degrees to the body axes
     assert parts.HORN_N_HOLES == 4
     assert parts.HORN_BOLT_CIRCLE == pytest.approx(14.0)
-    x, y = zip(*parts.horn_hole_centres())
+    x, y = zip(*parts.horn_hole_centres(), strict=True)
     assert max(map(abs, x)) == pytest.approx(4.95, abs=0.02)
     assert max(map(abs, y)) == pytest.approx(4.95, abs=0.02)
     p = parts.link(80, 20, 6)

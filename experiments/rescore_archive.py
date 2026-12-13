@@ -54,7 +54,7 @@ def rescore(archive: Archive, workers: int, seed: int = 0,
     out = pickle.loads(pickle.dumps(archive))
     out._grid = None
     out.uids = {}           # the elites carry their uids back in
-    for e, (fit, scores) in zip(cells, results):
+    for e, (fit, scores) in zip(cells, results, strict=True):
         out.insert(Elite(e.morph, e.ctrl, fit, scores, e.born, e.behaviour, e.uid))
     out.lineage = dict(archive.lineage)
     s = out.stats()

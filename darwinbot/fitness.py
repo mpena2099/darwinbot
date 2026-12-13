@@ -290,7 +290,7 @@ def task_score(ms: Sequence[Metrics], task: str = "forward") -> float:
     if any(m.unstable for m in ms):
         return UNSTABLE_SCORE
     turns = []
-    for m, (c, _) in zip(ms[1:3], commands(task)[1:3]):
+    for m, (c, _) in zip(ms[1:3], commands(task)[1:3], strict=True):
         dist = math.hypot(m.dx, m.dy)
         if rules.active("turn_forward") and m.dx <= 0:
             dist = 0.0

@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Changed
 
 - Lint step 2, part 1: `raise ... from` inside `except` (B904), unused loop variables renamed (B007); no behaviour change (#139).
+- Lint step 2, part 2: every `zip` is `strict=True` (B905), so lists of different lengths raise instead of being cut short; the three pairwise `zip(x, x[1:])` loops keep `strict=False` (#139).
 - `showcase.py` no longer polishes by default; `--polish` runs the stage, which pays after a physics change such as a measured servo profile (#165).
 
 ### Fixed

@@ -344,7 +344,7 @@ def link(length_mm: float, width_mm: float = LINK_W,
         raise ValueError("link too short")
     pts = _link_path_mm(length_mm, profile, bend_deg)
     part = None
-    for a, b in zip(pts, pts[1:]):
+    for a, b in zip(pts, pts[1:], strict=False):
         yaw = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
         seg = math.hypot(b[0] - a[0], b[1] - a[1])
         bar = Pos(a[0], a[1], 0) * Rot(Z=yaw) * _bar(0.0, seg, width_mm, thick_mm)

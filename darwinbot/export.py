@@ -332,7 +332,7 @@ def segment_parts(morph):
         if n.kind == "segment":
             mounts = out.setdefault((_mm(n.length), _mm(n.width)), [])
             for m in segment_mounts_mm(morph, i):
-                if all(max(abs(a - b) for a, b in zip(m, k)) > 0.5
+                if all(max(abs(a - b) for a, b in zip(m, k, strict=True)) > 0.5
                        for k in mounts):
                     mounts.append(m)
     return out
@@ -656,7 +656,7 @@ def _write_assembly(morph, ctl, layout, out_dir):
              f"Torso plate bounding box: {w:.0f} x {h:.0f} mm.", "",
              "Set each servo ID on the bus before mounting (one servo at a time).", "",
              "| Servo ID | Node slot | Position | Axis | Link | Sign | Mount |", "|---|---|---|---|---|---|---|"]
-    for s, act in zip(ctl["servos"], layout):
+    for s, act in zip(ctl["servos"], layout, strict=True):
         n = morph.nodes[act.slot]
         link = (f"{_mm(n.length)} mm"
                 if act.kind == "joint" and n.kind == "joint" else "-")
@@ -737,7 +737,7 @@ def _write_stls(morph, out_dir):
         casters, cradles, wedges = part_counts(morph)
     torso, splices = _torso_names(morph)
     tiles = parts.torso_tiles(torso_polygon_mm(morph), mount_positions_mm(morph))
-    for name, tile in zip(torso, tiles):
+    for name, tile in zip(torso, tiles, strict=True):
         out(name, tile)
     for (length, width), mounts in sorted(segment_parts(morph).items()):
         half = [(length / 2, 0), (length / 2, width / 2), (0, width / 2),

@@ -2,15 +2,16 @@
 experiments/showcase.py
 -----------------------
 Take chosen robots of an archive through the whole showcase chain in one
-command: polish, prune, validate, check the printed assembly, snapshot and
-export. Each robot is followed by its uid, so it keeps its identity when prune
-changes its type name.
+command: prune, validate, check the printed assembly, snapshot and export, with
+polish first when --polish asks for it. Each robot is followed by its uid, so it
+keeps its identity when prune changes its type name.
 
     python experiments/showcase.py --archive merged.pkl --types a,b --out showcase --workers 8
-    python experiments/showcase.py --archive a.pkl --types a --out s --skip polish,prune
+    python experiments/showcase.py --archive a.pkl --types a --out s --skip prune
+    python experiments/showcase.py --archive a.pkl --types a --out s --polish   # after a profile change
     python experiments/showcase.py --archive a.pkl --types a,b --out s --strict-body   # drop belly robots
 
-The output directory must not exist yet. It receives polished.pkl, pruned.pkl,
+The output directory must not exist yet. It receives polished.pkl (with --polish), pruned.pkl,
 validate.txt, final.pkl, assembly.txt, showcase.snap.pkl, exports/<name>/ and
 summary.txt. Validate runs on the polished and on the pruned version of every
 robot; the pruned one is chosen if it passes, else the polished one if it
@@ -20,7 +21,11 @@ cannot evict each other; final.pkl holds one elite per cell, while the snapshot
 and exports read per-robot archives and keep every robot. The summary lists
 each robot's uid, name, score before and after polish and prune, both
 verdicts, the chosen version and its clash count.
---skip leaves stages out, --budget is polish's CMA-ES budget.
+--skip leaves stages out. Polish is off by default: in releases 3 and 4 it improved
+no robot straight from training. --polish runs it, with --budget as its CMA-ES
+budget; it pays when the robot's body is unchanged but its physics changed (a
+measured servo profile, a body-model migration). Without it, the polished
+version is the archive itself.
 --max-body SHARE (default evolve.BODY_SHARE) warns, before the chain, about each
 robot whose stored body-ground share is above it, and validate fails it under the
 same limit; --strict-body drops those robots from the chain instead.
@@ -182,6 +187,8 @@ def main(argv=None):
                    help="polish's CMA-ES evaluations per robot")
     p.add_argument("--plugin", default=None, metavar="FILE.py",
                    help="external tasks and terrains the archive was trained with")
+    p.add_argument("--polish", action="store_true",
+                   help="run the polish stage (off by default)")
     p.add_argument("--skip", default="",
                    help="comma list of stages to leave out: " + ", ".join(STAGES))
     p.add_argument("--max-body", type=float, default=BODY_SHARE, metavar="SHARE",
@@ -195,6 +202,8 @@ def main(argv=None):
     bad = [s for s in skip if s not in STAGES]
     if bad:
         raise SystemExit(f"unknown stage(s) {bad}; choose from {list(STAGES)}")
+    if not a.polish and "polish" not in skip:
+        skip.append("polish")
     if os.path.exists(a.out):
         raise SystemExit(f"{a.out} exists; pick a new directory")
     types = [t.strip() for t in a.types.split(",") if t.strip()]

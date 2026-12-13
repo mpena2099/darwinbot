@@ -96,6 +96,8 @@ python experiments/showcase.py --archive checkpoints/archive.pkl \
   --types 8servos-mid-trot-17,4servos-low-roll-3 --out showcase/
 ```
 
-`experiments/showcase.py` polishes, prunes, validates, checks the assembly,
-records a snapshot and exports each robot. See
+`experiments/showcase.py` prunes, validates, checks the assembly, records a
+snapshot and exports each robot. `--polish` adds a longer controller search
+first; it rarely helps a robot straight from training, and pays after a change of
+physics, such as a servo profile measured on the bench. See
 [Exporting a robot](exporting.md) for what an export package contains.

@@ -556,11 +556,11 @@ def screw_counts(morph, elbows, springs, splices):
                 "cradle on torso")
     for q in risers(morph).values():
         add(PLATE_T + RISER_FLANGE_T, 4 * q, "riser on torso")
-    for (dist, angle, width, thick, axis), q in elbows.items():
+    for (_dist, _angle, _width, thick, _axis), q in elbows.items():
         add(2 * thick + TONGUE_T, 4 * q, "elbow on link")
-    for (width, blade), q in springs.items():
+    for (_width, blade), q in springs.items():
         add(2 * max(6, blade), 8 * q, "spring blocks")
-    for span, q in splices.items():
+    for _span, q in splices.items():
         add(2 * PLATE_T, 4 * q, "torso splice")
     if board_screws_are_m3():
         add(PLATE_T, len(hardware.hole_points(hardware.ELECTRONICS.holes)),
@@ -707,7 +707,7 @@ def _write_organic(morph, out_dir) -> dict:
     links, _, _, elbows = part_counts(morph)[:4]
     ratios = {}
     for (length, width, thick, profile, bend, axis, foot, tip,
-         elbow), q in sorted(links.items(), key=lambda kv: str(kv[0])):
+         elbow), _q in sorted(links.items(), key=lambda kv: str(kv[0])):
         if axis or foot or tip or has_elbows(elbow):
             continue
         name = f"{link_name(profile, bend, length, width, thick)}.stl"

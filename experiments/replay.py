@@ -59,7 +59,7 @@ def parse_where(expr):
         try:
             value = float(text)
         except ValueError:
-            raise SystemExit(f"--where: {text!r} in {part.strip()!r} is not a number")
+            raise SystemExit(f"--where: {text!r} in {part.strip()!r} is not a number") from None
         conds.append((field, op, value))
     return conds
 
@@ -101,7 +101,7 @@ def load(path, cell, plugin=None):
     try:
         key = archive.find(cell)
     except ValueError as e:
-        raise SystemExit(f"{e}; see the available types with --list")
+        raise SystemExit(f"{e}; see the available types with --list") from None
     return archive, archive.cells[key]
 
 
@@ -143,7 +143,7 @@ def open_snapshot(path):
         with open(path, "rb") as f:
             return pickle.load(f)
     except FileNotFoundError:
-        raise SystemExit(f"{path} not found: create it with experiments/snapshot.py")
+        raise SystemExit(f"{path} not found: create it with experiments/snapshot.py") from None
 
 
 def snapshot_robot(snap, name):

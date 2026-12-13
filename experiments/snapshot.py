@@ -128,7 +128,7 @@ def main(argv=None):
             try:
                 cell = loaded[path].find(kind)
             except ValueError as e:
-                raise SystemExit(f"{path}: {e}; see the available types with replay.py --list")
+                raise SystemExit(f"{path}: {e}; see the available types with replay.py --list") from None
             jobs.append((loaded[path], cell, name))
         task_archive = loaded[specs[0][0]]
     else:
@@ -142,7 +142,7 @@ def main(argv=None):
                 try:
                     cells.append(archive.find(name))
                 except ValueError as e:
-                    raise SystemExit(f"{e}; see the available types with replay.py --list")
+                    raise SystemExit(f"{e}; see the available types with replay.py --list") from None
         else:
             cells = sorted(names)
         jobs = [(archive, cell, names[cell]) for cell in cells]

@@ -307,7 +307,7 @@ def main(argv=None):
         try:
             wanted = {names[archive.find(t)] for t in a.types.split(",") if t.strip()}
         except ValueError as e:
-            raise SystemExit(f"{e}; see the names with replay.py --list")
+            raise SystemExit(f"{e}; see the names with replay.py --list") from None
 
     rows = []
     for cell, elite in sorted(archive.cells.items(), key=lambda kv: -kv[1].fitness):

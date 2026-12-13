@@ -74,8 +74,8 @@ def plastic_range_arg(text: str) -> tuple:
     """--plastic-range LO,HI: two absolute plastic friction factors, 0 < LO <= HI <= 1.5."""
     try:
         lo, hi = (float(v) for v in text.split(","))
-    except ValueError:
-        raise argparse.ArgumentTypeError("expected LO,HI, e.g. 0.3,0.7")
+    except ValueError as err:
+        raise argparse.ArgumentTypeError("expected LO,HI, e.g. 0.3,0.7") from err
     if not 0.0 < lo <= hi <= 1.5:
         raise argparse.ArgumentTypeError("need 0 < LO <= HI <= 1.5")
     return lo, hi
@@ -92,7 +92,7 @@ def main():
         try:
             record = plugins.load(early.plugin)
         except OSError as e:
-            raise SystemExit(str(e))
+            raise SystemExit(str(e)) from None
 
     p = argparse.ArgumentParser(description="darwinbot: evolve bodies and gaits")
     p.add_argument("--terrains", default="flat",
@@ -243,7 +243,7 @@ def main():
         rules.normalise(a.rules)
         body_options.parse(a.body)
     except ValueError as e:
-        raise SystemExit(str(e))
+        raise SystemExit(str(e)) from None
     if a.protect_new < 1.0:
         raise SystemExit("--protect-new must be >= 1.0 (1.0 turns it off)")
     if not 0.0 <= a.mirror_p <= 1.0:
@@ -262,7 +262,7 @@ def main():
         try:
             wanted = hardware.load(a.profile)
         except (OSError, ValueError) as e:
-            raise SystemExit(str(e))
+            raise SystemExit(str(e)) from None
         hardware.require(wanted)        # re-runs this command under that profile
 
     def check_profile(path):
@@ -283,13 +283,13 @@ def main():
             from mujoco import mjx  # noqa: F401
         except ImportError:
             raise SystemExit("--device gpu needs JAX and MJX: "
-                             "pip install -e '.[gpu]'")
+                             "pip install -e '.[gpu]'") from None
     if a.device == "warp":
         try:
             import mujoco_warp  # noqa: F401
         except ImportError:
             raise SystemExit("--device warp needs MuJoCo Warp: "
-                             "pip install -e '.[warp]'")
+                             "pip install -e '.[warp]'") from None
 
     if a.seed is None:
         a.seed = int.from_bytes(os.urandom(4), "little") >> 1

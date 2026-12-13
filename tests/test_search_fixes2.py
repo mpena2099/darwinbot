@@ -63,7 +63,7 @@ def test_mutation_logs_copies_only_when_a_limb_is_copied():
     seen = 0
     for seed in range(40):
         mo.mutate(body, np.random.default_rng(seed), mirror_p=1.0)
-        for src, new, mirrored in mo.copy_log:
+        for src, new, _mirrored in mo.copy_log:
             assert src != new
             seen += 1
     assert seen > 0

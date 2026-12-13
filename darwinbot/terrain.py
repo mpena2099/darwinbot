@@ -235,8 +235,8 @@ def parse_spec(spec: str) -> List[Tuple[str, Dict[str, float]]]:
                                  f"expected key=value with key in {allowed}")
             try:
                 v = float(value)
-            except ValueError:
-                raise ValueError(f"terrain {name!r}: {key}={value!r} is not a number")
+            except ValueError as err:
+                raise ValueError(f"terrain {name!r}: {key}={value!r} is not a number") from err
             if isinstance(params[key].default, int):
                 if v != int(v):
                     raise ValueError(f"terrain {name!r}: {key} must be a whole number")

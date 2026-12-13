@@ -1363,7 +1363,7 @@ def _free_servo(morph: Morphology) -> bool:
     """Make room for one more servo without losing a leg: a wheel becomes a
     foot (the limb then counts as a leg), or one joint of a limb that has two
     or more becomes a link."""
-    for i, n in sorted(morph.nodes.items()):
+    for _i, n in sorted(morph.nodes.items()):
         if n.kind == "wheel":
             _to_foot(n)
             return True

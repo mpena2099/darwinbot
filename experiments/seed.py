@@ -78,7 +78,7 @@ def main():
         try:
             record = plugins.load(early.plugin)
         except OSError as e:
-            raise SystemExit(str(e))
+            raise SystemExit(str(e)) from None
 
     p = argparse.ArgumentParser(description="darwinbot: seed an archive with a hand-written robot")
     p.add_argument("--robot", nargs="+", metavar="YAML", help="robot files")
@@ -106,7 +106,7 @@ def main():
         try:
             hardware.require(hardware.load(a.profile))
         except (OSError, ValueError) as e:
-            raise SystemExit(str(e))
+            raise SystemExit(str(e)) from None
     if a.dump:
         return dump(a)
     if not a.robot or not a.out:
@@ -114,7 +114,7 @@ def main():
     try:
         body = body_options.parse(a.body).to_string()
     except ValueError as e:
-        raise SystemExit(str(e))
+        raise SystemExit(str(e)) from None
     body_options.set_active(body)
 
     path = os.path.join(a.out, "archive.pkl")
@@ -125,7 +125,7 @@ def main():
         try:
             robots.append((f, *robot_file.load(f)))
         except (OSError, ValueError) as e:
-            raise SystemExit(f"{f}: {e}")
+            raise SystemExit(f"{f}: {e}") from None
     locks = [f for f, _, locked in robots if locked]
     if locks and len(robots) > 1:
         raise SystemExit("lock is allowed only with a single --robot "

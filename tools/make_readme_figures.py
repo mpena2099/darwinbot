@@ -177,7 +177,7 @@ def parse_terrains(spec, types):
     try:
         return [get_terrains(n)[0] for n in names]
     except ValueError as e:
-        raise SystemExit(str(e))
+        raise SystemExit(str(e)) from None
 
 
 def parse_robots(specs, seed):
@@ -199,7 +199,7 @@ def parse_robots(specs, seed):
         try:
             terrain = get_terrains(parts[2] if len(parts) == 3 else "flat")[0]
         except ValueError as e:
-            raise SystemExit(str(e))
+            raise SystemExit(str(e)) from None
         chosen.append((name, archives[path][name]))
         terrains.append(terrain)
     return chosen, terrains
@@ -408,7 +408,7 @@ def make_parts(items, out, seed):
     ax = fig.add_axes([0, 0, 1, 1])
     ax.imshow(img)
     ax.axis("off")
-    for n, px, py, lo, hi in placed:
+    for n, _px, _py, lo, hi in placed:
         size = hi - lo
         i = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, n[:-4])
         # world centre of the mesh box (MuJoCo recentres meshes on compile)

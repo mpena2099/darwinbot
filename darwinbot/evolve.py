@@ -177,10 +177,10 @@ def load_archive(path, stale: bool = False):
         archive.assign_uids()
         return archive
     except FileNotFoundError:
-        raise SystemExit(f"{path} not found: train first with experiments/train.py")
+        raise SystemExit(f"{path} not found: train first with experiments/train.py") from None
     except ArchiveFormatError as e:
         raise SystemExit(f"{path}: {e}. Train a new archive with experiments/train.py "
-                         f"(or pass --archive with a newer one).")
+                         f"(or pass --archive with a newer one).") from None
 
 
 def score_options(basal_scale=None, turn_scale=None, turn_in_place=None,

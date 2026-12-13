@@ -204,7 +204,7 @@ def test_a_printed_link_holds_the_links_rigid_with_it(morph):
         inv = data.xmat[b].reshape(3, 3).T
         solid = assembly.solid(morph, p)
         box = solid.bounding_box()
-        for i, n in morph.nodes.items():
+        for i, _n in morph.nodes.items():
             if i == owner or export_owner(morph, i) != owner:
                 continue
             local = inv @ (data.xpos[model.body(f"n{i}").id] - data.xpos[b]) * 1000

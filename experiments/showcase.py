@@ -114,7 +114,7 @@ def _stored(path, types):
     try:
         cells = [a.cells[a.find(t)] for t in types]
     except ValueError as e:
-        raise SystemExit(f"{e}; see the types with replay.py --list")
+        raise SystemExit(f"{e}; see the types with replay.py --list") from None
     return ([c.uid for c in cells], [c.fitness for c in cells],
             [c.behaviour.body_ground for c in cells])
 

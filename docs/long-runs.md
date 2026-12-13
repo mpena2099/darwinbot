@@ -218,8 +218,11 @@ python experiments/validate.py --archive pruned.pkl --type 13servos-mid-trot
 python tools/check_assembly.py --archive pruned.pkl --type 13servos-mid-trot
 ```
 
-The whole chain runs with one command. It refuses an existing `--out` and
-writes `polished.pkl`, `pruned.pkl`, `validate.txt`, `assembly.txt`,
+The whole chain runs with one command. Polish is off by default there: it
+improved no robot straight from training in releases 3 and 4, and `--polish`
+turns it on for a physics change with the body unchanged, such as a measured
+servo profile. It refuses an existing `--out` and writes `polished.pkl` (with
+`--polish`), `pruned.pkl`, `validate.txt`, `assembly.txt`,
 `showcase.snap.pkl` and a `summary.txt` with each robot's score before and after
 polish and prune, its validate verdict and its clash count:
 
@@ -227,7 +230,7 @@ polish and prune, its validate verdict and its clash count:
 python experiments/showcase.py --archive merged.pkl --types 13servos-mid-trot,6servos-low-trot --out showcase --workers 8
 ```
 
-`--skip polish,prune` leaves stages out (the next stage then reads the previous
+`--skip prune` leaves a stage out (the next stage then reads the previous
 stage's archive), and `--budget` sets polish's CMA-ES evaluations.
 `--max-body SHARE` (default `evolve.BODY_SHARE`, 0.5) warns before the chain about
 each robot whose body is on the ground more than that share of the time, and

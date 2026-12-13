@@ -1,9 +1,8 @@
 """
 test_drag_options.py
 --------------------
-The two optional experiments about robots that slide on their body: the score
-rule `body_ground` and the sixth archive axis (`train.py --axes body`). Both are
-off by default, and a default run is unchanged.
+The optional experiment about robots that slide on their body: the score rule
+`body_ground`. It is off by default, and a default run is unchanged.
 """
 
 import importlib.util
@@ -48,25 +47,6 @@ def test_body_ground_rule_costs_its_share():
     assert fitness.score(m) == pytest.approx(base - 0.2 * m.body_ground)
 
 
-def test_body_axes_run_creates_a_six_axis_archive(tmp_path):
-    archive = _run(tmp_path / "a", axes="body")
-    assert archive.axes == "body" and archive.n_descriptors == 6
-    assert archive._grid.measure_dim == 6
-    assert archive.cells
-    path = tmp_path / "a" / "archive.pkl"
-    loaded = evolve.load_archive(str(path))
-    assert loaded.axes == "body" and loaded._grid.measure_dim == 6
-    # resuming it needs no flag, and the flag on the other archive is refused
-    again = evolve.run(resume=str(path), n_batches=0, workers=1, seed=7,
-                       out_dir=str(tmp_path / "b"))
-    assert again.n_descriptors == 6
-    default = _run(tmp_path / "c")
-    with pytest.raises(ValueError, match="axes"):
-        _run(tmp_path / "d", resume=str(tmp_path / "c" / "archive.pkl"),
-             axes="body")
-    assert default.n_descriptors == 5
-
-
 def test_default_run_is_five_axes_and_unchanged(tmp_path):
     a = _run(tmp_path / "a")
     b = _run(tmp_path / "b", axes="default")
@@ -78,12 +58,6 @@ def test_default_run_is_five_axes_and_unchanged(tmp_path):
         assert ca[k].fitness == cb[k].fitness
         assert np.array_equal(ca[k].morph, cb[k].morph)
         assert np.array_equal(ca[k].ctrl, cb[k].ctrl)
-
-
-def test_merge_refuses_archives_with_different_axes():
-    with pytest.raises(ValueError, match="axes"):
-        evolve.merge([evolve.Archive(terrains="flat"),
-                      evolve.Archive(terrains="flat", axes="body")])
 
 
 TRAIN_ARGS = ["train.py", "--init", "1", "--batches", "0", "--batch-size", "1",
@@ -98,15 +72,14 @@ def _train():
     return mod
 
 
-def test_train_accepts_the_body_axes_and_rule(tmp_path, monkeypatch):
+def test_train_accepts_the_body_ground_rule(tmp_path, monkeypatch):
     train = _train()
     calls = []
     monkeypatch.setattr(train.evolve, "run",
                         lambda **kw: calls.append(kw) or evolve.Archive(terrains="flat"))
     monkeypatch.setattr(sys, "argv", TRAIN_ARGS + [
-        "--out", str(tmp_path), "--axes", "body", "--rules", "body_ground"])
+        "--out", str(tmp_path), "--rules", "body_ground"])
     train.main()
-    assert calls[-1]["axes"] == "body"
     assert calls[-1]["score_rules"] == ("body_ground",)
 
 

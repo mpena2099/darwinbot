@@ -254,10 +254,8 @@ def test_novelty_selection_prefers_isolated_elites():
     assert nov[loner_row] == nov.max()
 
     n = 3000
-    hits = lambda mode: np.mean(archive.sample_elites(
-        n, np.random.default_rng(0), mode)["index"] == loner)
-    assert hits("uniform") < 0.06                    # about 1 / 31
-    assert hits("novelty") > 3 * hits("uniform")
+    hits = np.mean(archive.sample_elites(n, np.random.default_rng(0))["index"] == loner)
+    assert hits > 3 * (1.0 / len(data["index"]))      # far above uniform (1 / 31)
 
 
 def test_ctrl_c_stops_cleanly_and_keeps_the_archive(tmp_path, monkeypatch, capsys):
@@ -283,11 +281,10 @@ def test_ctrl_c_stops_cleanly_and_keeps_the_archive(tmp_path, monkeypatch, capsy
     assert "Traceback" not in out
 
 
-def test_run_logs_novelty_and_uniform_selection(tmp_path):
+def test_run_logs_novelty_selection(tmp_path):
     archive = evolve.run(n_init=3, n_batches=1, batch_size=2, budget_init=4,
                          budget_child=4, workers=1, episode_seconds=0.5,
-                         variants=0, out_dir=str(tmp_path),
-                         parent_selection="uniform")
+                         variants=0, out_dir=str(tmp_path))
     assert all("novelty" in h for h in archive.history)
     # every batch records the code that ran it
     assert all(h["code"] == evolve.code_version() != "" for h in archive.history)

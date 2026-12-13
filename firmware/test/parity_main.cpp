@@ -4,7 +4,7 @@
 // Case file (plain text, one record per line, blank lines and lines starting
 // with '#' are ignored):
 //
-//   frequency ramp_time control_hz n_servos [load_full_scale [command [speed [servo_speed [wheel_speed [clip_mode]]]]]]
+//   frequency ramp_time control_hz n_servos [load_full_scale [command [speed [servo_speed [wheel_speed]]]]]
 //   <servo line>                                (n_servos times)
 //   loads (n_servos) expected targets (n_servos) expected wheel speeds (n_servos)
 //   expected phases (n_servos)                  (one line per tick)
@@ -90,7 +90,6 @@ int main(int argc, char** argv) {
     float speed_cmd = 1.0f;
     float servo_speed = darwinbot::Controller::kServoSpeed;
     float wheel_speed = -1.0f;      // absent: follow servo_speed
-    std::string clip_name = "command";
     int n_servos = 0;
     {
         std::istringstream header(lines.empty() ? "" : lines[0]);
@@ -103,20 +102,9 @@ int main(int argc, char** argv) {
         header >> command;              // optional, 0 (straight) if absent
         header >> speed_cmd;            // optional, 1 (full speed) if absent
         header >> servo_speed;          // optional, 4.71 if absent
-        std::string token;
-        if (header >> token) {
-            if (token == "command" || token == "headroom") {
-                clip_name = token;
-            } else {                    // optional wheel top speed, then maybe a clip mode
-                wheel_speed = std::stof(token);
-                if (header >> token) clip_name = token;
-            }
-        }
+        header >> wheel_speed;          // optional, servo_speed if absent
     }
     if (wheel_speed <= 0.0f) wheel_speed = servo_speed;
-    const darwinbot::Controller::ClipMode clip_mode =
-        clip_name == "headroom" ? darwinbot::Controller::ClipMode::Headroom
-                                 : darwinbot::Controller::ClipMode::Command;
 
     if (lines.size() < static_cast<size_t>(n_servos) + 1) {
         std::fprintf(stderr, "missing servo lines\n");
@@ -143,7 +131,7 @@ int main(int argc, char** argv) {
 
     darwinbot::Controller controller(frequency, ramp_time, control_hz,
                                      std::move(servos), load_full_scale,
-                                     servo_speed, clip_mode, wheel_speed);
+                                     servo_speed, wheel_speed);
     controller.set_command(command);
     controller.set_speed(speed_cmd);
     std::vector<float> loads(static_cast<size_t>(n_servos));

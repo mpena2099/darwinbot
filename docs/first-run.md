@@ -44,9 +44,6 @@ python experiments/train.py --payload 0.3
 # Resume a previous run (task and payload come from the archive)
 python experiments/train.py --resume checkpoints/archive.pkl --batches 20
 
-# Draw parents by novelty (default) or uniformly at random
-python experiments/train.py --parent-selection uniform
-
 # Replay the best elite in the MuJoCo viewer (flat terrain)
 python experiments/replay.py
 

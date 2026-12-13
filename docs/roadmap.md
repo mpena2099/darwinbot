@@ -146,6 +146,12 @@ the items release 4 did not reach.
   the same way in every direction, so lateral undulation has nothing to push
   against. Cheap to print and plain to simulate, since MuJoCo already handles
   free wheels.
+- **Rejected options removed** (release 5): the search and archive experiments
+  that failed their gates are gone from `train.py` and the archive.
+  `--parent-selection`, `--novel-class`, `--stand-start`, `--clip-mode
+  headroom`, `--dns` and the `--axes body` and `c300` sets are removed; an
+  archive that stored a non-default value is refused with a message to train a
+  new one, while a default archive still opens and the default run is unchanged.
 - **Build one robot**: no robot has been built yet. `tools/check_assembly.py`
   and `tools/render_assembled.py` already check the printed parts on screen;
   next, measure a real STS3215, correct `parts.py`, and print one bracket,

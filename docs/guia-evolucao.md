@@ -185,9 +185,9 @@ Uma busca por um único vencedor teria jogado esses ancestrais fora.
 ## 7. Novidade e herança
 
 **Quem vira pai.** Em vez de sortear pais ao acaso, o DarwinBot dá mais
-chance aos robôs **isolados** no mapa, longe dos vizinhos
-(`--parent-selection novelty`). Isso empurra a busca para regiões pouco
-exploradas. É uma versão da "busca por novidade" de Lehman e Stanley.
+chance aos robôs **isolados** no mapa, longe dos vizinhos. Isso empurra a busca
+para regiões pouco exploradas. É uma versão da "busca por novidade" de Lehman
+e Stanley.
 
 **O que o filho herda.** O filho herda o corpo mutado e também o controle
 que o pai aprendeu, e começa o CMA-ES dali. Isso é **herança lamarckiana**
@@ -237,8 +237,8 @@ README). Treinos pequenos levam minutos.
    ```
    Observe a coluna `cells` do log do `train.py` crescer a cada lote: são os
    tipos novos achados (o `replay.py --list` mostra os tipos em si).
-2. **Novidade contra sorteio:** repita com `--parent-selection uniform`
-   e o mesmo `--seed`. Quantos tipos cada um achou?
+2. **Outra semente:** repita o mesmo treino com outro `--seed`. Quantos tipos
+   cada um achou?
 3. **Mude a nota:** em `darwinbot/fitness.py`, zere `ENERGY_W` (energia
    de graça). Os robôs ficam mais rápidos? Mais desajeitados?
 4. **Veja um robô:** `python experiments/replay.py --archive /tmp/exp1/archive.pkl --type <tipo>`

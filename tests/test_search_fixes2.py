@@ -1,6 +1,5 @@
 """Opt-in search options of the second audit round: --face-fix reaching the
-run, --mirror-ctrl, --reeval and --dns. All off by default."""
-import pickle
+run, --mirror-ctrl and --reeval. All off by default."""
 
 import numpy as np
 import pytest
@@ -91,8 +90,8 @@ def test_face_fix_reaches_search_and_activate(tmp_path):
 def test_defaults_store_the_options_off(tmp_path):
     a = _tiny(tmp_path)
     assert a.search["face_fix"] is False and a.search["mirror_ctrl"] is False
-    assert a.search["reeval"] == 0 and a.search["dns"] == 0
-    assert a.population == [] and a.reeval == {}
+    assert a.search["reeval"] == 0
+    assert a.reeval == {}
 
 
 # ---- reeval ----
@@ -119,14 +118,14 @@ def test_apply_reeval_averages_and_accumulates():
     es = list(arch.cells.values())
     ids = [evolve.elite_id(e.morph, e.ctrl) for e in es]
     first = [e.fitness for e in es]
-    res = {ids[0]: (first[0] - 1.0, 0.5), ids[1]: (first[1] - 3.0, 0.5)}
+    res = {ids[0]: first[0] - 1.0, ids[1]: first[1] - 3.0}
     drop, gap = evolve.apply_reeval(arch, res)
     new = {evolve.elite_id(e.morph, e.ctrl): e.fitness for e in arch.cells.values()}
     assert new[ids[0]] == pytest.approx(first[0] - 0.5)
     assert new[ids[1]] == pytest.approx(first[1] - 1.5)
     assert new[ids[2]] == first[2]                      # not re-scored
     assert drop == pytest.approx(1.0) and gap == pytest.approx(2.0)
-    evolve.apply_reeval(arch, {ids[0]: (first[0] - 2.0, 0.5)})   # second re-score
+    evolve.apply_reeval(arch, {ids[0]: first[0] - 2.0})   # second re-score
     again = {evolve.elite_id(e.morph, e.ctrl): e.fitness for e in arch.cells.values()}
     assert again[ids[0]] == pytest.approx(first[0] - (1.0 + 2.0) / 3)
     # a worse challenger between the new and old value now wins the cell
@@ -136,81 +135,19 @@ def test_apply_reeval_averages_and_accumulates():
     assert arch.insert(challenger)
 
 
-def test_apply_reeval_updates_population_member():
-    arch = _fill(2)
-    e = next(iter(arch.cells.values()))
-    arch.population = [evolve.dns_member(e.morph, e.ctrl, e.fitness, e.behaviour, 0, 1.0)]
-    evolve.apply_reeval(arch, {arch.population[0]["id"]: (e.fitness - 2.0, 0.2)})
-    assert arch.population[0]["objective"] == pytest.approx(e.fitness - 1.0)
-    assert arch.population[0]["progress"] == pytest.approx(0.6)
-
-
-# ---- dns ----
-
-def _pop(rows):
-    """rows: (objective, descriptor x, progress)"""
-    out = []
-    for i, (obj, x, prog) in enumerate(rows):
-        genes = np.full(mo.MORPH_LENGTH, 0.5)
-        genes[0] = i / 100
-        out.append(evolve.dns_member(genes, np.zeros(co.CTRL_LENGTH), obj,
-                                     [x, 0.3, 8, 0.0, 1.0, 2, 0.0], 0, prog))
-    return out
-
-
-def test_dns_fitter_neighbour_removes_the_near_worse_one():
-    pop = _pop([(5.0, 0.20, 1.0), (4.0, 0.22, 1.0), (3.0, 0.90, 1.0)])
-    kept = evolve.dns_trim(pop, 2)
-    assert [m["objective"] for m in kept] == [5.0, 3.0]
-
-
-def test_dns_isolated_below_floor_member_goes_first():
-    pop = _pop([(5.0, 0.20, 1.0), (4.0, 0.22, 1.0), (-1.0, 0.90, 1.0),
-                (2.0, 0.60, 0.01)])
-    kept = evolve.dns_trim(pop, 2)
-    objs = [m["objective"] for m in kept]
-    assert -1.0 not in objs and 2.0 not in objs         # both below the floor
-
-
-def test_dns_isolated_good_member_is_kept():
-    pop = _pop([(5.0, 0.20, 1.0), (4.0, 0.21, 1.0), (3.0, 0.22, 1.0),
-                (0.5, 0.95, 1.0)])
-    kept = evolve.dns_trim(pop, 2)
-    objs = [m["objective"] for m in kept]
-    assert 0.5 in objs and 5.0 in objs
-
-
-def test_dns_scores_floor_and_inf():
-    s = evolve.dns_scores([3.0, 1.0, 2.0], [[0.0], [0.5], [1.0]], [True, False, True])
-    assert np.isinf(s[0]) and s[1] == 0.0
-    assert s[2] == pytest.approx(1.0)                   # the one fitter member at 1.0
-
-
-def test_sample_population_returns_batch_keys():
-    pop = _pop([(1.0, 0.1, 1.0), (2.0, 0.5, 1.0), (3.0, 0.9, 1.0)])
-    for sel in evolve.PARENT_SELECTIONS:
-        out = evolve.sample_population(pop, 5, np.random.default_rng(0), sel)
-        assert out["solution"].shape == (5, mo.MORPH_LENGTH)
-        assert out["ctrl"].shape == (5, co.CTRL_LENGTH)
-
-
 # ---- whole run ----
 
 def test_all_options_run_and_resume(tmp_path, capfd):
-    kw = dict(dns=20, reeval=2, mirror_ctrl=True, face_fix=True, mirror_p=0.5)
+    kw = dict(reeval=2, mirror_ctrl=True, face_fix=True, mirror_p=0.5)
     a = _tiny(tmp_path, **kw)
     out = capfd.readouterr().out
     assert "reeval:" in out
-    assert a.population and len(a.population) <= 20
     assert a.reeval
-    assert a.search["dns"] == 20 and a.search["reeval"] == 2
-    with open(tmp_path / "archive.pkl", "rb") as f:
-        loaded = pickle.load(f)
-    assert len(loaded.population) == len(a.population)
+    assert a.search["reeval"] == 2
     b = evolve.run(terrains="flat", n_batches=2, batch_size=4, budget_child=3,
                    workers=1, seed=4, out_dir=str(tmp_path),
                    resume=str(tmp_path / "archive.pkl"), **kw)
-    assert b.batch == a.batch + 2 and b.population
+    assert b.batch == a.batch + 2
 
 
 def test_default_run_is_bit_identical(tmp_path):

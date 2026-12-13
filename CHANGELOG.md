@@ -24,6 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Removed
 
 - Score rules `walk` and `torso`, and the absolute `--basal-mode` (relative only now); an archive that stored one stops on load with a message naming it (C8, #145).
+- Search options `--dns`, `--parent-selection`, `--novel-class`, `--stand-start` and `--clip-mode headroom`, and the archive axes `body` and `c300`; an archive that stored a non-default value stops on load with a message naming it (C8, #145).
 
 ## [0.4.2] - 2026-12-12
 

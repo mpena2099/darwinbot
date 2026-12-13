@@ -117,18 +117,9 @@ python experiments/showcase.py --archive checkpoints/archive.pkl --types <types>
 - **`--basal-part-share SHARE`** (default 0.02): score fraction charged per
   passive part by the relative mode. **experimental, on trial for
   v0.5.0.**
-- **`--clip-mode MODE`** (default `command`): where the servo speed clip runs.
-  `command` clips after the steering and speed commands; `headroom` scales the
-  base amplitudes first. **`headroom` is rejected, to be removed.** Evidence:
-  no consistent gain over the default.
 
 ## Search options
 
-- **`--parent-selection MODE`** (default `novelty`): how parents are drawn.
-  `novelty` draws by novelty; `novelty-rank` multiplies novelty by the objective
-  rank; `uniform` ignores both. **`novelty-rank` and `uniform` are rejected, to
-  be removed.** Evidence: no consistent gain over the default for `novelty-rank`;
-  `uniform` looked mixed by eye.
 - **`--inner-strategy MODE`** (default `default`): `default` is plain CMA-ES;
   `diagonal` uses a diagonal covariance; `focused` takes wider initial steps
   where the body changed; `diagonal+focused` does both.
@@ -141,12 +132,6 @@ python experiments/showcase.py --archive checkpoints/archive.pkl --types <types>
 - **`--protect-new FACTOR`** (default 1.0, off): more inner-loop budget for a
   child whose body changed a lot. **experimental (no verdict yet).** Evidence:
   only failed inside a combined arm.
-- **`--novel-class FACTOR`** (default 1.0, off): more inner-loop budget for a
-  body class that has no good elite yet. **rejected, to be removed.** Evidence:
-  better in 1 of 6 seeds, mean -8%.
-- **`--stand-start N`** (default 0, off): for a random new body, a short CMA-ES
-  over its joint offsets, amplitudes at 0, before the gait search.
-  **rejected, to be removed.** Evidence: no effect.
 - **`--plastic-range LO,HI`** (off): randomised variants draw the hard-plastic
   friction factor uniformly in `[LO, HI]` instead of the nominal value; needs
   `--variants` above 0. **experimental (no verdict yet).** Evidence: never
@@ -174,16 +159,9 @@ python experiments/showcase.py --archive checkpoints/archive.pkl --types <types>
 - **`--reeval N`** (default 0, off): every N batches, score the best 20 elites
   again on fresh terrain seeds and keep the mean. **experimental (not yet
   tested).** Evidence: only failed inside a combined arm.
-- **`--dns K`** (default 0, off): hybrid Dominated Novelty Search over a
-  separate population of at most K robots, above a quality floor.
-  **rejected, to be removed.** Evidence: cut the number of body types by 13%.
 - **`--axes SET`** (default `default`, new archives only): archive descriptors.
-  `default` has five axes; `body` adds the share of ticks the torso touches the
-  ground; `r1` has the four release-1 descriptors in 500 cells; `c300` has the
-  five default descriptors in 300 cells. **`body` is rejected, to be removed**
-  (evidence: unstable). **`r1` is experimental (no verdict yet)** (evidence:
-  better in 1 of 2 seeds). **`c300` is rejected, to be removed** (evidence: no
-  consistent gain).
+  `default` has five axes; `r1` has the four release-1 descriptors in 500 cells.
+  **`r1` is experimental (no verdict yet)** (evidence: better in 1 of 2 seeds).
 - **`--ablate NAME`** (none, repeatable, CPU only): switch off one realism rule
   to see what it costs the robots: `ranges`, `friction`, `assembly`, `forward`,
   `feedback`. **`feedback` is experimental (no verdict yet).** Evidence:
@@ -216,3 +194,20 @@ python experiments/showcase.py --archive checkpoints/archive.pkl --types <types>
 A changed option is stored in the archive (`Archive.search`, `Archive.score`,
 `Archive.body` or `Archive.axes`, as the flag says), and `--resume` reads it
 back. A resume reports a search option that differs from the stored one.
+
+## Removed in v0.5.0
+
+These options were tested, did not beat the default and left the code. An
+archive trained with one of them stops on load with a message naming it; train a
+new archive instead. Published showcases are snapshots and still play.
+
+| Option | Why it left |
+|---|---|
+| rules `walk` and `torso` | they cut the robots that move and cross |
+| absolute `--basal-mode` | it stopped movement on rough terrain |
+| `--dns K` | it cut the number of body types by 13% |
+| `--parent-selection novelty-rank` and `uniform` | no consistent gain over novelty |
+| `--novel-class FACTOR` | better in 1 of 6 seeds, 8% worse on average |
+| `--stand-start N` | no effect |
+| `--axes body` and `--axes c300` | unstable, or no consistent gain |
+| `--clip-mode headroom` | no consistent gain; a control file that names it is refused, so export the robot again |

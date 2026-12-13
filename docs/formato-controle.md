@@ -62,7 +62,7 @@ gerado.
 | `servo_speed` | float, rad/s | opcional, padrão `4.71`, deve ser positivo: velocidade sem carga do servo do kit (`hardware.SERVO.speed`); o firmware limita a amplitude (`(amp1 + 2 * amp2) * (omega + |sigma|) <= servo_speed`) |
 | `wheel_speed` | float, rad/s | opcional, padrão `servo_speed`, deve ser positivo: velocidade máxima de uma roda (`controller.WHEEL_SPEED`, de `hardware.SERVO.wheel_speed`); o firmware corta a velocidade das rodas nela, sem mudar o limite das juntas. Arquivos antigos, sem o campo, usam `servo_speed` |
 | `driver` | string, opcional | `"bus"` (padrão, ausente do arquivo): servos STS3215 no barramento half-duplex; `"pwm"`: servos PWM de hobby num PCA9685 por I2C, com `id` de 0 a 15 (canal), sem leitura de carga nem de tensão |
-| `clip_mode` | string, opcional | `"command"` (padrão, ausente do arquivo): o corte de `servo_speed` roda depois dos comandos de direção e velocidade; `"headroom"`: antes, com as amplitudes de base escaladas pela folga do lado mais forte, para que os dois lados mantenham a proporção |
+| `clip_mode` | string, opcional | só em arquivos antigos: o export omite o campo. `"command"` (corta `servo_speed` depois dos comandos de direção e velocidade) é o único aceito; `"headroom"` foi removido na v0.5.0 e o arquivo é recusado, então exporte o robô de novo |
 | `frequency` | float, Hz | frequência natural global; `omega = 2π · frequency` |
 | `servos` | lista | um item por servo, na ordem do layout (a ordem do modelo; `id` = posição + 1) |
 

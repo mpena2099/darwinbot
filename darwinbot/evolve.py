@@ -17,20 +17,14 @@ controller CMA-ES learned for it. Instead of converging on one design, the run
 ends with a map of the fastest crawler, the fastest roller, the best tall
 trotter, and so on.
 
-An experiment may add body_ground (the share of ticks the torso itself touches
-the ground) as a sixth axis (`train.py --axes body`), which only applies to a
-new archive: `Archive.axes` says which descriptors a grid holds. The release 1
-axes (`train.py --axes r1`) keep the four original descriptors, without the
-servo count, in a 500-cell archive; `train.py --axes c300` keeps the five
-default descriptors in a 300-cell archive.
+An experiment may use the release 1 axes (`train.py --axes r1`), which keep the
+four original descriptors, without the servo count, in a 500-cell archive;
+`Archive.axes` says which descriptors a grid holds.
 
 New bodies are mutated copies of elites drawn with probability proportional to
-their novelty (mean distance to the k nearest elites in descriptor space), or
-uniformly with parent_selection="uniform"; parent_selection="novelty-rank"
-weights that novelty by the elite's objective rank, so good robots are drawn
-more often. The child starts its inner
-optimisation from the parent's controller (Lamarckian inheritance), which is
-much cheaper than learning a gait from scratch.
+their novelty (mean distance to the k nearest elites in descriptor space). The
+child starts its inner optimisation from the parent's controller (Lamarckian
+inheritance), which is much cheaper than learning a gait from scratch.
 """
 
 import contextlib
@@ -54,10 +48,10 @@ from ribs.archives import CVTArchive
 
 from darwinbot import ablate, body_options, fastloop, fitness, hardware, plugins, randomize, rules, trace
 from darwinbot import controller as ctrl
-from darwinbot.controller import CLIP_MODES, copy_node_genes, set_clip_mode
+from darwinbot.controller import copy_node_genes
 from darwinbot import morphology as morpho
 from darwinbot.fitness import commands, task_names, task_score
-from darwinbot.inner import cpu_evaluator, evaluate, optimise_controller, stand_start
+from darwinbot.inner import cpu_evaluator, evaluate, optimise_controller
 from darwinbot.sim import (COT_MAX, COT_MIN, EPISODE_SECONDS, HEIGHT_MAX, Behaviour,
                            Episode)
 from darwinbot.terrain import flat, get_terrains
@@ -67,7 +61,6 @@ N_CELLS    = 800                    # CVT cells of the default and body archives
 CVT_SEED   = 0                      # fixed seed: same centroids in every run
 K_NOVELTY  = 10                     # neighbours in the novelty score
 MAX_SEED_TRIES = 20                 # random batches tried to fill an empty archive
-PARENT_SELECTIONS = ("novelty", "novelty-rank", "uniform")
 INNER_STRATEGIES = (None, "diagonal", "focused", "diagonal+focused")   # inner.optimise_controller
 VARIANT_MODES = ("all", "first")
 
@@ -166,7 +159,8 @@ def loading_stale():
         _stale_ok = False
 
 class ArchiveFormatError(ValueError):
-    """An archive pickle this code cannot read (body model or archive axes)."""
+    """An archive pickle this code cannot read (body model, archive axes or a
+    removed search option)."""
 
 
 def load_archive(path, stale: bool = False):
@@ -215,13 +209,20 @@ Cell = int                          # index of the CVT cell
 
 N_DESCRIPTORS = 5
 R1_DESCRIPTORS = 4              # r1: duty, height, legs, cot (no servo count)
-R1_CELLS = 500                  # r1 CVT grid, cached apart from the 800-cell grids
-AXES = ("default", "body", "r1", "c300")   # experiment options, stored in the Archive
+R1_CELLS = 500                  # r1 CVT grid, cached apart from the 800-cell grid
+AXES = ("default", "r1")        # experiment options, stored in the Archive
 AXES_SPEC = {                   # axes -> (descriptors, CVT cells)
     "default": (N_DESCRIPTORS, N_CELLS),
-    "body": (N_DESCRIPTORS + 1, N_CELLS),
     "r1": (R1_DESCRIPTORS, R1_CELLS),
-    "c300": (N_DESCRIPTORS, 300),   # the default descriptors in a smaller grid
+}
+# Search options removed in release 5: an archive that stored a non-default
+# value cannot be trained further, so it is refused instead of silently read.
+REMOVED_SEARCH = {              # key -> (train.py flag, the default value)
+    "parent_selection": ("--parent-selection", "novelty"),
+    "novel_class": ("--novel-class", 1.0),
+    "stand_start": ("--stand-start", 0),
+    "clip_mode": ("--clip-mode", "command"),
+    "dns": ("--dns", 0),
 }
 
 
@@ -233,14 +234,13 @@ def _descriptor_count(axes_or_n) -> int:
 
 def _cell_count(n_descriptors: int) -> int:
     """Cell count of a descriptor count, for callers that hold no axes name:
-    the r1 grid is smaller, every other axes option uses the default grid."""
+    the r1 grid is smaller, the default one uses the default grid."""
     return R1_CELLS if n_descriptors == R1_DESCRIPTORS else N_CELLS
 
 
 def normalise(behaviour, n_descriptors: int = N_DESCRIPTORS) -> np.ndarray:
-    """Descriptor in [0, 1]^n_descriptors (duty, height, servos, legs, cot and,
-    for a body archive, body_ground: the archive axes, not the order of the
-    Behaviour fields) from a Behaviour, so that every axis weighs the same. Cost
+    """Descriptor in [0, 1]^n_descriptors (duty, height, servos, legs, cot: the
+    archive axes, not the order of the Behaviour fields) from a Behaviour, so that every axis weighs the same. Cost
     of transport spans decades, so it is taken in log. The r1 archive drops the
     servo-count axis."""
     n = _descriptor_count(n_descriptors)
@@ -251,8 +251,6 @@ def normalise(behaviour, n_descriptors: int = N_DESCRIPTORS) -> np.ndarray:
     else:
         point = [b.duty, b.height / HEIGHT_MAX, b.servos / morpho.MAX_SERVOS,
                  b.legs / morpho.MAX_LEGS, cot]
-        if n > N_DESCRIPTORS:
-            point.append(b.body_ground)     # already a share
     return np.clip(point[:n], 0.0, 1.0)
 
 
@@ -368,7 +366,7 @@ class Archive:
     rules:    tuple = ()       # rules.NAMES switched on in this run (experiments)
     score:    dict = field(default_factory=dict)   # non-default score settings, from train.py
     body:     str = ""         # body_options limits, as given to train.py --body
-    axes:     str = "default"  # AXES: default, body, r1 or c300 (new archives only)
+    axes:     str = "default"  # AXES: default or r1 (new archives only)
     profile:  dict = field(default_factory=lambda: copy.deepcopy(hardware.PROFILE))
     locked:   tuple = ()       # node ids mutation must keep (0: the torso), from seed.py
     plugin:   dict = field(default_factory=dict)   # name and sha256 of the --plugin file
@@ -376,8 +374,6 @@ class Archive:
     search:   dict = field(default_factory=dict)
     # --reeval: elite id -> [first stored objective, [re-scores so far]]
     reeval:   Dict[str, list] = field(default_factory=dict)
-    # --dns: the population parents are drawn from (dns_member dicts)
-    population: list = field(default_factory=list)
     body_model: int = BODY_MODEL
     uids:     Dict[Cell, int] = field(default_factory=dict)   # cell -> uid of its elite
     next_uid: int = 0          # the next uid to hand out; never reused
@@ -385,12 +381,12 @@ class Archive:
 
     @property
     def n_descriptors(self) -> int:
-        """Archive axes: five by default, six with body_ground, four for r1."""
+        """Archive axes: five by default, four for r1."""
         return AXES_SPEC.get(self.axes, AXES_SPEC["default"])[0]
 
     @property
     def n_cells(self) -> int:
-        """CVT cells of the archive axes (300 for c300, 800 otherwise)."""
+        """CVT cells of the archive axes (500 for r1, 800 otherwise)."""
         return AXES_SPEC.get(self.axes, AXES_SPEC["default"])[1]
 
     def _ensure(self, n_scores: int) -> CVTArchive:
@@ -433,13 +429,12 @@ class Archive:
 
     def activate(self) -> None:
         """Turn on the ablations, score rules, score settings, body limits and
-        clip mode this archive was trained with; scripts that score, decode or
+        face fix this archive was trained with; scripts that score, decode or
         build its robots call this."""
         ablate.set_active(self.ablate)
         rules.set_active(self.rules)
         body_options.set_active(self.body)
         apply_score(self.score)
-        set_clip_mode(self.search.get("clip_mode", "command"))
         morpho.set_face_fix(self.search.get("face_fix", False))
         randomize.set_plastic_range(self.search.get("plastic_range"))
 
@@ -549,22 +544,12 @@ class Archive:
         k = min(K_NOVELTY, n - 1)
         return np.sort(dist, axis=1)[:, :k].mean(axis=1)
 
-    def sample_elites(self, n: int, rng: np.random.Generator,
-                      selection: str = "novelty") -> dict:
+    def sample_elites(self, n: int, rng: np.random.Generator) -> dict:
         """Parents drawn with the run's rng: probability proportional to novelty
-        (novelty-rank: times the elite's objective rank, 1 = worst, n = best;
-        falls back to uniform when every weight is zero)."""
+        (uniform when every weight is zero)."""
         data = self._grid.data()
         size = len(data["solution"])
-        if selection == "novelty":
-            weights = self.novelty()
-        elif selection == "novelty-rank":
-            objective = np.asarray(data["objective"], dtype=float)
-            rank = np.empty(size, dtype=float)
-            rank[np.argsort(objective, kind="stable")] = np.arange(1, size + 1)
-            weights = self.novelty() * rank / max(size, 1)
-        else:
-            weights = np.zeros(size)
+        weights = self.novelty()
         p = weights / weights.sum() if weights.sum() > 0 else None
         idx = rng.choice(size, size=n, p=p)
         return {k: v[idx] for k, v in data.items()}
@@ -580,9 +565,12 @@ class Archive:
                     f"archive from body model {old}, this code is {BODY_MODEL}: "
                     "run experiments/migrate_archive.py to bring it up to date")
             raise ArchiveFormatError("archive from an older body model, retrain")
+        axes = state.get("axes", "default")
+        if axes not in AXES:
+            raise ArchiveFormatError(f"archive uses the removed archive axes '{axes}': "
+                                     "train a new archive")
         if grid is not None and not _stale_ok:
-            axes = state.get("axes", "default")
-            n_descriptors = AXES_SPEC.get(axes, AXES_SPEC["default"])[0]
+            n_descriptors = AXES_SPEC[axes][0]
             if grid.measure_dim != n_descriptors:
                 raise ArchiveFormatError(
                     f"archive with {grid.measure_dim} archive axes, this archive "
@@ -605,9 +593,14 @@ class Archive:
         self.__dict__.setdefault("plugin", {})        # nor plugins
         self.__dict__.setdefault("search", {})        # nor search options
         self.__dict__.setdefault("reeval", {})        # nor re-scores
-        self.__dict__.setdefault("population", [])    # nor a DNS population
         if "profile" not in state:                    # nor hardware profiles
             self.__dict__["profile"] = hardware.default_profile()
+        removed = [f"{flag} {self.__dict__['search'].get(key, default)}"
+                   for key, (flag, default) in REMOVED_SEARCH.items()
+                   if self.__dict__["search"].get(key, default) != default]
+        if removed:
+            raise ArchiveFormatError(f"archive uses the removed search option "
+                                     f"'{removed[0]}': train a new archive")
         removed = [n for n in self.__dict__["rules"] if n in ("walk", "torso")]
         if removed:
             raise ArchiveFormatError(f"archive uses the removed score rule '{removed[0]}': "
@@ -721,22 +714,20 @@ def pool_initargs(archive) -> tuple:
     """Arguments of _init_worker for a pool that must see the archive's own
     settings: the run options a fresh interpreter would otherwise reset."""
     return (archive.ablate, archive.rules, archive.body, plugins.loaded(),
-            archive.score, archive.search.get("clip_mode", "command"),
-            archive.search.get("face_fix", False),
+            archive.score, archive.search.get("face_fix", False),
             archive.search.get("plastic_range"))
 
 
 def _init_worker(ablations=(), score_rules=(), body="", plugin_paths=(), score=None,
-                 clip_mode="command", face_fix=False, plastic_range=None):
+                 face_fix=False, plastic_range=None):
     """Pool workers leave Ctrl+C to the main process, which stops them, and
-    carry the run's ablations, optional score rules, body options, clip mode and
-    plugins. A score dict is applied when given; callers with no archive keep
-    their own."""
+    carry the run's ablations, optional score rules, body options and plugins.
+    A score dict is applied when given; callers with no archive keep their
+    own."""
     signal.signal(signal.SIGINT, signal.SIG_IGN)
     ablate.set_active(ablations)
     rules.set_active(score_rules)
     body_options.set_active(body)
-    set_clip_mode(clip_mode)
     morpho.set_face_fix(face_fix)
     randomize.set_plastic_range(plastic_range)
     if score is not None:
@@ -750,10 +741,9 @@ def _cuda_devices() -> int:
 
 
 def _warp_worker(counter, n_gpus: int, ablations=(), score_rules=(), body="",
-                 plugin_paths=(), score=None, clip_mode="command", face_fix=False,
-                 plastic_range=None):
+                 plugin_paths=(), score=None, face_fix=False, plastic_range=None):
     """Pool initializer for --device warp: bind this worker to the next GPU."""
-    _init_worker(ablations, score_rules, body, plugin_paths, score, clip_mode, face_fix,
+    _init_worker(ablations, score_rules, body, plugin_paths, score, face_fix,
                  plastic_range)
     with counter.get_lock():
         i = counter.value
@@ -792,47 +782,15 @@ def child_budget(m: dict, budget: int, protect_new: float = 1.0) -> int:
     return int(round(budget * protect_new)) if big else budget
 
 
-NOVEL_CLASS_MIN = 0.3     # objective an elite needs for its class to count as known
-PASSIVE_CLASS_KINDS = ("spring", "tail", "skid", "spike", "caster")
-
-
-def body_class(morph) -> tuple:
-    """Coarse body class used by --novel-class: legs, wheels, servo band
-    (1-4, 5-8, 9-12, 13-16), spine segments and whether it has passive parts."""
-    kinds = [n.kind for n in morph.nodes.values()]
-    return (morph.n_legs, kinds.count("wheel"), (morph.n_servos - 1) // 4 if morph.n_servos else -1,
-            kinds.count("segment"), any(k in PASSIVE_CLASS_KINDS for k in kinds))
-
-
-def known_classes(archive, floor: float = NOVEL_CLASS_MIN) -> set:
-    """Body classes of the archive elites whose objective exceeds floor."""
-    if archive._grid is None:
-        return set()
-    data = archive._grid.data()
-    return {body_class(morpho.decode(sol))
-            for sol, obj in zip(data["solution"], data["objective"]) if obj > floor}
-
-
-def novel_budget(child_genes, budget: int, known: Optional[set], factor: float) -> int:
-    """Budget of a child times factor when its body class has no elite above
-    NOVEL_CLASS_MIN yet, so an unusual body gets the time to find a gait instead
-    of dying on a controller search sized for familiar ones; 1.0 or known=None
-    returns the budget untouched."""
-    if factor == 1.0 or known is None:
-        return budget
-    return int(round(budget * factor)) if body_class(morpho.decode(child_genes)) not in known else budget
-
-
-SEARCH_FLAGS = {"parent_selection": "--parent-selection", "inner_strategy": "--inner-strategy",
+SEARCH_FLAGS = {"inner_strategy": "--inner-strategy",
                 "variant_mode": "--variant-mode", "protect_new": "--protect-new",
                 "mirror_p": "--mirror-p", "mutation_bias": "--mutation-bias",
                 "tie_parts": "--tie-parts", "batch_size": "--batch-size",
                 "budget_init": "--budget-init", "budget_child": "--budget-child",
-                "deterministic": "--deterministic", "clip_mode": "--clip-mode",
+                "deterministic": "--deterministic",
                 "screen": "--screen", "face_fix": "--face-fix",
                 "mirror_ctrl": "--mirror-ctrl", "reeval": "--reeval",
-                "dns": "--dns", "novel_class": "--novel-class",
-                "stand_start": "--stand-start", "plastic_range": "--plastic-range"}
+                "plastic_range": "--plastic-range"}
                                                            # Archive.search keys and their train.py flags
 
 
@@ -890,13 +848,6 @@ def _work(job):
     try:
         morph = morpho.decode(morph_genes)
         terr = get_terrains(terrains, seed=seed)
-        stand = 0
-        if opts.get("stand_start") and x0 is None:
-            # a random new body learns to stand before its gait is searched
-            x0 = ctrl.random_controller(np.random.default_rng(seed))
-            x0, stand = stand_start(morph, x0, opts["stand_start"],
-                                    seconds=seconds, payload=payload,
-                                    seed=seed, sigma0=sigma0)
         res = optimise_controller(morph, terr, x0=x0,
                                   budget=scaled_budget(budget, morph), sigma0=sigma0,
                                   seed=seed, seconds=seconds, device=device,
@@ -905,7 +856,6 @@ def _work(job):
                                   strategy=opts.get("strategy"),
                                   parent_genes=opts.get("parent_genes"),
                                   variant_mode=opts.get("variant_mode", "all"))
-        res.evals += stand       # the stand-start pre-search counts as evaluations
         if tdir:
             extra = {"idx": job[14] if len(job) > 14 else None,
                      "id": trace.body_id(morph_genes), "file": None,
@@ -924,12 +874,10 @@ def _work(job):
         print(f"body {body} failed:\n{traceback.format_exc()}", flush=True)
         out = (morph_genes, x0, -np.inf, [], 0, None, parent, True)
         out = out + (None,) if tdir else out
-        return out + (None,) if opts.get("progress") else out
+        return out
     out = (morph_genes, res.ctrl, res.fitness, res.scores, res.evals,
            res.behaviour, parent, False)
     out = out + (extra,) if tdir else out
-    if opts.get("progress"):        # --dns: the straight progress, for the quality floor
-        out += (float(res.metrics[0].progress) if res.metrics else None,)
     return out
 
 
@@ -972,7 +920,7 @@ def reeval_mean(first: float, rescores) -> float:
 def _reeval_work(job):
     """Pool worker: score a stored controller again on fresh terrains and
     physics variants (the same evaluation path as the inner loop, one
-    controller, no search). (fitness, straight progress) or None."""
+    controller, no search). The fitness, or None."""
     genes, ctrl_, terrains, seed, seconds, variants, task, payload = job
     try:
         morph = morpho.decode(genes)
@@ -980,151 +928,33 @@ def _reeval_work(job):
                                           seconds, payload, variants, seed, task)
         if not episodes[0].buildable:
             return None
-        fit, _, metrics = run_cpu(np.asarray(ctrl_, float))
-        return float(fit), float(metrics[0].progress)
+        fit, _, _ = run_cpu(np.asarray(ctrl_, float))
+        return float(fit)
     except Exception:
         print(f"re-score failed:\n{traceback.format_exc()}", flush=True)
         return None
 
 
 def apply_reeval(archive: "Archive", results: dict) -> Tuple[float, float]:
-    """Fold re-scores into the archive. `results` maps elite_id to (fitness,
-    progress). Each elite's objective becomes the mean of its first stored value
-    and all its re-scores (kept in archive.reeval); a DNS population member of
-    the same robot gets the same objective. Returns (mean drop of the stored
+    """Fold re-scores into the archive. `results` maps elite_id to a fitness.
+    Each elite's objective becomes the mean of its first stored value and all
+    its re-scores (kept in archive.reeval). Returns (mean drop of the stored
     objective, mean drop of the re-scores against it), both over the elites."""
     drops, gaps = [], []
     for cell, e in archive.cells.items():
         eid = elite_id(e.morph, e.ctrl)
         res = results.get(eid)
-        if res is None or not np.isfinite(res[0]):
+        if res is None or not np.isfinite(res):
             continue
         rec = archive.reeval.setdefault(eid, [float(e.fitness), []])
-        rec[1].append(float(res[0]))
+        rec[1].append(float(res))
         new = reeval_mean(rec[0], rec[1])
         drops.append(float(e.fitness) - new)
-        gaps.append(float(e.fitness) - float(res[0]))
+        gaps.append(float(e.fitness) - float(res))
         archive.set_objective(cell, new)
-        for m in archive.population:
-            if m["id"] == eid:
-                m["objective"] = new
-                if res[1] is not None:
-                    m["progress"] = res[1] if m["progress"] is None else \
-                        0.5 * (m["progress"] + res[1])
     if not drops:
         return 0.0, 0.0
     return float(np.mean(drops)), float(np.mean(gaps))
-
-
-# ---- --dns: hybrid Dominated Novelty Search (arXiv 2502.00593) ----
-
-DNS_K = 3                   # fitter neighbours a member's dominated novelty averages
-DNS_MIN_PROGRESS = 0.05     # quality floor: straight progress in metres ...
-                            # ... and an objective above 0
-DNS_RESEED_EVERY = 10       # batches between looks at which grid elites lost cover
-DNS_RESEED_N = 5            # grid elites added at most each time
-DNS_NEAR = 0.25             # normalised-descriptor distance that counts as nearby
-
-
-def dns_member(genes, ctrl_, objective, behaviour, born, progress,
-               n_descriptors: int = N_DESCRIPTORS) -> dict:
-    """One member of the DNS population. progress is None when unknown (a
-    member seeded from the grid), and the floor then uses the objective alone."""
-    return {"genes": np.array(genes), "ctrl": np.array(ctrl_),
-            "objective": float(objective), "behaviour": np.array(behaviour, float),
-            "measures": normalise(behaviour, n_descriptors), "born": int(born),
-            "progress": None if progress is None else float(progress),
-            "id": elite_id(genes, ctrl_)}
-
-
-def passes_floor(member: dict) -> bool:
-    p = member["progress"]
-    return member["objective"] > 0.0 and (p is None or p > DNS_MIN_PROGRESS)
-
-
-def dns_scores(objective, measures, floor, k: int = DNS_K) -> np.ndarray:
-    """Dominated novelty of every member: the mean distance (normalised
-    descriptors) to its k nearest members with a strictly higher objective. A
-    member with none higher gets +inf, and a member below the quality floor
-    gets 0 whatever its neighbours."""
-    objective = np.asarray(objective, float)
-    pts = np.asarray(measures, float)
-    n = len(objective)
-    out = np.zeros(n)
-    if n == 0:
-        return out
-    dist = np.linalg.norm(pts[:, None] - pts[None], axis=-1)
-    for i in range(n):
-        if not floor[i]:
-            continue
-        fitter = objective > objective[i]
-        out[i] = (np.sort(dist[i][fitter])[:k].mean() if fitter.any() else np.inf)
-    return out
-
-
-def dns_trim(population: list, size: int) -> list:
-    """The population cut to `size` members: the lowest dominated novelty goes
-    first, a lower objective first among equals. One scoring pass removes all
-    the excess, instead of one member at a time."""
-    n = len(population)
-    if n <= size:
-        return population
-    obj = np.array([m["objective"] for m in population])
-    scores = dns_scores(obj, [m["measures"] for m in population],
-                        [passes_floor(m) for m in population])
-    order = np.lexsort((np.arange(n), obj, scores))     # scores first, then objective
-    keep = sorted(order[n - size:])
-    return [population[i] for i in keep]
-
-
-def sample_population(population: list, n: int, rng: np.random.Generator,
-                      selection: str = "novelty") -> dict:
-    """Parents from the DNS population, with the same selection rules and the
-    keys of Archive.sample_elites that the batch uses (solution and ctrl)."""
-    size = len(population)
-    if selection == "uniform":
-        weights = np.zeros(size)
-    else:
-        pts = np.array([m["measures"] for m in population])
-        if size < 2:
-            nov = np.zeros(size)
-        else:
-            dist = np.linalg.norm(pts[:, None] - pts[None], axis=-1)
-            np.fill_diagonal(dist, np.inf)
-            nov = np.sort(dist, axis=1)[:, :min(K_NOVELTY, size - 1)].mean(axis=1)
-        weights = nov
-        if selection == "novelty-rank":
-            objective = np.array([m["objective"] for m in population])
-            rank = np.empty(size, dtype=float)
-            rank[np.argsort(objective, kind="stable")] = np.arange(1, size + 1)
-            weights = nov * rank / max(size, 1)
-    p = weights / weights.sum() if weights.sum() > 0 else None
-    idx = rng.choice(size, size=n, p=p)
-    return {"solution": np.array([population[i]["genes"] for i in idx]),
-            "ctrl": np.array([population[i]["ctrl"] for i in idx])}
-
-
-def dns_reseed(archive: "Archive", rng: np.random.Generator) -> int:
-    """Add up to DNS_RESEED_N random grid elites that have no population member
-    within DNS_NEAR (normalised descriptors), so the museum keeps feeding the
-    search. Returns how many were added."""
-    have = {m["id"] for m in archive.population}
-    pts = [m["measures"] for m in archive.population]
-    lost = []
-    for e in archive.cells.values():
-        if elite_id(e.morph, e.ctrl) in have:
-            continue
-        x = normalise(e.behaviour, archive.n_descriptors)
-        if not pts or min(float(np.linalg.norm(x - q)) for q in pts) > DNS_NEAR:
-            lost.append(e)
-    if not lost:
-        return 0
-    pick = rng.choice(len(lost), size=min(DNS_RESEED_N, len(lost)), replace=False)
-    for i in pick:
-        e = lost[int(i)]
-        archive.population.append(dns_member(
-            e.morph, e.ctrl, e.fitness, e.behaviour, e.born, None, archive.n_descriptors))
-    return len(pick)
 
 
 def _trace_body(tdir, archive, batch_meta, res, cell, before, accepted):
@@ -1161,7 +991,6 @@ def run(
     device: str = "cpu",
     popsize: Optional[int] = None,
     variants: int = 2,
-    parent_selection: str = "novelty",
     task: str = "forward",
     payload: float = 0.0,
     ablations: tuple = (),
@@ -1178,17 +1007,11 @@ def run(
     tie_parts: float = 0.0,
     deterministic: bool = False,
     screen: float = 1.0,
-    clip_mode: str = "command",
     face_fix: bool = False,
     mirror_ctrl: bool = False,
     reeval: int = 0,
-    dns: int = 0,
-    novel_class: float = 1.0,
-    stand_start: int = 0,
     plastic_range: Optional[tuple] = None,
 ) -> Archive:
-    if parent_selection not in PARENT_SELECTIONS:
-        raise ValueError(f"parent_selection must be one of {PARENT_SELECTIONS}")
     if inner_strategy not in INNER_STRATEGIES:
         raise ValueError(f"inner_strategy must be one of {INNER_STRATEGIES}")
     if variant_mode not in VARIANT_MODES:
@@ -1197,10 +1020,6 @@ def run(
         raise ValueError("--variant-mode first is CPU only; use all with --device warp")
     if protect_new < 1.0:
         raise ValueError("protect_new must be >= 1.0 (1.0 turns it off)")
-    if novel_class < 1.0:
-        raise ValueError("novel_class must be >= 1.0 (1.0 turns it off)")
-    if stand_start < 0:
-        raise ValueError("stand_start must be >= 0 (0 turns it off)")
     if not 0.0 <= mirror_p <= 1.0:
         raise ValueError("mirror_p must be in [0, 1] (0 turns it off)")
     morpho.set_mutation_bias(mutation_bias)     # also validates the name
@@ -1212,12 +1031,8 @@ def run(
         raise ValueError(f"--screen is CPU only; use --screen 1 with --device {device}")
     if axes not in AXES:
         raise ValueError(f"axes must be one of {AXES}")
-    if clip_mode not in CLIP_MODES:
-        raise ValueError(f"clip_mode must be one of {CLIP_MODES}")
     if reeval < 0:
         raise ValueError("reeval must be >= 0 (0 turns it off)")
-    if dns < 0:
-        raise ValueError("dns must be >= 0 (0 turns it off)")
     if task not in task_names():
         raise ValueError(f"task must be one of {task_names()}")
     if device == "gpu" and variants > 0 and not resume:
@@ -1259,15 +1074,14 @@ def run(
                           score=archive_score,
                           body=body_options.parse(body).to_string(),
                           axes=axes, plugin=plugin or {})
-    search = {"parent_selection": parent_selection, "inner_strategy": inner_strategy,
+    search = {"inner_strategy": inner_strategy,
               "variant_mode": variant_mode, "protect_new": protect_new,
               "mirror_p": mirror_p, "mutation_bias": mutation_bias,
               "tie_parts": tie_parts, "batch_size": batch_size,
               "budget_init": budget_init, "budget_child": budget_child,
-              "deterministic": deterministic, "clip_mode": clip_mode,
+              "deterministic": deterministic,
               "screen": screen, "face_fix": face_fix, "mirror_ctrl": mirror_ctrl,
-              "reeval": reeval, "dns": dns, "novel_class": novel_class,
-              "stand_start": stand_start,
+              "reeval": reeval,
               "plastic_range": None if plastic_range is None else tuple(plastic_range)}
     if resume:                                  # the new values win, and are stored
         for key, value in search.items():
@@ -1280,7 +1094,6 @@ def run(
     rules.set_active(archive.rules)             # and its score rules
     body_options.set_active(archive.body)       # and its body limits
     apply_score(archive.score)                  # and its score settings
-    set_clip_mode(archive.search.get("clip_mode", "command"))
     morpho.set_face_fix(archive.search.get("face_fix", False))   # mutations run here
     randomize.set_plastic_range(archive.search.get("plastic_range"))
     if device == "gpu" and archive.variants > 0:
@@ -1305,8 +1118,7 @@ def run(
     def inner_opts(parent_genes=None) -> dict:
         """Inner-loop options of one job; focused needs the parent's body genes."""
         return {"strategy": inner_strategy, "variant_mode": variant_mode,
-                "mutation_bias": mutation_bias, "progress": bool(dns),
-                "stand_start": stand_start,
+                "mutation_bias": mutation_bias,
                 "parent_genes": None if parent_genes is None else np.array(parent_genes)}
 
     def make_batch() -> list:
@@ -1325,12 +1137,7 @@ def run(
                      for _ in range(n_init)]
             batch_meta.extend(meta(t[0]) for t in tasks)
             return tasks
-        if dns and archive.population:
-            parents = sample_population(archive.population, batch_size, rng,
-                                        parent_selection)
-        else:
-            parents = archive.sample_elites(batch_size, rng, parent_selection)
-        known = known_classes(archive) if novel_class != 1.0 else None
+        parents = archive.sample_elites(batch_size, rng)
         tasks = []
         for i in range(batch_size):
             # A random body would not carry the locked parts.
@@ -1356,9 +1163,7 @@ def run(
                     # the limbs the mutation copied start with their source's gait
                     child_ctrl = copy_node_genes(child_ctrl, morpho.copy_log)
                 tasks.append((child, child_ctrl, terrains,
-                              novel_budget(child, child_budget(batch_meta[-1], budget_child,
-                                                               protect_new),
-                                           known, novel_class),
+                              child_budget(batch_meta[-1], budget_child, protect_new),
                               0.12, new_seed(), archive.seconds,
                               device, popsize, archive.variants,
                               elite_id(parents["solution"][i], parents["ctrl"][i]),
@@ -1376,17 +1181,13 @@ def run(
           + (f" inner_strategy={inner_strategy}" if inner_strategy else "")
           + (f" variant_mode={variant_mode}" if variant_mode != "all" else "")
           + (f" protect_new={protect_new}" if protect_new != 1.0 else "")
-          + (f" novel_class={novel_class}" if novel_class != 1.0 else "")
           + (f" mirror_p={mirror_p}" if mirror_p else "")
           + (f" mutation_bias={mutation_bias}" if mutation_bias != "default" else "")
           + (f" tie_parts={tie_parts}" if tie_parts else "")
-          + (f" clip_mode={clip_mode}" if clip_mode != "command" else "")
           + (f" screen={screen}" if screen != 1.0 else "")
           + (" face_fix" if face_fix else "")
           + (" mirror_ctrl" if mirror_ctrl else "")
           + (f" reeval={reeval}" if reeval else "")
-          + (f" dns={dns}" if dns else "")
-          + (f" stand_start={stand_start}" if stand_start else "")
           + (f" plastic_range={plastic_range}" if plastic_range is not None else "")
           + (" deterministic" if deterministic else ""))
     if device == "gpu" or (device == "warp" and workers == 1):
@@ -1422,11 +1223,6 @@ def run(
                 seeding_tries += 1
             t0 = time.time()
             added = failed = 0
-            if dns and not archive.population and archive.cells:
-                # first DNS batch on a resumed or older archive: start from the grid
-                archive.population = dns_trim([dns_member(
-                    e.morph, e.ctrl, e.fitness, e.behaviour, e.born, None,
-                    archive.n_descriptors) for e in archive.cells.values()], dns)
             tasks = make_batch()
             n_screened = 0
             if screen < 1.0 and any(m["origin"] in SCREENED_ORIGINS for m in batch_meta):
@@ -1462,18 +1258,9 @@ def run(
                     before = None if inc is None else float(inc.fitness)
                 ok = archive.insert(Elite(genes, ctrl, fit, scores,
                                           archive.batch, behaviour), parent)
-                if dns and np.isfinite(fit):
-                    archive.population.append(dns_member(
-                        genes, ctrl, fit, behaviour, archive.batch, res[-1],
-                        archive.n_descriptors))
                 added += ok
                 if tdir:
                     _trace_body(tdir, archive, batch_meta, res, cell, before, bool(ok))
-            if dns:
-                archive.population = dns_trim(archive.population, dns)
-                if archive.cells and (archive.batch + 1) % DNS_RESEED_EVERY == 0:
-                    dns_reseed(archive, rng)
-                    archive.population = dns_trim(archive.population, dns)
             if reeval and archive.cells and (archive.batch + 1) % reeval == 0:
                 top = sorted(archive.cells.values(), key=lambda e: -e.fitness)[:REEVAL_TOP]
                 jobs = [(e.morph, e.ctrl, terrains, new_seed(), archive.seconds,
@@ -1499,7 +1286,6 @@ def run(
                   f"best {s['best']:6.2f}  mean {s['mean']:6.2f}  "
                   f"nov {s['novelty']:.3f}  evals {s['evals']}  {s['seconds']}s"
                   + (f"  screened={n_screened}" if screen < 1.0 else "")
-                  + (f"  pop {len(archive.population)}" if dns else "")
                   + (f"  failed {failed}" if failed else ""), flush=True)
             archive.batch += 1
             with open(path + ".tmp", "wb") as f:

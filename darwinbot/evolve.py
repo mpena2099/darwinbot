@@ -1103,6 +1103,7 @@ def run(
         return int(rng.integers(0, 2**31 - 1))
 
     tdir = trace.directory()
+    kids = [0, 0]              # children made, children equal to their parent
     batch_meta: list = []      # tracing: origin and distance to the parent of each job
 
     def meta(child, parent=None, origin="random"):
@@ -1162,6 +1163,9 @@ def run(
                 if mirror_ctrl and origin == "mutate" and morpho.copy_log:
                     # the limbs the mutation copied start with their source's gait
                     child_ctrl = copy_node_genes(child_ctrl, morpho.copy_log)
+                kids[0] += 1
+                kids[1] += (np.array_equal(child, parent)
+                            and np.array_equal(child_ctrl, parents["ctrl"][i]))
                 tasks.append((child, child_ctrl, terrains,
                               child_budget(batch_meta[-1], budget_child, protect_new),
                               0.12, new_seed(), archive.seconds,
@@ -1293,6 +1297,7 @@ def run(
             os.replace(path + ".tmp", path)      # a Ctrl+C never leaves half a file
             saved = archive.batch
         finished = True
+        print(f"identical children: {kids[1]} of {kids[0]}")
     except KeyboardInterrupt:
         # The file on disk is the archive saved after the last finished batch.
         if saved is None:

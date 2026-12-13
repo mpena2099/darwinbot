@@ -31,7 +31,7 @@ from darwinbot import randomize
 from darwinbot.controller import (CTRL_LENGTH, CTRL_PER_NODE,
                                  active_genes, random_controller)
 from darwinbot.fitness import UNSTABLE_SCORE, aggregate, commands, task_score
-from darwinbot.morphology import BLOCK_GENES, MAX_NODES, Morphology, decode, encode
+from darwinbot.morphology import BLOCK_GENES, MAX_NODES, Morphology, decode, encode, violations
 from darwinbot.sim import (COT_MAX, EPISODE_SECONDS, Behaviour, Episode, Metrics,
                            cost_of_transport)
 from darwinbot.terrain import Terrain, flat
@@ -88,7 +88,7 @@ def behaviour_vector(morph: Morphology, m: Optional[Metrics],
     return vec if np.isfinite(vec).all() else fallback
 
 
-def _unbuildable(morph, ctrl, terrains, mass) -> ControllerResult:
+def _unbuildable(morph, ctrl, terrains, mass=0.0) -> ControllerResult:
     m = Metrics(0.0, 0.0, 0.0, False, True, 0.0, mass)
     return ControllerResult(ctrl.copy(), UNSTABLE_SCORE,
                             [UNSTABLE_SCORE] * len(terrains),
@@ -107,7 +107,9 @@ def cpu_evaluator(morph: Morphology, terrains: Sequence[Terrain], seconds: float
     "first"); it is the same draw, only the others are dropped. episodes: the
     Episodes already built for these terrains (prune reuses them), or None."""
     if episodes is None:
-        episodes = [Episode(morph, t, seconds, payload) for t in terrains]
+        episodes = [Episode(morph, terrains[0], seconds, payload)]
+        episodes += [Episode(morph, t, seconds, payload, episodes[0].buildable)
+                     for t in terrains[1:]]
     var_sets = None
     if variants > 0 and episodes[0].buildable:
         vrng = np.random.default_rng([seed, 1])
@@ -217,6 +219,10 @@ def optimise_controller(
     base = np.array(x0, dtype=float) if x0 is not None else random_controller(rng)
     assert base.shape == (CTRL_LENGTH,)
     active = active_genes(morph)
+    if episodes is None and violations(morph):
+        # a rule-breaking body is never simulated: no MJCF is built for it (the
+        # mass in its metrics, which nothing reads, is left at 0)
+        return _unbuildable(morph, base, terrains)
 
     def full(z):
         c = base.copy()

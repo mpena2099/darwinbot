@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `--device gpu` and `--device warp` simulate the coupled oscillators and train again; the Warp coupling parity test passes on a GPU (#132).
 ### Changed
 
+- Training speed, same results: a body that breaks a printing rule is rejected before any MJCF is built, the spawn buildability check runs once per body instead of once per terrain, and `evolve.run` prints how many children equal their parent (#157).
 - Lint step 2, part 1: `raise ... from` inside `except` (B904), unused loop variables renamed (B007); no behaviour change (#139).
 - Lint step 2, part 2: every `zip` is `strict=True` (B905), so lists of different lengths raise instead of being cut short; the three pairwise `zip(x, x[1:])` loops keep `strict=False` (#139).
 - `showcase.py` no longer polishes by default; `--polish` runs the stage, which pays after a physics change such as a measured servo profile (#165).

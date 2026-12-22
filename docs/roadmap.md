@@ -61,7 +61,7 @@ release 4.
 
 Release 4 aimed at diverse robots that cross rough ground and are fun to watch.
 Dragging the body is accepted if the robot crosses. It did not pass its gates
-for clean walking, which moves to release 5.
+for clean walking, which needs a balance sense (release 7).
 
 What it did:
 
@@ -96,17 +96,39 @@ What it did:
 The weak point: polishing a chosen robot raises its speed but drifts it
 back to dragging. Penalising drag in the score kills movement, so drag is not
 penalised by default. Clean walking is still the weak point. It moves to
-release 5, where a balance sense (IMU) is the main lever.
+release 7, where a balance sense (IMU) is the main lever.
 
 ## Release 5
 
-Release 5 brings a cheap hardware kit and a real robot built from it, and takes
-the items release 4 did not reach.
+Release 5 (`v0.5.0`) brings a cheap hardware kit, in simulation only.
 
-- **A cheap hardware kit and a real robot**: MG996R PWM hobby servos without
-  load feedback, their continuous-rotation version on wheels, and an MPU-6050
-  IMU, with one real robot built from them.
-- **Faster training, the levers left out of release 3** (release 5, first):
+- **A cheap hardware kit**: MG996R PWM hobby servos without load feedback, their
+  continuous-rotation version on wheels, and four robots evolved for it
+  ([results](results.md#the-mg996r-robots-v050)).
+- **Coupled oscillators on the GPU backends**: `sim_gpu.py` (MJX) and
+  `sim_warp.py` (MuJoCo Warp) simulate the coupling that release 3 added to the
+  controller, so `--device gpu` and `--device warp` train again. The parity
+  tests of both pass on a GPU.
+- **Rejected options removed**: the search and archive experiments that failed
+  their gates are gone from `train.py` and the archive. An archive that stored
+  one of them is refused with a message naming it, while a default archive still
+  opens and the default run is unchanged.
+
+## Release 6
+
+Release 6 (`v1.0.0`) is the first robot built and walking.
+
+- **Build one robot**: no robot has been built yet. `tools/check_assembly.py`
+  and `tools/render_assembled.py` already check the printed parts on screen;
+  next, measure a real MG996R, correct its profile and `parts.py`, and print one
+  bracket, link and horn adapter to test the fit before a whole robot.
+- **A speed limit that counts the coupling**: the servo speed clip ignores what
+  the coupling adds to the phase rate, so a strongly coupled gait can ask for
+  more speed than the real servo has. Needed before the robot to build is picked.
+
+## Next
+
+- **Faster training, the levers left out of release 3**:
   release 3 brings the compiled loop's successors (diagonal and focused
   CMA-ES steps, one physics variant per candidate, a quick screen before the
   inner loop), worth about 2 to 3 times fewer evaluations per body. Still to
@@ -120,46 +142,28 @@ the items release 4 did not reach.
   - a cheaper `mj_step`: collision geoms that only matter for assembly, and
     solver iterations, measured first and changed only if the physics stays
     the same.
-- **Coupled oscillators on the GPU backends** (release 5): `sim_gpu.py` (MJX)
-  and `sim_warp.py` (MuJoCo Warp) now simulate the coupling that release 3
-  adds to the controller, so `--device gpu` and `--device warp` train again.
-  On a Kaggle GPU the Warp coupling test passes, but one body-contact case
-  (`test_body_ground_parity`, a robot that falls) differs by 0.2, as it did
-  before the coupling; the MJX tests cannot run yet, because MJX 3.17 does not
-  implement one of the collision pairs the robots use.
-- **Turning in place** (release 5): the `steer` task trains turns while the
+- **Turning in place**: the `steer` task trains turns while the
   robot walks at full speed, so on the real robot a turn at speed 0 only bends
   its slowest gait. An extra episode, turning with as little displacement as
   possible, would teach it. It enters the score as one more term, weighted
   like the half-speed episode, so a robot that only spins cannot lead; the
   gate checks that variety does not shrink and that spin-only robots gain no
   cells, and weighs the extra quarter of evaluation cost.
-- **Balance sense, optional** (release 5): an IMU on the ESP32 (an MPU-6050, for example)
+- **Balance sense, optional** (release 7): an IMU on the ESP32 (an MPU-6050, for example)
   feeding the torso's tilt back into the controller through evolved gains that
   start at zero, so each leg can correct a lean. Today the controller only
   feels each servo's load, so evolution favours bodies that are stable on their
   own. A robot built without an IMU keeps working: the gains are simply unused.
-- **A fixed passive wheel** (release 5): a small free-rolling wheel whose axle
+- **A fixed passive wheel** (release 7): a small free-rolling wheel whose axle
   is fixed to its segment, so it rolls easily along the body and resists
   sliding sideways, the way a snake's belly scales do and the way snake robots
   such as Hirose's ACM move. Today `caster` swivels freely and `skid` slides
   the same way in every direction, so lateral undulation has nothing to push
   against. Cheap to print and plain to simulate, since MuJoCo already handles
   free wheels.
-- **Rejected options removed** (release 5): the search and archive experiments
-  that failed their gates are gone from `train.py` and the archive.
-  `--parent-selection`, `--novel-class`, `--stand-start`, `--clip-mode
-  headroom`, `--dns` and the `--axes body` and `c300` sets are removed; an
-  archive that stored a non-default value is refused with a message to train a
-  new one, while a default archive still opens and the default run is unchanged.
-- **Build one robot**: no robot has been built yet. `tools/check_assembly.py`
-  and `tools/render_assembled.py` already check the printed parts on screen;
-  next, measure a real STS3215, correct `parts.py`, and print one bracket,
-  link and horn adapter to test the fit before a whole robot.
-
 ## Later
 
-- **Bipeds** (release 6): with the release 5 balance sense, a run limited to two legs (`--body "legs=2..2"`), gated against the same run without the IMU; torque at the knee and ankle decides the kit.
+- **Bipeds** (release 7): with the balance sense, a run limited to two legs (`--body "legs=2..2"`), gated against the same run without the IMU; torque at the knee and ankle decides the kit.
 
 - **Shorter release cycles** (how the release is run): release 3
   took about a week from its first gate to the end of training. To shorten it:
@@ -168,7 +172,7 @@ the items release 4 did not reach.
   - every gate is sized right from the start, two seeds and enough batches,
     all arms in parallel, instead of short gates that show nothing
     and have to be run again;
-  - the speed levers in release 5, worth 2 to 3 times less time per batch;
+  - the speed levers under Next, worth 2 to 3 times less time per batch;
   - a GPU island when one is available.
 - **A review of the body limits**: `MAX_NODES = 20` modules and
   `MAX_SERVOS = 16` servos fit a dog or a two-servo-leg spider, but leave a

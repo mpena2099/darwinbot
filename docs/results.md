@@ -1,7 +1,8 @@
 # Results
 
 This page says what the project has achieved and how it was measured. The
-numbers come from the run behind the v0.4.0 release. Older robots are in the
+numbers come from the run behind the v0.4.0 release (STS3215 servos) and from
+the MG996R runs behind v0.5.0. Older robots are in the
 showcase-1 to showcase-3 releases and still play (see "Playing the robots").
 
 ## How it is measured
@@ -88,6 +89,55 @@ Turning both ways is rarer than it looks: of the legged robots tested while
 picking, few turned well to both sides, and earlier showcases had robots that
 did not turn right at all.
 
+## The MG996R robots (v0.5.0)
+
+These four were evolved for the [MG996R kit](hardware-profiles.md#the-mg996r-kit):
+cheap PWM hobby servos at 6 V, with load feedback off because the servo reports
+nothing. They are a separate set, not a replacement: an archive trained on one
+kit says nothing about the other.
+
+![The four MG996R robots moving, one per ground](img/gait-mg996r.gif)
+
+They come from two runs on the same terrains: one with every module allowed
+(`7servos-low-roll-103`, `12servos-low-trot-104`) and one with `--body
+no-wheels` (`8servos-low-walk-209`, `12servos-low-trot-132`), which was added
+because the best robots of the first run had wheels. The three legged robots
+then went through a longer controller search (`experiments/polish.py`), since
+few legged robots turned well to both sides without it. The wheeled one is as
+evolved.
+
+| Robot | Servos | Wheels | Legs | Straight on rough (m) | Turn left / right on rough (rad) | Body on the ground |
+|---|---|---|---|---|---|---|
+| `7servos-low-roll-103` | 7 | 2 | 1 | 0.59 | 1.71 / 2.54 | 1% |
+| `8servos-low-walk-209` | 8 | 0 | 4 | 0.74 | 0.53 / 0.65 | 10% |
+| `12servos-low-trot-132` | 12 | 0 | 6 | 0.75 | 1.54 / 1.40 | 23% |
+| `12servos-low-trot-104` | 12 | 0 | 6 | 0.69 | 0.90 / 0.87 | 3% |
+
+All four pass `validate.py --n 100`, and none has a printed part that clashes
+with another. The straight column is the mean over 100 physics variants and the
+turns are the 5th percentile. Fitness is left out: the robots were scored under
+different rules, so the values do not compare.
+
+### What the MG996R costs
+
+- **Torque**: 1.08 N m at stall, about a third of the STS3215. The robots are
+  slower.
+- **Current**: the simulated gaits draw 8 to 12 A on average, with 1 s peaks of
+  10 to 16 A, all through a 6 V regulator. That is 11 to 16 minutes on a
+  2200 mAh pack.
+- **No feedback**: the servo reports no position, load or speed, so the gait
+  runs open loop and the firmware cannot tell a stalled servo.
+- **Unconfirmed measures**: case, horn and screw pattern come from the datasheet
+  and the servo's size class, and the cradle needs a printed pivot at the back.
+  Do not print one of these robots until a real servo has been measured.
+
+| Robot | Mean current | 1 s peak | Printed parts |
+|---|---|---|---|
+| `7servos-low-roll-103` | 10.7 A | 11.5 A | 17 |
+| `8servos-low-walk-209` | 8.3 A | 9.7 A | 23 |
+| `12servos-low-trot-132` | 12.5 A | 15.7 A | 38 |
+| `12servos-low-trot-104` | 10.8 A | 12.2 A | 38 |
+
 ## Playing the robots
 
 The [v0.4.0 release](https://github.com/mpena2099/darwinbot/releases/tag/v0.4.0)
@@ -98,6 +148,14 @@ play, the merged archive of the run and a print package for each robot.
 curl -LO https://github.com/mpena2099/darwinbot/releases/download/v0.4.0/showcase.snap.pkl
 python experiments/replay.py --snapshot showcase.snap.pkl --list
 python experiments/replay.py --snapshot showcase.snap.pkl --type 12servos-low-trot-415 --speed 0.5
+```
+
+The [v0.5.0 release](https://github.com/mpena2099/darwinbot/releases/tag/v0.5.0)
+carries the same for the MG996R robots:
+
+```bash
+curl -LO https://github.com/mpena2099/darwinbot/releases/download/v0.5.0/mg996r.snap.pkl
+python experiments/replay.py --snapshot mg996r.snap.pkl --type 12servos-low-trot-132
 ```
 
 Older robots play from their own snapshots, which need no migration. The
@@ -165,7 +223,7 @@ list, not in any single robot.
 - Nothing has been built yet. Every number on this page comes from
   simulation, and the servo measures come from a STEP model, not from a
   caliper.
-- The only feedback is the servo load. The controller turns when commanded
+- The only feedback is the servo load, and the MG996R kit has none. The controller turns when commanded
   but never sees the world, so tasks that need reacting (finding a doorway,
   avoiding a wall) are out of scope.
 - A body whose parts overlap at spawn or sink more than 29 mm into the part

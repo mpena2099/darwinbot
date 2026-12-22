@@ -15,7 +15,8 @@ from real parts so the result can be printed and assembled.
 ![The four v0.4.0 robots, each on its own ground: a belly crawler on the flat, a crawler on steps, a wheel-leg roller on rubble and a trotter on rough ground](docs/img/gait.gif)
 
 Every robot is a tree of real modules (Karl Sims and Revolve2 style) driven by
-Feetech STS3215 servos. Bodies are evolved with a MAP-Elites archive laid out by
+Feetech STS3215 servos, or by cheap MG996R ones with the
+[MG996R kit](https://mpena2099.github.io/darwinbot/hardware-profiles/#the-mg996r-kit). Bodies are evolved with a MAP-Elites archive laid out by
 behaviour and cost, while a central pattern generator with load feedback
 (Tegotae) is tuned with CMA-ES for each candidate body. Any robot in the archive
 can be exported as printable parts, a bill of materials and a control file for an
@@ -38,6 +39,18 @@ real robot yet.
 
 Trained on four environments: flat floor, bumps, low steps and rubble
 ([all environments](https://mpena2099.github.io/darwinbot/environments/)).
+
+### On a cheap kit: MG996R servos
+
+![The four v0.5.0 robots on the MG996R kit: a roller with two wheels on legs on the flat, a four-legged walker on rough ground, a six-legged trotter on steps and another on rubble](docs/img/gait-mg996r.gif)
+
+Four robots evolved for the MG996R, a hobby servo about 4 to 8 times cheaper
+than the STS3215: one with two wheels and three that only have legs. It has
+about a third of the torque and reports nothing back, so these robots are slower
+than the ones above and need a 6 V supply of 10 to 16 A. All four pass
+`validate.py` on every trained ground and turn both ways, in simulation only:
+the kit's measures come from the datasheet, so do not print one yet.
+[Numbers and limits →](https://mpena2099.github.io/darwinbot/results/#the-mg996r-robots-v050)
 
 [Full results →](https://mpena2099.github.io/darwinbot/results/) (numbers, the
 archive map and training progress)
@@ -78,7 +91,9 @@ python experiments/replay.py --snapshot showcase.snap.pkl --type 12servos-low-tr
 
 The release also carries the merged archive of the run (body model 28) and a
 print package for each of the four robots: STL parts, bill of materials,
-assembly guide and control file. Older robots are in the
+assembly guide and control file. The
+[v0.5.0 release](https://github.com/mpena2099/darwinbot/releases/tag/v0.5.0)
+carries the same for the MG996R robots. Older robots are in the
 [showcase-2](https://github.com/mpena2099/darwinbot/releases/tag/showcase-2) and
 [showcase-3](https://github.com/mpena2099/darwinbot/releases/tag/showcase-3)
 releases; `experiments/migrate_archive.py` brings their archives up to the

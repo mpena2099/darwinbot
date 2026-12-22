@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-22
+
+Release 5: a cheap hardware kit built on MG996R hobby servos, and four robots evolved for it, one with wheels and three with legs only. Simulation only: the kit's measures come from the datasheet, so do not print one of these robots until a real servo has been measured. The v0.4.0 robots on STS3215 servos stay the main showcase. The snapshot (`mg996r.snap.pkl`), the four robots as an archive (`v0.5.0-robots.pkl`), the archives of the two runs (`v0.5.0-archive.pkl` and `v0.5.0-archive-no-wheels.pkl`) and a print package for each robot are attached to the release.
+
+| Robot | Servos | Body | Validation |
+|---|---|---|---|
+| `7servos-low-roll-103` | 7 | two wheels on legs and one leg | PASS |
+| `8servos-low-walk-209` | 8 | four legs | PASS |
+| `12servos-low-trot-132` | 12 | six legs | PASS |
+| `12servos-low-trot-104` | 12 | six legs | PASS |
+
+All four turn both ways on every trained ground. Numbers and limits: [Results](https://mpena2099.github.io/darwinbot/results/#the-mg996r-robots-v050).
+
 ### Added
 
 - `--ablate feedback`: trains with the load feedback off, as on a servo that reports nothing back (#128).
@@ -13,6 +26,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Firmware: `driver: pwm` drives the servos through a PCA9685 (joint and wheel pulses, limp on torque off), an MPU-6050 reports roll and pitch in the telemetry, and the control file carries `wheel_speed` and `driver` (#130).
 - MG996R profile: case, axis and horn measures from the datasheet, cradle masses from the cradle volume; the case-screw pattern is an estimate (#133).
 - `--device gpu` and `--device warp` simulate the coupled oscillators and train again; the Warp coupling parity test passes on a GPU (#132).
+
 ### Changed
 
 - Training speed, same results: a body that breaks a printing rule is rejected before any MJCF is built, the spawn buildability check runs once per body instead of once per terrain, and `evolve.run` prints how many children equal their parent (#157).
@@ -201,7 +215,11 @@ The polished and pruned robots of the first showcase: 13 robots, body model 20, 
 - `showcase.pkl`: the 13 robots as an archive. Replay any of them with `experiments/replay.py --archive showcase.pkl --list`.
 - `validate.py`, `export.py` and `tools/render_assembled.py` take the same `--archive`.
 
-[Unreleased]: https://github.com/mpena2099/darwinbot/compare/showcase-3...HEAD
+[Unreleased]: https://github.com/mpena2099/darwinbot/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/mpena2099/darwinbot/releases/tag/v0.5.0
+[0.4.2]: https://github.com/mpena2099/darwinbot/releases/tag/v0.4.2
+[0.4.1]: https://github.com/mpena2099/darwinbot/releases/tag/v0.4.1
+[0.4.0]: https://github.com/mpena2099/darwinbot/releases/tag/v0.4.0
 [showcase-3]: https://github.com/mpena2099/darwinbot/releases/tag/showcase-3
 [showcase-2]: https://github.com/mpena2099/darwinbot/releases/tag/showcase-2
 [showcase-1]: https://github.com/mpena2099/darwinbot/releases/tag/showcase-1

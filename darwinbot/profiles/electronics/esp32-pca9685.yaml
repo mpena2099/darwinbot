@@ -6,8 +6,7 @@ box: [0.10, 0.06]           # m, footprint, centred
 
 board_name: ESP32 + PCA9685 PWM driver   # BOM row of the board
 board_note: >-
-  ESP32 dev board, PCA9685 16-channel PWM driver (I2C), MPU-6050 IMU and a 6 V
-  UBEC of 8 A or more; the torso hole pattern is a PLACEHOLDER, check it
+  ESP32 dev board, PCA9685 16-channel PWM driver (I2C) and MPU-6050 IMU; the torso hole pattern is a PLACEHOLDER, check it
   against your boards before printing
 board_label: ESP32 and PCA9685 boards
 holes: [58, 23]             # mm, PLACEHOLDER: a guess

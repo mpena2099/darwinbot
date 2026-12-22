@@ -33,6 +33,14 @@ BATTERY_V = hardware.BATTERY.volts              # V nominal at the servos
 PACK = "3S LiPo" if BATTERY_V > 8.4 else "2S LiPo"   # 8.4 V: a full 2S pack
 
 
+SUPPLY_MARGIN = 1.25    # regulator rating over the 1 s peak
+
+
+def supply_amps(result) -> int:
+    """Whole amperes to ask of the servo supply: the 1 s peak plus a margin."""
+    return int(np.ceil(result.peak_1s_a * SUPPLY_MARGIN))
+
+
 def servo_current(tau):
     """Current of one servo at torque `tau` (N*m), clipped at stall: scalar or
     array, in amperes."""

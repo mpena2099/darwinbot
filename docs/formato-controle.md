@@ -217,3 +217,8 @@ vel     = ramp * speed * sign                     # wheel
 simulação. O export grava `zero = 2048` e `sign` conforme o eixo da junta
 (`-1` quando o módulo é espelhado) e o lado da roda; o modo de calibração do
 firmware mede o `zero` real, na pose reta do robô, e atualiza o arquivo.
+
+Um servo PWM (`"driver": "pwm"`) não informa a posição, então o `zero` dele é
+ajustado à mão: `2048` corresponde a um pulso de 1500 µs, e cada grau vale 11,4
+contagens (11,1 µs). O encaixe do braço do MG996R tem 25 dentes, um a cada
+14,4°, e por isso a junta pode ficar até 7° fora da pose reta antes do ajuste.

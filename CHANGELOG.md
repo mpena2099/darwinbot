@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
-- `gap` for every environment with an obstacle (`--terrains "steps:gap=0.05"`) starts each robot that far from the first one, whatever its size, and the preset `near` does so for `terrain`: slow robots met the obstacles late or not at all. Experimental, off by default (#PR).
+- `gap` for every environment with an obstacle (`--terrains "steps:gap=0.05"`) starts each robot that far from the first one, whatever its size, and the preset `near` does so for `terrain`: slow robots met the obstacles late or not at all. Experimental, off by default (#178).
 
 ## [0.5.1] - 2026-12-22
 

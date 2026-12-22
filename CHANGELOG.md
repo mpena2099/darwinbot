@@ -13,7 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
-- `--device gpu` (MJX) exhausted the memory of the machine: it evaluated every pair of the robot's parts, thousands of them, at every step. It now keeps the 128 nearest pairs and contacts of each type (#PR).
+- `--device gpu` (MJX) exhausted the memory of the machine with jaxlib 0.6.2, the last one for Python 3.10: one compiler pass never finished on the episode loop. `sim_gpu.py` turns that pass off, and an episode compiles and runs in about 4 GB (#PR).
+- MJX evaluated every pair of the robot's parts, thousands of them, at every step. It now keeps the 128 nearest pairs and contacts of each type (#PR).
 
 ## [0.5.1] - 2026-12-22
 

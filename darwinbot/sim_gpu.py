@@ -42,9 +42,9 @@ from darwinbot.terrain import Terrain
 BATCH_ALIGN = 8          # pad small batches so x0 reuses the compiled shape
 # MJX evaluates every geom pair that may collide, far apart or not, and gives the
 # solver a slot for each contact they could make. A small robot has thousands of
-# pairs of its own parts, enough to exhaust the memory of the machine, and a few
-# dozen near each other. Per pair type and per contact type, nearest first; the
-# ground is not limited.
+# pairs of its own parts, a few dozen of them near each other; without this limit
+# an episode on the CPU took 30 times as long. Per pair type and per contact type,
+# nearest first; the pairs with the ground are all evaluated.
 MAX_NEAR = 128
 
 

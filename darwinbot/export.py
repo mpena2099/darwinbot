@@ -24,7 +24,7 @@ import numpy as np
 from darwinbot import builder, dims, hardware, power
 from darwinbot import morphology as morpho
 from darwinbot import urdf
-from darwinbot.control_file import make_control_file, write_control_file
+from darwinbot.control_file import DRIVER, make_control_file, write_control_file
 from darwinbot.controller import Controller, couple_partners
 from darwinbot.fitness import UNSTABLE_SCORE
 from darwinbot.inner import cpu_evaluator
@@ -466,7 +466,14 @@ def bom_rows(morph):
     (links, wheels, feet, elbows, springs, tails, skids, spikes,
      casters, cradles, wedges) = part_counts(morph)
     torso, splices = _torso_names(morph)
-    rows = [("Feetech STS3215 servo, 12 V (C018)", n, "bus servo, ID 1..%d" % n)]
+    if DRIVER == "pwm":
+        n_wheels = sum(a.kind == "wheel" for a in morph.layout())
+        rows = [("MG996R servo, 180 degree", n - n_wheels, "PWM servo at 6 V, for the joints")]
+        if n_wheels:
+            rows.append(("MG996R servo, continuous rotation (360 degree)", n_wheels,
+                         "PWM servo at 6 V, for the wheels"))
+    else:
+        rows = [("Feetech STS3215 servo, 12 V (C018)", n, "bus servo, ID 1..%d" % n)]
     size = torso_size_mm(morph)
     rows += [(name, 1, f"PLA, {size[0]:.0f} x {size[1]:.0f} mm") for name in torso]
     sizes = Counter((_mm(s.length), _mm(s.width))
@@ -526,8 +533,16 @@ def bom_rows(morph):
     rows.append((hardware.ELECTRONICS.board_name, 1, hardware.ELECTRONICS.board_note))
     rows.append(("M2 x 6 screw", 8 * n,
                  "four into each tapped face of every servo, through its cradle"))
-    rows += [("3S LiPo battery 11.1 V", 1, "1000 to 1500 mAh, feeds the servos directly"),
-             ("Step-down regulator", 1, "from 12.6 V to the board supply")]
+    if DRIVER == "pwm":
+        rows += [("2S LiPo battery 7.4 V", 1,
+                  f"{1000 * hardware.BATTERY.capacity_ah:.0f} mAh, never wired straight to "
+                  "the servos: they take 6 V"),
+                 ("6 V regulator (UBEC)", 1,
+                  "feeds every servo, so it must carry the 1 s peak current of the "
+                  "Power section of assembly.md; several can share the servos")]
+    else:
+        rows += [("3S LiPo battery 11.1 V", 1, "1000 to 1500 mAh, feeds the servos directly"),
+                 ("Step-down regulator", 1, "from 12.6 V to the board supply")]
     for length, (q, what) in sorted(screws.items()):
         rows.append((f"M3 x {length} screw", q, what))
     rows.append(("M3 nut", sum(q for q, _ in screws.values()),
@@ -652,10 +667,13 @@ def servo_signs(morph, layout):
 
 def _write_assembly(morph, ctl, layout, out_dir):
     w, h = torso_size_mm(morph)
+    pwm = ctl.get("driver") == "pwm"
     lines = [f"# Assembly: {ctl['robot']}", "",
              f"Torso plate bounding box: {w:.0f} x {h:.0f} mm.", "",
+             "Plug each servo into the PCA9685 channel of the table. The servos take 6 V "
+             "from the regulator, never the battery voltage." if pwm else
              "Set each servo ID on the bus before mounting (one servo at a time).", "",
-             "| Servo ID | Node slot | Position | Axis | Link | Sign | Mount |", "|---|---|---|---|---|---|---|"]
+             f"| {'Channel' if pwm else 'Servo ID'} | Node slot | Position | Axis | Link | Sign | Mount |", "|---|---|---|---|---|---|---|"]
     for s, act in zip(ctl["servos"], layout, strict=True):
         n = morph.nodes[act.slot]
         link = (f"{_mm(n.length)} mm"
@@ -688,7 +706,11 @@ def _write_assembly(morph, ctl, layout, out_dir):
               "uses -1 where the original uses 1). A positive control value then turns the",
               "joint by the right hand rule about that axis, and wheels roll forward.",
               "If a joint moves the wrong way, flip its sign in control.json.", "",
-              "## Calibration", "",
+              "## Calibration", ""]
+    lines += ["These servos report no position, so `zero` in control.json is not used. Send",
+              "each joint a 1500 us pulse (0 rad), then screw its horn on with the link in",
+              "the straight rest pose (in line with the slot it hangs from). A wheel servo",
+              "must stand still at 1500 us: trim its potentiometer until it does.", ""] if pwm else [
               "control.json ships with zero = 2048 for every position servo. With the robot",
               "in its straight rest pose (every link in line with the slot it hangs from),",
               "read each servo position in the firmware calibration mode and write it to",

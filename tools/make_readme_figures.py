@@ -229,7 +229,8 @@ def make_robots(items, out, seed, types=None, terrains=None, chosen=None):
                              squeeze=False)
     for ax in axes.flat:
         ax.axis("off")
-    for ax, (img, caption) in zip(axes.flat, tiles, strict=True):
+    # strict=False: the last row of the grid may have empty places
+    for ax, (img, caption) in zip(axes.flat, tiles, strict=False):
         ax.imshow(img)
         ax.set_title(caption, fontsize=10)
     fig.subplots_adjust(left=0.005, right=0.995, top=0.9, bottom=0.005,

@@ -6,8 +6,11 @@ Remove the parts a robot does not need, after training.
 Evolution never pays for an extra part, so limbs that do nothing drift in. For
 each chosen elite this tries to cut every leaf module in turn, gives the
 smaller body a short controller search from its current controller, and keeps
-the cut when the score stays within --tol of the body's score. It repeats
-until no leaf can go. The result is a new archive with only the pruned robots,
+the cut when the score stays within --tol of the uncut body's score. The search
+picks the best of many tries on one draw of terrains and physics variants, so
+its own score is a lucky one: the cut is judged against the uncut body on a
+second draw that neither controller was chosen on. It repeats until no leaf can
+go. The result is a new archive with only the pruned robots,
 for replay, validate and export.
 
 The leaf trials of one round are independent, so they run on a worker pool
@@ -25,10 +28,9 @@ from multiprocessing import Pool
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import numpy as np   # noqa: E402
-from darwinbot import hardware, morphology as morpho, plugins, randomize   # noqa: E402
+from darwinbot import hardware, morphology as morpho, plugins   # noqa: E402
 from darwinbot.evolve import Archive, Elite, load_archive, scaled_budget   # noqa: E402
-from darwinbot.inner import evaluate, optimise_controller   # noqa: E402
+from darwinbot.inner import cpu_evaluator, optimise_controller   # noqa: E402
 from darwinbot.sim import Episode   # noqa: E402
 from darwinbot.terrain import get_terrains   # noqa: E402
 
@@ -57,17 +59,27 @@ def _episodes(m, a, seed):
 
 
 def _score(episodes, ctrl, a, seed):
-    """(score, per-terrain scores) on the same terrains and physics variants every trial uses."""
-    rng = np.random.default_rng(seed)
-    var_sets = ([[randomize.perturb(ep.model, rng) for _ in range(a.variants)]
-                 for ep in episodes] if a.variants > 0 else None)
-    fit, scores, _ = evaluate(episodes, ctrl, var_sets, a.task)
+    """(score, per-terrain scores) on the terrains of `episodes` and the physics
+    variants optimise_controller draws for this seed."""
+    _, run = cpu_evaluator(None, (), a.seconds, a.payload, a.variants, seed, a.task,
+                           episodes=episodes)
+    fit, scores, _ = run(ctrl)
     return fit, scores
+
+
+HELD_OUT = 104729    # added to the seed for the draw that judges a cut
+
+
+def _held_out(m, ctrl, a, seed):
+    """Score on a draw no controller search has seen."""
+    seed += HELD_OUT
+    return _score(_episodes(m, a, seed), ctrl, a, seed)[0]
 
 
 def _trial(job):
     """Pool worker: judge one cut and, when it is close enough, search its controller.
-    None when the body does not build or the inherited controller already falls short."""
+    (search result, held-out score), or None when the body does not build or the
+    inherited controller already falls short."""
     leaf, trial, ctrl, floor, budget, seed = job
     a = _ARCHIVE
     episodes = _episodes(trial, a, seed)     # built once: the quick trial and the search share them
@@ -76,10 +88,11 @@ def _trial(job):
     quick, _ = _score(episodes, ctrl, a, seed)    # inherited controller first
     if quick < floor - 0.1 * abs(floor):
         return None
-    return optimise_controller(trial, get_terrains(a.terrains, seed=seed), x0=ctrl,
-                               budget=scaled_budget(budget, trial), sigma0=0.12,
-                               seed=seed, seconds=a.seconds, variants=a.variants,
-                               task=a.task, payload=a.payload, episodes=episodes)
+    r = optimise_controller(trial, get_terrains(a.terrains, seed=seed), x0=ctrl,
+                            budget=scaled_budget(budget, trial), sigma0=0.12,
+                            seed=seed, seconds=a.seconds, variants=a.variants,
+                            task=a.task, payload=a.payload, episodes=episodes)
+    return (r, _held_out(trial, r.ctrl, a, seed)) if r.evals else None
 
 
 def _prune_steps(name, elite, a, budget, tol, seed):
@@ -93,8 +106,9 @@ def _prune_steps(name, elite, a, budget, tol, seed):
         print(f"{name}: does not build, kept as it is", flush=True)
         return elite
     fit, scores = _score(episodes, ctrl, a, seed)    # the uncut body, judged like the cuts
-    start = fit
-    floor = fit - tol * abs(fit)
+    held = start = _held_out(m, ctrl, a, seed)
+    floor = fit - tol * abs(fit)            # quick look at the inherited controller
+    held_floor = held - tol * abs(held)     # fixed: many small losses cannot add up
     cut = []
     while True:
         leaves = []
@@ -108,17 +122,15 @@ def _prune_steps(name, elite, a, budget, tol, seed):
         results = yield [(leaf, trial, ctrl, floor, budget, seed) for leaf, trial in leaves]
         best = None
         for (leaf, trial), r in zip(leaves, results, strict=True):
-            if r is not None and r.evals and r.fitness >= floor and \
-                    (best is None or r.fitness > best[1].fitness):
-                best = (leaf, r, trial)
+            if r is not None and r[1] >= held_floor and (best is None or r[1] > best[3]):
+                best = (leaf, r[0], trial, r[1])
         if best is None:
             break
-        leaf, r, m = best
+        leaf, r, m, held = best
         cut.append(f"#{leaf}")
         ctrl, scores, beh, fit = r.ctrl, r.scores, r.behaviour, r.fitness
-        floor = max(floor, fit - tol * abs(fit))
     morph = morpho.encode(m) if cut else elite.morph
-    print(f"{name}: cut {len(cut)} parts {cut}, score {start:.3f} -> {fit:.3f}", flush=True)
+    print(f"{name}: cut {len(cut)} parts {cut}, score {start:.3f} -> {held:.3f} (held out)", flush=True)
     return Elite(morph, ctrl, fit, scores, elite.born, beh, elite.uid)
 
 

@@ -38,7 +38,7 @@ def _score(job):
     var_sets = None
     if variants > 0:
         rng = np.random.default_rng(seed)
-        var_sets = [[randomize.perturb(ep.model, rng) for _ in range(variants)]
+        var_sets = [[randomize.draw(ep, rng) for _ in range(variants)]
                     for ep in episodes]
     fit, scores, _ = evaluate(episodes, ctrl, var_sets, task)
     return fit, scores

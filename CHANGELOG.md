@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- `prune.py` judged a cut by the best score of its own controller search against an unsearched score of the uncut body, on different physics variants, which favoured cutting. Both are now scored on a second draw that no search has seen, and the limit stays fixed at the uncut body's score (#174).
+- `validate.py`, `strip_test.py`, `prune.py` and `rescore_archive.py` use the archive's `--plastic-range`, as training does (#174).
+- `validate.py`: a gain on one ground no longer pays for a loss on another in the mean loss (#174).
+- A resume without `--plastic-range` or `--variant-mode` keeps the archive's value, and another value is refused, because it changes the score; `merge` refuses islands that differ in them and keeps the `--reeval` records of every island. Polished and pruned archives keep their search options (#174).
+- Saved archives no longer carry leftover process memory (such as local paths) in their empty cells (#174).
+
 ## [0.5.0] - 2026-12-22
 
 Release 5: a cheap hardware kit built on MG996R hobby servos, and four robots evolved for it, one with wheels and three with legs only. Simulation only: the kit's measures come from the datasheet, so do not print one of these robots until a real servo has been measured. The v0.4.0 robots on STS3215 servos stay the main showcase. The snapshot (`mg996r.snap.pkl`), the four robots as an archive (`v0.5.0-robots.pkl`), the archives of the two runs (`v0.5.0-archive.pkl` and `v0.5.0-archive-no-wheels.pkl`) and a print package for each robot are attached to the release.

@@ -93,3 +93,9 @@ def perturb(model: mujoco.MjModel, rng: np.random.Generator,
     if plastic is not None and tuple(r.plastic) != (1.0, 1.0):
         m.geom_friction[plastic, 0] *= rng.uniform(*r.plastic)
     return Variant(m, latency)
+
+
+def draw(episode, rng: np.random.Generator) -> Variant:
+    """One variant of an Episode's model under the active ranges, --plastic-range
+    included: the draw training, validation, pruning and re-scoring all use."""
+    return perturb(episode.model, rng, active_ranges(), episode.plastic_geoms)

@@ -14,8 +14,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - A resume without `--plastic-range` or `--variant-mode` keeps the archive's value, and another value is refused, because it changes the score; `merge` refuses islands that differ in them and keeps the `--reeval` records of every island. Polished and pruned archives keep their search options (#174).
 - Saved archives no longer carry leftover process memory (such as local paths) in their empty cells (#174).
 - Export with the MG996R kit: `bom.md` and `assembly.md` state the current the 6 V supply must carry and how to split it (they asked for a single regulator of 8 A), explain `zero` as the trim of each joint (they said it was not used), and warn that the kit's measures are not from a real servo (#175).
-- Firmware, PWM kit: the joints get their first pulse one at a time instead of all at once, move at limited speed when the gait starts or restarts, and start at their `zero` trim; a PCA9685 reset by a voltage dip is configured again; new serial command `off` cuts the pulses. Untested on hardware (#PR).
-- Firmware, STS3215 bus: the battery cut-off needs three low readings in a row, so a short dip no longer drops the robot (#PR).
+- Firmware, PWM kit: the joints get their first pulse one at a time instead of all at once, move at limited speed when the gait starts or restarts, and start at their `zero` trim; a PCA9685 reset by a voltage dip is configured again; new serial command `off` cuts the pulses. Untested on hardware (#176).
+- Firmware, STS3215 bus: the battery cut-off needs three low readings in a row, so a short dip no longer drops the robot (#176).
 
 ## [0.5.0] - 2026-12-22
 

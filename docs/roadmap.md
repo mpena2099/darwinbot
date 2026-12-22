@@ -119,13 +119,8 @@ Release 5 (`v0.5.0`) brings a cheap hardware kit, in simulation only.
 A review after `v0.5.0` found that slow robots hardly meet the obstacles they
 train on: the first one stands 0.6 m from the start and the MG996R robots cover
 0.5 to 0.7 m in an 8 s episode ([known limitations](results.md#known-limitations)).
-Two smaller releases come first.
+`v0.5.1` fixed what needed no training; one more release comes first.
 
-- **`v0.5.1`**, fixes without a new training run: how `prune.py` and
-  `validate.py` judge a robot, what a resume and a merge keep, the assembly
-  guide (6 V regulator, `zero` as the trim of each joint, a warning that the
-  MG996R kit is not measured) and the PWM firmware (soft start, recovery after a
-  voltage drop).
 - **`v0.6.0`**, a new run from scratch:
   - obstacles within reach of slow robots, in training and in validation;
   - electrical energy in the score, so holding a load is no longer free;

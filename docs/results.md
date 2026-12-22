@@ -164,7 +164,8 @@ python experiments/replay.py --snapshot showcase.snap.pkl --type 12servos-low-tr
 ```
 
 The [v0.5.0 release](https://github.com/mpena2099/darwinbot/releases/tag/v0.5.0)
-carries the same for the MG996R robots:
+carries the same for the MG996R robots, with print packages corrected in the
+[v0.5.1 release](https://github.com/mpena2099/darwinbot/releases/tag/v0.5.1):
 
 ```bash
 curl -LO https://github.com/mpena2099/darwinbot/releases/download/v0.5.0/mg996r.snap.pkl

@@ -29,6 +29,10 @@ public:
     // Starts I2C and the PCA9685 at 50 Hz. False if the board does not answer.
     bool begin();
 
+    // True while the board answers and still has the settings of begin(). A
+    // board that lost its supply comes back asleep, with every output off.
+    bool healthy();
+
     // Duty for one channel (0 to 15), as a pulse width in microseconds.
     void set_pulse(uint8_t channel, uint16_t us);
 

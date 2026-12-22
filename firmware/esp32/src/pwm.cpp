@@ -55,6 +55,14 @@ bool Pwm::begin() {
     return true;
 }
 
+bool Pwm::healthy() {
+    Wire.beginTransmission(kPwmAddress);
+    Wire.write(kMode1);
+    if (Wire.endTransmission() != 0) return false;
+    if (Wire.requestFrom(kPwmAddress, static_cast<uint8_t>(1)) != 1) return false;
+    return Wire.read() == kAutoIncrement;
+}
+
 void Pwm::set_pulse(uint8_t channel, uint16_t us) {
     if (channel > 15) return;
     uint32_t off = static_cast<uint32_t>(us) * 4096u / 20000u;   // 20 ms period

@@ -118,6 +118,19 @@ with another. The straight column is the mean over 100 physics variants and the
 turns are the 5th percentile. Fitness is left out: the robots were scored under
 different rules, so the values do not compare.
 
+That pass says less than it seems to. An episode lasts 8 s and the first obstacle
+stands 0.6 m from the start, while these robots cover 0.46 to 0.65 m in that
+time: none of them touches the rubble, and most turns end before the bumps or
+the steps begin. Runs of 40 s on the straight command show what they do when they
+get there (distance forward, one run each with nominal physics):
+
+| Robot | Flat | Rough | Steps | Rubble |
+|---|---|---|---|---|
+| `7servos-low-roll-103` | 2.8 m | 0.8 m, veers off | 0.5 m, stopped by the first step | 1.0 m |
+| `8servos-low-walk-209` | 2.9 m | 2.7 m | 1.3 m | 2.3 m |
+| `12servos-low-trot-132` | 3.0 m | 3.4 m | 1.6 m | 2.7 m |
+| `12servos-low-trot-104` | 3.0 m | 2.5 m | 2.0 m | 2.4 m |
+
 ### What the MG996R costs
 
 - **Torque**: 1.08 N m at stall, about a third of the STS3215. The robots are
@@ -223,6 +236,12 @@ list, not in any single robot.
 - Nothing has been built yet. Every number on this page comes from
   simulation, and the servo measures come from a STEP model, not from a
   caliper.
+- Slow robots are trained and validated mostly on flat ground: obstacles start
+  0.6 m from the spawn, and a robot that covers less than that in 8 s never meets
+  them. This affects most of the MG996R robots and some of the v0.4.0 ones.
+- The energy in the score is mechanical work. Holding a load without moving costs
+  a real servo current but costs the score nothing, so the estimated electrical
+  energy of the MG996R robots is 11 to 17 times the scored one.
 - The only feedback is the servo load, and the MG996R kit has none. The controller turns when commanded
   but never sees the world, so tasks that need reacting (finding a doorway,
   avoiding a wall) are out of scope.

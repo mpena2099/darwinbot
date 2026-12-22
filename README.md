@@ -47,9 +47,10 @@ Trained on four environments: flat floor, bumps, low steps and rubble
 Four robots evolved for the MG996R, a hobby servo about 4 to 8 times cheaper
 than the STS3215: one with two wheels and three that only have legs. It has
 about a third of the torque and reports nothing back, so these robots are slower
-than the ones above and need a 6 V supply of 10 to 16 A. All four pass
-`validate.py` on every trained ground and turn both ways, in simulation only:
-the kit's measures come from the datasheet, so do not print one yet.
+than the ones above (6 to 8 cm/s) and need a 6 V supply of 10 to 16 A. All four
+turn both ways. Given 40 s, the three legged ones climb steps and cross rubble;
+the wheeled one stops at the first 3 cm step. This is simulation only: the kit's
+measures come from the datasheet, so do not print one yet.
 [Numbers and limits →](https://mpena2099.github.io/darwinbot/results/#the-mg996r-robots-v050)
 
 [Full results →](https://mpena2099.github.io/darwinbot/results/) (numbers, the

@@ -155,13 +155,14 @@ def run_loop(step_fn, model_addr, data_addr, n_steps, hold, dt, torque,
     """Steps the episode. `out` receives the scalars:
     0 energy, 1 yaw, 2 fell, 3 unstable, 4 x_mid (nan if none), 5 zsum,
     6 upsum, 7 ticks, 8 tiltsum, 9 slipsum, 10 sgsum, 11 steps taken,
-    12 bgsum, 13 tgsum."""
+    12 bgsum, 13 tgsum, 14 load."""
     nu = theta.shape[0]
     nt = tgeoms.shape[0]
     L = lat_buf.shape[0]
     head = 0
     tick_dt = hold * dt
     energy = 0.0
+    load = 0.0
     yaw = 0.0
     prev = math.atan2(xmat[3], xmat[0])
     fell = False
@@ -198,6 +199,9 @@ def run_loop(step_fn, model_addr, data_addr, n_steps, hold, dt, torque,
         for i in range(nu):
             scratch[i] = abs(force[i] * velocity[i])
         energy += _psum(scratch, nu) * dt
+        for i in range(nu):
+            scratch[i] = min(1.0, abs(force[i]) / torque)
+        load += _psum(scratch, nu) * dt
         now = math.atan2(xmat[3], xmat[0])
         yaw += _wrap(now - prev)
         prev = now
@@ -276,6 +280,7 @@ def run_loop(step_fn, model_addr, data_addr, n_steps, hold, dt, torque,
     out[11] = done
     out[12] = bgsum
     out[13] = tgsum
+    out[14] = load
 
 
 # ---- set-up -------------------------------------------------------------
@@ -432,7 +437,7 @@ class Prepared:
         self.prev_pos = np.zeros((nt, 2))
         self.prev_touch = np.zeros(nt, dtype=np.bool_)
         self.scratch = np.zeros(max(ep.model.nu, nt, 1))
-        self.out = np.zeros(14)
+        self.out = np.zeros(15)
         self.xmat = d.xmat[ep.torso]
         self.xpos = d.xpos[ep.torso]
 
@@ -466,7 +471,7 @@ def prepare(ep):
 
 
 def run(ep, prep, controller, sim_model, variant_latency, torque, ramp_time, upright_min):
-    """Run the loop on an episode just reset. Returns the 14 scalars of
+    """Run the loop on an episode just reset. Returns the 15 scalars of
     `run_loop`'s `out` plus the touch counts."""
     d = ep.data
     p = controller.params

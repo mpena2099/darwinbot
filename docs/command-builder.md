@@ -84,6 +84,7 @@ command, so the result stays short.
 <label><input id="cb-r-servo_ground" type="checkbox"> servo_ground</label>
 <label><input id="cb-r-body_ground" type="checkbox"> body_ground</label>
 <label><input id="cb-r-energy_abs" type="checkbox"> energy_abs</label>
+<label><input id="cb-r-electric" type="checkbox"> electric</label>
 <label><input id="cb-r-fall_zero" type="checkbox"> fall_zero</label>
 </div>
 <p class="cb-note">A rule is a measurement before it is a default: run it in a short
@@ -120,7 +121,7 @@ experiment and check what it does to the archive before using it for a real run.
   var TERRAINS = ["flat", "rough", "steps", "step", "step7", "slope", "slippery",
                   "rubble", "ledges", "soft", "downhill", "steep"];
   var RULES = ["worse_turn", "turn_forward", "tilt", "slip", "servo_ground",
-               "body_ground", "energy_abs", "fall_zero"];
+               "body_ground", "energy_abs", "electric", "fall_zero"];
 
   function $(id) { return document.getElementById(id); }
 

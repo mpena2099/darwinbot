@@ -100,7 +100,7 @@ class BatchEpisode:
         yaw0 = jnp.arctan2(self.d0.xmat[torso, 1, 0], self.d0.xmat[torso, 0, 0])
 
         def body(carry, k):
-            d, theta, held, dx, dy, energy, duration, done, unstable, touch, zsum, upsum, ticks, yaw, prev, x_mid, reached, prev_pos, prev_touch, tiltsum, slipsum, sgsum, bgsum, tgsum = carry
+            d, theta, held, dx, dy, energy, duration, done, unstable, touch, zsum, upsum, ticks, yaw, prev, x_mid, reached, prev_pos, prev_touch, tiltsum, slipsum, sgsum, bgsum, tgsum, loadsum = carry
             t = d.time
             ramp = jnp.minimum(1.0, t / RAMP_TIME)
             new = ramp * (offset + amp1 * jnp.sin(theta + phase1)
@@ -121,6 +121,7 @@ class BatchEpisode:
             rate = rate.at[self.psafe].add(react)
             theta = theta + dt * rate
             work = jnp.abs(d.actuator_force * d._impl.actuator_velocity).sum() * dt
+            loadsum = jnp.where(done, loadsum, loadsum + jnp.abs(load).sum() * dt)
             blew_up = ~jnp.isfinite(d.qacc).all() | (jnp.abs(d.qvel).max() > 1e3)
             falling = ~blew_up & (d.xmat[torso, 2, 2] < UPRIGHT_MIN)
             ended = blew_up | falling
@@ -164,15 +165,15 @@ class BatchEpisode:
             reached = reached | at_mid
             return (d, theta, held, dx, dy, energy, duration, done | ended, unstable,
                     touch, zsum, upsum, ticks, yaw, now, x_mid, reached,
-                    prev_pos, prev_touch, tiltsum, slipsum, sgsum, bgsum, tgsum), None
+                    prev_pos, prev_touch, tiltsum, slipsum, sgsum, bgsum, tgsum, loadsum), None
 
         carry = (self.d0, jnp.zeros_like(amp1), jnp.zeros_like(amp1), 0.0, 0.0, 0.0, 0.0,
                  False, False, jnp.zeros(len(self.tgeoms)), 0.0, 0.0, 0, 0.0, yaw0, 0.0, False,
                  jnp.zeros((len(self.tgeoms), 2)), jnp.zeros(len(self.tgeoms), dtype=bool),
-                 0.0, 0.0, 0.0, 0.0, 0.0)
+                 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
         (d, _, _, dx, dy, energy, duration, done, unstable, touch, zsum, upsum,
          ticks, yaw, _, x_mid, reached, _, _, tiltsum, slipsum, sgsum, bgsum,
-         tgsum), _ = (
+         tgsum, loadsum), _ = (
             jax.lax.scan(body, carry, jnp.arange(self.n_steps)))
         # Same convention as Episode: a blow up reports no displacement.
         # A where, not a product: the blown-up values may already be NaN.
@@ -184,7 +185,7 @@ class BatchEpisode:
         progress = jnp.where(reached, 2.0 * (dx - x_mid), jnp.where(done, 0.0, dx))
         return (keep(dx), keep(dy), energy, done & ~unstable, unstable, duration,
                 touch, zsum, upsum, ticks, keep(yaw), keep(progress),
-                tiltsum, slipsum, sgsum, bgsum, tgsum)
+                tiltsum, slipsum, sgsum, bgsum, tgsum, loadsum)
 
     def _hits(self, d, geoms):
         """Per geom: any active contact with a non-robot geom."""
@@ -214,7 +215,7 @@ class BatchEpisode:
             *(stack(n) for n in ("amp1", "phase1", "offset", "amp2", "phase2",
                                  "sigma", "couple_k", "couple_lag")),
         )
-        dx, dy, energy, fell, unstable, duration, touch, zsum, upsum, ticks, yaw, progress, tiltsum, slipsum, sgsum, bgsum, tgsum = (
+        dx, dy, energy, fell, unstable, duration, touch, zsum, upsum, ticks, yaw, progress, tiltsum, slipsum, sgsum, bgsum, tgsum, loadsum = (
             np.asarray(v) for v in out)
         beh = [behaviour(touch[i], self.twheel, float(zsum[i]), int(ticks[i]), self.reach)
                for i in range(n)]
@@ -230,6 +231,7 @@ class BatchEpisode:
                     slip=float(slipsum[i] / ticks[i]) if ticks[i] else 0.0,
                     servo_ground=float(sgsum[i] / ticks[i]) if ticks[i] else 0.0,
                     body_ground=float(bgsum[i] / ticks[i]) if ticks[i] else 0.0,
-                    torso_ground=float(tgsum[i] / ticks[i]) if ticks[i] else 0.0)
+                    torso_ground=float(tgsum[i] / ticks[i]) if ticks[i] else 0.0,
+                    load=float(loadsum[i]))
             for i in range(n)
         ]

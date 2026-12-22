@@ -64,6 +64,7 @@ class Metrics:
     body_ground: float = 0.0    # share of control ticks the body (not a terminal point) touches the ground
     n_parts:      int = 0       # modules other than the core (n_nodes - 1)
     torso_ground: float = 0.0   # share of control ticks the torso volume touches the ground
+    load:     float = 0.0   # time integral of the servos' torque over the stall torque, summed (s): what they draw current for
 
     def __post_init__(self):
         # progress = 2 * (x_end - x_mid): only the second half of the episode
@@ -392,7 +393,7 @@ class Episode:
         theta, omega, sigma = controller.theta, controller.omega, controller.params.sigma
         couple_k, couple_lag = controller.params.couple_k, controller.params.couple_lag
         partner = controller.params.partner
-        energy = 0.0
+        energy = load = 0.0
         mid, x_mid = self.n_steps // 2, None
         yaw, prev = 0.0, math.atan2(xmat[3], xmat[0])
         fell = unstable = False
@@ -419,6 +420,7 @@ class Episode:
             advance_phases(theta, omega, sigma, force, dt, SERVO_TORQUE,
                            couple_k, couple_lag, partner)
             energy += float(np.abs(force * velocity).sum()) * dt
+            load += float(np.minimum(1.0, np.abs(force) / SERVO_TORQUE).sum()) * dt
             # Per-step wrapped differences: the sum is the unwrapped heading change.
             now = math.atan2(xmat[3], xmat[0])
             yaw += float(wrap_angle(now - prev))
@@ -456,7 +458,7 @@ class Episode:
                 break
 
         return (energy, yaw, fell, unstable, x_mid, touch, zsum, upsum, ticks,
-                tiltsum, slipsum, sgsum, bgsum, tgsum)
+                tiltsum, slipsum, sgsum, bgsum, tgsum, load)
 
     def run(self, ctrl: np.ndarray, variant=None, command: float = 0.0,
             speed: float = 1.0) -> Metrics:
@@ -487,11 +489,12 @@ class Episode:
             tiltsum, slipsum, sgsum = float(out[8]), float(out[9]), int(out[10])
             bgsum = int(out[12])
             tgsum = int(out[13])
+            load = float(out[14])
             self._k = int(out[11])
             touch = touch.copy()
         else:
             (energy, yaw, fell, unstable, x_mid, touch, zsum, upsum, ticks,
-             tiltsum, slipsum, sgsum, bgsum, tgsum) = self._loop_py(controller, sim_model, variant)
+             tiltsum, slipsum, sgsum, bgsum, tgsum, load) = self._loop_py(controller, sim_model, variant)
 
         x, y = d.xpos[self.torso][:2]
         duty, height, share = behaviour(touch, self._twheel, zsum, ticks, self.reach)
@@ -512,4 +515,5 @@ class Episode:
             servo_ground=sgsum / ticks if ticks else 0.0,
             body_ground=bgsum / ticks if ticks else 0.0,
             torso_ground=tgsum / ticks if ticks else 0.0,
+            load=load,
         )

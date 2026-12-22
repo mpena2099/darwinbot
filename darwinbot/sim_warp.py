@@ -146,6 +146,7 @@ def _book_keep(
     step: wp.array(dtype=int),
     x_mid: wp.array(dtype=float),
     reached: wp.array(dtype=int),
+    load: wp.array(dtype=float),
 ):
     """Work, heading, displacement and the end checks of one step, as in
     sim.Episode.run: unstable wins over fell, and a done world is frozen."""
@@ -156,6 +157,10 @@ def _book_keep(
     for a in range(nu):
         work += wp.abs(force[w, a] * velocity[w, a])
     energy[w] = energy[w] + work * dt
+    share = float(0.0)
+    for a in range(nu):
+        share += wp.min(1.0, wp.abs(force[w, a]) / SERVO_TORQUE)
+    load[w] = load[w] + share * dt
     rot = xmat[w, torso]
     now = wp.atan2(rot[1, 0], rot[0, 0])
     # Wrapped per-step differences add up to the unwrapped heading change.
@@ -400,7 +405,7 @@ class WarpBatchEpisode:
                                  nconmax=NCONMAX, njmax=NJMAX),
              "omega": zeros(n), "x0": zeros(n), "y0": zeros(n),
              "prev": zeros(n), "dx": zeros(n), "dy": zeros(n),
-             "energy": zeros(n), "duration": zeros(n), "yaw": zeros(n),
+             "energy": zeros(n), "load": zeros(n), "duration": zeros(n), "yaw": zeros(n),
              "step": zeros(n, wp.int32), "x_mid": zeros(n), "reached": zeros(n, wp.int32),
              "zsum": zeros(n), "upsum": zeros(n), "ticks": zeros(n, wp.int32),
              "tiltsum": zeros(n), "slipsum": zeros(n), "sgsum": zeros(n),
@@ -456,7 +461,7 @@ class WarpBatchEpisode:
                 b["x0"], b["y0"], b["done"], self.n_steps // 2],
                 outputs=[b["dx"], b["dy"], b["energy"], b["duration"],
                          b["yaw"], b["prev"], b["fell"], b["unstable"],
-                         b["step"], b["x_mid"], b["reached"]])
+                         b["step"], b["x_mid"], b["reached"], b["load"]])
         if not sample:
             return
         wp.launch(_sample, dim=d.nworld, device=dev, inputs=[
@@ -567,7 +572,7 @@ class WarpBatchEpisode:
         out = {k: b[k].numpy() for k in ("dx", "dy", "energy", "duration", "yaw",
                                          "fell", "unstable", "zsum", "upsum", "ticks",
                                          "tiltsum", "slipsum", "sgsum", "bgsum",
-                                         "touch", "x_mid", "reached")}
+                                         "touch", "x_mid", "reached", "load")}
         out["touch"] = out["touch"].astype(float)
         # A world that ran out of contact or constraint room was simulated wrong.
         out["unstable"] = out["unstable"] | (b["d"].overflow.numpy() != 0)
@@ -585,7 +590,7 @@ class WarpBatchEpisode:
                 # 0 after a fall before it.
                 progress=(2.0 * float(out["dx"][i] - out["x_mid"][i]) if out["reached"][i]
                           else 0.0 if out["fell"][i] else float(out["dx"][i])) * keep,
-                energy=float(out["energy"][i]), fell=bool(out["fell"][i]),
+                energy=float(out["energy"][i]), load=float(out["load"][i]), fell=bool(out["fell"][i]),
                 unstable=unstable, duration=float(out["duration"][i]),
                 mass=self.mass, n_servos=self.n_servos, n_parts=self.n_parts,
                 duty=duty, height=height,

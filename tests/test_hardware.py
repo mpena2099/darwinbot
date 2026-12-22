@@ -1,4 +1,5 @@
 import copy
+import dataclasses
 import json
 import os
 import pickle
@@ -6,6 +7,7 @@ import re
 import subprocess
 import sys
 
+import numpy as np
 import pytest
 import yaml
 
@@ -345,3 +347,28 @@ def test_an_archive_stored_before_the_estimated_key_keeps_its_profile():
     r = _run(MG996R, code)
     assert r.returncode == 0, r.stderr[-800:]
     assert not hardware.SERVO.estimated     # the STS3215 kit carries no warning
+
+
+def test_servo_ranges(tmp_path):
+    """The MG996R brings its own physics variations; the default kit keeps the
+    old ones; a profile stored before the key reads as having none."""
+    from darwinbot import randomize
+    assert randomize.DEFAULT == randomize.Ranges()
+    kit = hardware.load(hardware._shipped().joinpath("kits", "mg996r.yaml"))
+    r = kit["servo"]["ranges"]
+    assert set(hardware.RANGE_KEYS) <= {f.name for f in dataclasses.fields(randomize.Ranges)}
+    assert r["supply"][0] < 1.0 and r["torque"][0] < randomize.Ranges().torque[0]
+    old = copy.deepcopy(kit)
+    del old["servo"]["ranges"]
+    assert hardware.normalize(old)["servo"]["ranges"] == {}
+    for bad in ({"friction": [1, 1]}, {"torque": [2, 1]}, {"torque": 1}, {"latency": [0, 1.5]}):
+        assert hardware.ranges_error(bad)
+
+
+def test_supply_scales_every_servo_by_the_same_factor():
+    from darwinbot import morphology as mo, randomize, terrain as te
+    from darwinbot.sim import Episode
+    m = Episode(mo.template(2, wheels=False), te.flat(), 0.1).model
+    r = dataclasses.replace(randomize.NOMINAL, supply=(0.5, 0.9))
+    f = randomize.perturb(m, np.random.default_rng(0), r).model.actuator_forcerange / m.actuator_forcerange
+    assert 0.5 <= f.min() and f.max() <= 0.9 and np.ptp(f) < 1e-12

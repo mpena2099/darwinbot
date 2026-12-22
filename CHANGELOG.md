@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - `gap` for every environment with an obstacle (`--terrains "steps:gap=0.05"`) starts each robot that far from the first one, whatever its size, and the preset `near` does so for `terrain`: slow robots met the obstacles late or not at all. Experimental, off by default (#178).
 - Score rule `electric` (`--rules electric`): charges the electrical energy of the servos in place of their mechanical work, so holding a load is no longer free; new metric `Metrics.load`. Experimental, off by default (#179).
+- A servo profile may set its own physics variations (`ranges`), with a new one, `supply`, that weakens all the servos at once. The MG996R kit uses it: new archives of that kit train (with `--variants`) and validate under wider variations, estimates until a servo is measured. Existing archives keep the old ones, and `merge_archives.py` refuses to mix the two (#PR).
 
 ### Fixed
 

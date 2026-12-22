@@ -17,12 +17,13 @@ the same command with `DARWINBOT_PROFILE` set; the experiment scripts call it
 right after loading an archive.
 """
 
+import copy
 import hashlib
 import os
 import pathlib
 import sys
 import tempfile
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from importlib import resources
 
 import yaml
@@ -74,6 +75,8 @@ class Servo:
                                  # command does not turn the wheel
     estimated: bool = False      # True: the case, horn and screw measures were never
                                  # taken from a real servo; an export warns about it
+    ranges: dict = field(default_factory=dict)   # {randomize.Ranges field: [lo, hi]}
+                                 # in place of the default physics variations
 
 
 @dataclass(frozen=True)
@@ -127,6 +130,7 @@ SERVO_DEFAULTS = {
     "travel": Servo.travel,
     "wheel_speed": Servo.wheel_speed,
     "wheel_deadband": Servo.wheel_deadband,
+    "ranges": {},
 }
 DEFAULTS = {"electronics": ELECTRONICS_DEFAULTS, "servo": SERVO_DEFAULTS}
 
@@ -157,6 +161,27 @@ def holes_error(value):
     return None
 
 
+def ranges_error(value):
+    """Why `value` is not a set of physics variations, or None."""
+    if not isinstance(value, dict):
+        return "must be a mapping"
+    for key, r in value.items():
+        if key not in RANGE_KEYS:
+            return f"has the unknown key '{key}' (known: {', '.join(RANGE_KEYS)})"
+        if (not isinstance(r, (list, tuple)) or len(r) != 2
+                or not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in r)
+                or not 0 <= r[0] <= r[1]):
+            return f"key '{key}' must be [low, high], with 0 <= low <= high"
+        if key == "latency" and not all(isinstance(v, int) for v in r):
+            return "key 'latency' takes whole control periods"
+    return None
+
+
+# The fields of randomize.Ranges a servo may set (friction, mass and plastic are
+# not the servo's).
+RANGE_KEYS = ("torque", "supply", "stiffness", "joint_loss", "latency", "damping")
+
+
 # Descriptive text that changed with no change of hardware: stored text -> today's.
 RENAMED_TEXT = {
     "ESP32 dev board, PCA9685 16-channel PWM driver (I2C), MPU-6050 IMU and a 6 V "
@@ -175,7 +200,7 @@ def normalize(profile):
         data = dict(data) if isinstance(data, dict) else data
         if isinstance(data, dict):
             for key, value in DEFAULTS.get(name, {}).items():
-                data.setdefault(key, list(value) if isinstance(value, list) else value)
+                data.setdefault(key, copy.copy(value))
             if name == "servo":     # the only PWM servo before the key existed is unmeasured
                 data.setdefault("estimated", not data["load_feedback"])
             if name == "electronics":
@@ -224,6 +249,10 @@ def _section(name, data, cls, label):
         why = holes_error(data["holes"])
         if why:
             raise ValueError(f"hardware profile {label}: 'electronics.holes' {why}")
+    if name == "servo":
+        why = ranges_error(data["ranges"])
+        if why:
+            raise ValueError(f"hardware profile {label}: 'servo.ranges' {why}")
     values = {}
     for f in fields(cls):
         value = data[f.name]

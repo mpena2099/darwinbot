@@ -6,7 +6,8 @@ on details the real robot will not reproduce (exact friction, mass, servo
 strength, command latency).
 
 The base model is never modified: `perturb` returns a copy plus the command
-latency to apply. Ranges follow the tolerances in docs/hardware-dados.md.
+latency to apply. Ranges follow the tolerances in docs/hardware-dados.md; the
+servo of the active kit may replace its own (`ranges` in its profile).
 """
 
 import copy
@@ -16,6 +17,8 @@ from typing import Optional
 
 import mujoco
 import numpy as np
+
+from darwinbot import hardware
 
 
 @dataclass(frozen=True)
@@ -28,9 +31,11 @@ class Ranges:
     latency:    tuple = (0, 2)        # whole control periods of command delay
     damping:    tuple = (0.8, 1.2)    # scale on servo damping (motor back-EMF)
     plastic:    tuple = (1.0, 1.0)    # extra scale on the hard-plastic geoms' friction
+    supply:     tuple = (1.0, 1.0)    # one extra scale on every servo's torque: the
+                                      # supply voltage drops for all of them at once
 
 
-DEFAULT = Ranges()
+DEFAULT = Ranges(**{k: tuple(v) for k, v in hardware.SERVO.ranges.items()})
 NOMINAL = Ranges((1, 1), (1, 1), (1, 1), (1, 1), (1, 1), (0, 0), (1, 1), (1, 1))
 
 # --plastic-range LO,HI: absolute plastic friction factors (builder.PLASTIC_FACTOR
@@ -63,7 +68,8 @@ class Variant:
 def perturb(model: mujoco.MjModel, rng: np.random.Generator,
             r: Ranges = DEFAULT, plastic: Optional[np.ndarray] = None) -> Variant:
     """plastic: boolean mask over geoms whose friction gets the extra r.plastic
-    scale (one draw per variant); no draw when it is None or r.plastic is (1, 1)."""
+    scale (one draw per variant); no draw when it is None or r.plastic is (1, 1),
+    nor for r.supply (1, 1)."""
     m = copy.copy(model)    # MjModel copy is deep: arrays are duplicated
 
     m.geom_friction[:, 0] *= rng.uniform(*r.friction)
@@ -92,6 +98,10 @@ def perturb(model: mujoco.MjModel, rng: np.random.Generator,
     latency = int(rng.integers(r.latency[0], r.latency[1] + 1))
     if plastic is not None and tuple(r.plastic) != (1.0, 1.0):
         m.geom_friction[plastic, 0] *= rng.uniform(*r.plastic)
+    if tuple(r.supply) != (1.0, 1.0):
+        # Less voltage lowers the stall torque and the no-load speed by the same
+        # share, so the slope between them (dof_damping) stays.
+        m.actuator_forcerange[:] *= rng.uniform(*r.supply)
     return Variant(m, latency)
 
 

@@ -5,6 +5,7 @@
 #include <esp_task_wdt.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -17,6 +18,7 @@
 #include "darwin_control.h"
 #include "imu.h"
 #include "pwm.h"
+#include "pwm_motion.h"
 #include "telemetry.h"
 #include "web.h"
 #ifdef DARWIN_ROS
@@ -42,6 +44,11 @@ bool g_torque_on[kMaxServos] = {};    // false: the servo did not answer or was 
 uint16_t g_speed_full = 0;            // position move speed limit, steps/s
 uint16_t g_speed_slow = 0;            // 20 % of it, while the controller ramps in
 
+PwmMotion g_motion;                   // PWM path: staggered start and joint speed limit
+bool g_pwm_ok = false;                // the PCA9685 answers and is configured
+std::atomic<bool> g_limp{false};      // serial `off`: no pulses until the next command
+
+constexpr int kUndervoltageReadings = 3;    // in a row, about 2 s: a servo peak dips the pack
 constexpr float kUndervoltage = 9.6f;       // V, 3S pack at 3.2 V per cell
 constexpr float kUndervoltageClear = 10.2f; // V, hysteresis before torque may return
 constexpr float kRampSpeedFraction = 0.2f;
@@ -94,6 +101,7 @@ void control_task(void*) {
     bool faulted[kMaxServos] = {};   // overload or overheat: stays until reboot
     bool any_fault = false;
     bool undervolt = false;
+    int low_readings = 0;
 
     uint8_t position_ids[kMaxServos], wheel_ids[kMaxServos];
     int position_at[kMaxServos], wheel_at[kMaxServos];
@@ -155,7 +163,8 @@ void control_task(void*) {
                     float volts = 0.0f;
                     if (offline[i] || !g_bus.read_voltage(g_cfg.ids[i], volts)) continue;
                     t.volts = volts;
-                    if (volts < kUndervoltage && !undervolt) {
+                    low_readings = volts < kUndervoltage ? low_readings + 1 : 0;
+                    if (low_readings >= kUndervoltageReadings && !undervolt) {
                         undervolt = true;
                         torque_off_all();
                         Serial.printf("battery %.1f V below %.1f V: torque off, STOPPED\n", volts,
@@ -169,7 +178,19 @@ void control_task(void*) {
         }
         if (any_fault || undervolt) cmd::stop();
 
+        if (g_cfg.driver == Config::Driver::Pwm && (tick & 63) == 63) {   // ~0.8 Hz at 50 Hz
+            const bool ok = g_pwm_ok && g_pwm.healthy();
+            if (!ok) {   // unplugged, or reset by a dip of its supply: set it up again
+                if (g_pwm_ok) Serial.println("PCA9685 lost its settings: starting it again");
+                g_pwm_ok = g_pwm.begin();
+                g_motion.start(tick);
+                g_controller->reset();
+                ramp_left = ramp_ticks;
+            }
+        }
+
         const bool running = st.running && !any_fault && !undervolt;
+        if (running && !was_running && g_limp.exchange(false)) g_motion.start(tick);
         if (running && !was_running) {
             arm_servos();            // servos shut off by an undervoltage start from where they are
             g_controller->reset();   // the ramp starts again
@@ -202,13 +223,22 @@ void control_task(void*) {
 
         // STOPPED holds the last joint goal and keeps the wheels at rest.
         if (g_cfg.driver == Config::Driver::Pwm) {
-            for (int k = 0; k < n_position; ++k) {
-                const float rad = (g_hold[position_at[k]] - 2048.0f) / kStepsPerRad;
-                g_pwm.set_pulse(position_ids[k], joint_pulse(rad));
+            // same limits as the bus path: 20 % of the servo speed while the
+            // controller ramps in, the servo speed after that
+            const float max_step =
+                (ramp_left > 0 ? g_speed_slow : g_speed_full) / g_cfg.control_hz;
+            const bool limp = g_limp.load();
+            for (int k = 0; k < n_position && g_pwm_ok; ++k) {
+                if (limp || !g_motion.live(k, tick)) {
+                    g_pwm.set_pulse(position_ids[k], 0);
+                    continue;
+                }
+                const float steps = g_motion.move(k, g_hold[position_at[k]], max_step);
+                g_pwm.set_pulse(position_ids[k], joint_pulse((steps - 2048.0f) / kStepsPerRad));
             }
-            for (int k = 0; k < n_wheel; ++k) {
+            for (int k = 0; k < n_wheel && g_pwm_ok; ++k) {
                 const float speed = running ? g_controller->wheel_speeds[wheel_at[k]] : 0.0f;
-                g_pwm.set_pulse(wheel_ids[k], wheel_pulse(speed, g_cfg.wheel_speed));
+                g_pwm.set_pulse(wheel_ids[k], limp ? 0 : wheel_pulse(speed, g_cfg.wheel_speed));
             }
         } else {
             for (int k = 0; k < n_position; ++k) position_steps[k] = g_hold[position_at[k]];
@@ -276,12 +306,20 @@ void run_command(char* line) {
     } else if (std::strcmp(line, "stop") == 0) {
         cmd::stop();
         Serial.println("stop");
+    } else if (std::strcmp(line, "off") == 0) {
+        cmd::stop();
+        if (g_cfg.driver == Config::Driver::Pwm) {
+            g_limp = true;
+            Serial.println("off: no pulses, the joints are limp until the next command");
+        } else {
+            Serial.println("stop (off is for PWM servos)");
+        }
     } else if (std::strcmp(line, "status") == 0) {
         print_status();
     } else if (std::strcmp(line, "help") == 0) {
-        Serial.println("cmd <-1..1> | speed <0..1> | stop | status");
+        Serial.println("cmd <-1..1> | speed <0..1> | stop | off | status");
     } else {
-        Serial.printf("unknown '%s', try: cmd <-1..1> | speed <0..1> | stop | status\n", line);
+        Serial.printf("unknown '%s', try: cmd <-1..1> | speed <0..1> | stop | off | status\n", line);
     }
 }
 
@@ -311,7 +349,12 @@ void start_controller() {
                   g_cfg.control_hz, g_cfg.format);
 
     if (g_cfg.driver == Config::Driver::Pwm) {
-        for (int i = 0; i < g_cfg.n; ++i) g_hold[i] = 2048;   // no position to read: start at 0 rad
+        // no position to read: start at 0 rad, which the trim places
+        for (int i = 0, k = 0; i < g_cfg.n; ++i) {
+            const float zero = g_cfg.wheel[i] ? 2048.0f : g_cfg.params[i].zero;
+            g_hold[i] = static_cast<uint16_t>(std::clamp(zero, 0.0f, 4095.0f));
+            if (!g_cfg.wheel[i] && k < PwmMotion::kMax) g_motion.set(k++, g_hold[i]);
+        }
     }
     g_speed_full = static_cast<uint16_t>(
         std::min(32767L, std::lround(g_cfg.servo_speed * kStepsPerRad)));
@@ -319,8 +362,9 @@ void start_controller() {
         1, static_cast<uint16_t>(g_speed_full * kRampSpeedFraction));
 
     if (g_cfg.driver == Config::Driver::Pwm) {
-        if (!g_pwm.begin()) {
-            Serial.println("PCA9685 did not answer at 0x40: no pulses are sent");
+        g_pwm_ok = g_pwm.begin();
+        if (!g_pwm_ok) {
+            Serial.println("PCA9685 did not answer at 0x40: trying again every second");
         }
     } else {
         g_bus.begin();
@@ -362,7 +406,7 @@ void setup() {
 #ifdef DARWIN_ROS
     if (g_controller && net_config().station) ros_begin(g_cfg);
 #endif
-    Serial.println("commands: cmd <-1..1> | speed <0..1> | stop | status");
+    Serial.println("commands: cmd <-1..1> | speed <0..1> | stop | off | status");
 }
 
 void loop() {

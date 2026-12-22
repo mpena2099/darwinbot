@@ -64,8 +64,14 @@ still: no torque is enabled and no control task starts.
 The same firmware drives a cheap PWM kit instead of the STS3215 bus. Set
 `"driver": "pwm"` in `/control.json`; `id` then means the PCA9685 channel
 (0 to 15). Nothing is read back from these servos: load is always 0, there is no
-battery voltage reading, and arming just starts sending pulses. The joint and
-wheel mapping is in `src/pwm.h`.
+battery voltage reading. The joint and wheel mapping is in `src/pwm.h`.
+
+A servo's first pulse makes it jump from wherever it is, at full speed, so at
+boot the joints get their first pulse one at a time, 0.2 s apart, and go to 0 rad
+(`zero` in `/control.json` is the trim of each one). After that a joint goal moves
+at most at 20 % of `servo_speed` while the controller ramps in and at
+`servo_speed` later, as on the bus. A PCA9685 that a voltage dip has reset is
+noticed within about 1.3 s, configured again and started the same way.
 
 | Signal | ESP32 pin | Notes |
 |---|---|---|
@@ -125,6 +131,7 @@ core 1, the web and serial on core 0.
 | `cmd <c>` | steering, -1 to 1 (negative turns left) |
 | `speed <s>` | speed, 0 to 1 (1 is the gait as evolved) |
 | `stop` | enter STOPPED (see below) |
+| `off` | PWM kit: STOPPED with no pulses, so the joints go limp until the next command. Hold the robot first |
 | `status` | robot, rates, command, battery, roll/pitch, load/target/phase of every servo |
 
 Non-finite values (`nan`, `inf`) are rejected on every transport.
@@ -143,7 +150,7 @@ enter STOPPED:
 - a status error byte with the overheat, overcurrent or overload bit from any
   servo: that servo is reported on the serial console and the robot stays
   STOPPED until reboot;
-- the battery below 9.6 V (3S): torque is switched off on every servo, and the
+- the battery below 9.6 V (3S) in three readings in a row (about 2 s): torque is switched off on every servo, and the
   next command after the voltage recovers (10.2 V) re-enables torque from the
   present positions.
 

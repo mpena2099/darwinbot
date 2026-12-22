@@ -64,6 +64,8 @@ Optional rules (darwinbot/rules.py, off by default, switched on per run with
   servo_ground  every episode: - SERVO_GROUND_W * Metrics.servo_ground (share of ticks)
   body_ground   every episode: - BODY_GROUND_W * Metrics.body_ground (share of ticks)
   energy_abs    every episode: - ENERGY_ABS_W * energy / (M_REF g), M_REF = 1 kg
+  electric      every episode: ELECTRIC_W * electric_energy(m) / (m g) takes the
+                place of ENERGY_W * energy / (m g)
   basal         once per evaluation keeps (1 - f) of a positive score,
                 f = servo share * n_servos + part share * passive parts, capped
                 at BASAL_REL_CAP (a non-positive score is left alone)
@@ -77,12 +79,16 @@ from typing import Sequence
 
 import numpy as np
 
-from darwinbot import rules
+from darwinbot import hardware, rules
 from darwinbot.sim import Metrics
 
 LATERAL_W    = 0.5
 ENERGY_W     = 0.05
 ENERGY_ABS_W = 0.05   # rule `energy_abs`: m per (energy / (M_REF g))
+# Rule `electric`: m per (electrical energy / (m g)). The median of the 60 best
+# robots of an MG996R archive pays the same as under ENERGY_W, so the rule
+# changes what is charged (torque held, not only work done), not how much.
+ELECTRIC_W   = 0.005
 M_REF        = 1.0    # kg: reference mass of rule `energy_abs`
 FALL_PENALTY = 0.5
 TURN_DRIFT_W = 0.5
@@ -217,6 +223,22 @@ def credit(v: float, m: Metrics) -> float:
     return up(v, m)
 
 
+def electric_energy(m: Metrics) -> float:
+    """Joules the servos draw from the pack: every one its idle current all the
+    time, and up to the stall current in proportion to its torque."""
+    servo = hardware.SERVO
+    amp_seconds = (servo.current_idle * m.n_servos * m.duration
+                   + (servo.current_stall - servo.current_idle) * m.load)
+    return hardware.BATTERY.volts * amp_seconds
+
+
+def energy_cost(m: Metrics) -> float:
+    """The energy term of one episode, in metres."""
+    if rules.active("electric"):
+        return ELECTRIC_W * electric_energy(m) / (m.mass * G)
+    return ENERGY_W * m.energy / (m.mass * G)
+
+
 def rule_cost(m: Metrics) -> float:
     """Penalty of the active optional rules (0 when none is on)."""
     c = 0.0
@@ -260,7 +282,7 @@ def score(m: Metrics, task: str = "forward") -> float:
         return UNSTABLE_SCORE
     if task not in BUILTIN_TASKS:
         return float(_TASK_SCORES[task](m))
-    cost = ENERGY_W * m.energy / (m.mass * G) + rule_cost(m)
+    cost = energy_cost(m) + rule_cost(m)
     if task == "turn":
         s = credit(abs(m.yaw), m) - TURN_DRIFT_W * math.hypot(m.dx, m.dy) - cost
     else:
@@ -302,13 +324,13 @@ def task_score(ms: Sequence[Metrics], task: str = "forward") -> float:
         if TURN_TIGHT > 0 and turn > 0:
             angle = max(min(-c * m.yaw, TURN_CAP), 1e-3)
             turn *= 1.0 + TURN_TIGHT * max(0.0, 1.0 - math.hypot(m.dx, m.dy) / angle / TIGHT_R)
-        s = credit(turn, m) - ENERGY_W * m.energy / (m.mass * G) - rule_cost(m)
+        s = credit(turn, m) - energy_cost(m) - rule_cost(m)
         turns.append(s - FALL_PENALTY if m.fell else s)
     turn = min(turns) if rules.active("worse_turn") else np.mean(turns)
     full = max(credit(ms[0].progress, ms[0]), 0.0)
     slow = max(credit(ms[3].progress, ms[3]), 0.0)
     half = (SPEED_ASKED * full - abs(slow - SPEED_ASKED * full)
-            - ENERGY_W * ms[3].energy / (ms[3].mass * G) - rule_cost(ms[3]))
+            - energy_cost(ms[3]) - rule_cost(ms[3]))
     if ms[3].fell:
         half -= FALL_PENALTY
     straight = score(ms[0], "forward")

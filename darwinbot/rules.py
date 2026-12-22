@@ -17,6 +17,9 @@ metrics the rules read (`tilt`, `slip`, `servo_ground`) are always measured, in
                 itself touches the ground
   energy_abs    subtract ENERGY_ABS_W * energy / (M_REF g): the servo work
                 itself, not divided by the robot's own mass, so dead weight costs
+  electric      charge the electrical energy of the servos (power.py's current
+                model) in place of their mechanical work: holding a load moves
+                nothing and still drains the pack
   basal         once per evaluation keeps (1 - f) of a positive score,
                 as a living body's basal metabolism;
                 f = servo share * servos + part share * passive parts,
@@ -28,7 +31,7 @@ import os
 from typing import Iterable
 
 NAMES = ("worse_turn", "turn_forward", "tilt", "slip", "servo_ground",
-         "body_ground", "energy_abs", "basal", "fall_zero")
+         "body_ground", "energy_abs", "electric", "basal", "fall_zero")
 
 BASAL_MODES = ("relative",)
 DEFAULT_BASAL_MODE = "relative"

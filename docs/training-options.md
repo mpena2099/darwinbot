@@ -90,6 +90,7 @@ python experiments/showcase.py --archive checkpoints/archive.pkl --types <types>
 | `servo_ground` | subtract a penalty for the share of ticks a servo housing touches the ground. | **experimental (no verdict yet)**. Evidence: never tested alone. |
 | `body_ground` | subtract a penalty for the share of ticks the torso touches the ground. | **experimental (no verdict yet)**. Evidence: cut flat-ground cells by 12% and looked bad by eye on terrain; the flat arms were never judged. |
 | `energy_abs` | subtract the servo energy against a fixed 1 kg, so dead weight costs. | **experimental (no verdict yet)**. Evidence: passed its flat-ground gate (108 cells against 103); the energy arm was never run. |
+| `electric` | charge the electrical energy of the servos in place of their mechanical work, so holding a load costs too. | **experimental (no verdict yet)**. Evidence: on the 60 best robots of an MG996R archive the electrical energy is 6 to 18 times the mechanical work, and ranks them differently. |
 | `basal` | keep `1 - f` of a positive score once per evaluation, as a living body's idle cost. | **experimental (no verdict yet).** Evidence: best of six by eye on flat ground; the terrain version was clean but weak; the planned long run never ran. |
 | `fall_zero` | an episode that ends in a fall earns no progress credit. | **experimental (no verdict yet)**. Evidence: queued, no result yet. |
 

@@ -42,6 +42,7 @@ def _check(got, ref):
         assert g.fell == r.fell, (i, g.fell, r.fell)
         assert g.unstable == r.unstable, (i, g.unstable, r.unstable)
         assert abs(g.energy - r.energy) <= 0.02 + 0.05 * r.energy, (i, g.energy, r.energy)
+        assert abs(g.load - r.load) <= 0.02 + 0.05 * r.load, (i, g.load, r.load)
         assert abs(g.duty - r.duty) <= 0.1, (i, g.duty, r.duty)
         assert abs(g.height - r.height) <= 0.03, (i, g.height, r.height)
         assert abs(g.tilt - r.tilt) <= 0.05, (i, g.tilt, r.tilt)

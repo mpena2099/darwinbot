@@ -71,6 +71,7 @@ in `sim.py` and `sim_gpu.py`.
 | `servo_ground` | every episode: `- 0.1 * servo_ground`, the share of control ticks a servo housing touches the ground |
 | `body_ground` | every episode: `- 0.2 * body_ground`, the share of control ticks any body geom touches the ground (every robot geom except a whole foot or wheel module and the tip and cap of a free link end; skid, caster, tail, spike and segment plates count as body) |
 | `energy_abs` | every episode: `- 0.05 * energy / (1 kg * g)`, the servo work against a fixed 1 kg instead of the robot's own mass |
+| `electric` | every episode: `- 0.005 * electrical energy / (m * g)` takes the place of the mechanical energy term. The electrical energy follows the current model of `power.py`: every servo draws its idle current all the time and up to its stall current in proportion to its torque, so holding a load costs as much as moving it |
 | `fall_zero` | an episode that fell earns no progress credit (`up(progress)`, `up(abs(yaw))` and the half-speed credit); `FALL_PENALTY` still applies |
 
 After a change to the rules or the code, `python experiments/rescore_archive.py

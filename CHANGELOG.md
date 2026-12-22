@@ -9,6 +9,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 
 - `gap` for every environment with an obstacle (`--terrains "steps:gap=0.05"`) starts each robot that far from the first one, whatever its size, and the preset `near` does so for `terrain`: slow robots met the obstacles late or not at all. Experimental, off by default (#178).
+- Score rule `electric` (`--rules electric`): charges the electrical energy of the servos in place of their mechanical work, so holding a load is no longer free; new metric `Metrics.load`. Experimental, off by default (#179).
+
+### Fixed
+
+- `--device gpu` (MJX) exhausted the memory of the machine with jaxlib 0.6.2, the last one for Python 3.10: one compiler pass never finished on the episode loop. `sim_gpu.py` turns that pass off, and an episode compiles and runs in about 4 GB (#179).
+- MJX evaluated every pair of the robot's parts, thousands of them, at every step. It now keeps the 128 nearest pairs and contacts of each type (#179).
 
 ## [0.5.1] - 2026-12-22
 

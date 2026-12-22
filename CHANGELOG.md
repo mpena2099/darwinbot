@@ -22,8 +22,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
-- Export with the MG996R kit: the bill of materials, the assembly guide and the power report named the STS3215 on a 3S pack, which would feed 11.1 V to 6 V servos. They now list the MG996R servos (180 degree and continuous rotation), the 2S pack and the 6 V regulator, and `control.json` carries `"driver": "pwm"` with PCA9685 channels from 0 (#PRNUM).
-- `make_readme_figures.py` and `terrain_sheet.py` draw a grid whose last row is not full again (#PRNUM).
+- Export with the MG996R kit: the bill of materials, the assembly guide and the power report named the STS3215 on a 3S pack, which would feed 11.1 V to 6 V servos. They now list the MG996R servos (180 degree and continuous rotation), the 2S pack and the 6 V regulator, and `control.json` carries `"driver": "pwm"` with PCA9685 channels from 0 (#172).
+- `make_readme_figures.py` and `terrain_sheet.py` draw a grid whose last row is not full again (#172).
 - MJX (`--device gpu`): MuJoCo MJX has no cylinder-mesh collision, so the model it compiles drops the robot cylinders' self-collision with the mesh parts (they keep their ground contact); the MJX parity tests run again (part of #138).
 - MuJoCo Warp (`--device warp`): a robot whose fall landed on a behaviour sample kept counting every later sample, so its height, tilt, duty and body contact took in the time it lay fallen (part of #138).
 

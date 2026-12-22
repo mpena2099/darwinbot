@@ -298,7 +298,10 @@ def _bad_state(qacc, qvel) -> bool:
 
 class Episode:
     def __init__(self, morph: Morphology, terrain: Terrain,
-                 seconds: float = EPISODE_SECONDS, payload: float = 0.0):
+                 seconds: float = EPISODE_SECONDS, payload: float = 0.0,
+                 buildable: Optional[bool] = None):
+        """buildable: the answer for this body when another Episode of it has
+        already computed it (the check does not depend on the terrain)."""
         xml, self.layout = build_mjcf(morph, terrain.assets, terrain.world,
                                       payload=payload,
                                       ground_z=terrain.spawn_z,
@@ -313,7 +316,8 @@ class Episode:
         self.torso = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "torso")
         self.mass  = float(self.model.body_subtreemass[self.torso])
         self.hold  = control_hold(self.model.opt.timestep)
-        self.buildable = is_buildable(self.model, morph) and not violations(morph)
+        self.buildable = (is_buildable(self.model, morph) and not violations(morph)
+                          if buildable is None else buildable)
         self.reach = morph.max_reach
         self._robot = self.model.geom_contype == 2
         self._tgeoms, self._twheel = terminal_geoms(self.model, morph)

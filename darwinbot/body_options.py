@@ -103,15 +103,15 @@ def _num(value: float) -> str:
 def _int(name: str, text: str) -> int:
     try:
         return int(text)
-    except ValueError:
-        raise ValueError(f"bad value '{text}' for {name}, expected a whole number")
+    except ValueError as err:
+        raise ValueError(f"bad value '{text}' for {name}, expected a whole number") from err
 
 
 def _float(name: str, text: str) -> float:
     try:
         value = float(text)
-    except ValueError:
-        raise ValueError(f"bad value '{text}' for {name}, expected a number")
+    except ValueError as err:
+        raise ValueError(f"bad value '{text}' for {name}, expected a number") from err
     if value <= 0:
         raise ValueError(f"bad value '{text}' for {name}, expected a positive number")
     return value

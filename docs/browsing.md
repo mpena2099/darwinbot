@@ -86,6 +86,13 @@ placeholders, and the HTML tags inside a value. The next run of `browse.py`
 picks the file up, and `tests/test_browse.py` fails if a file has other keys
 than `en.json`.
 
+## Screen the robots before reviewing them
+
+`python experiments/critic.py --archive a.pkl --top 20 --json defects.json`
+prints a numeric defect report for the best 20 robots (useless, heavy, one
+side, drags, unstable, still), so you look only at robots without serious
+defects. `--types` takes named robots instead of `--top`.
+
 ## Continue with the chosen robots
 
 Pick the robots and copy the command from the top of the page, or write it by
@@ -96,6 +103,8 @@ python experiments/showcase.py --archive checkpoints/archive.pkl \
   --types 8servos-mid-trot-17,4servos-low-roll-3 --out showcase/
 ```
 
-`experiments/showcase.py` polishes, prunes, validates, checks the assembly,
-records a snapshot and exports each robot. See
+`experiments/showcase.py` prunes, validates, checks the assembly, records a
+snapshot and exports each robot. `--polish` adds a longer controller search
+first; it rarely helps a robot straight from training, and pays after a change of
+physics, such as a servo profile measured on the bench. See
 [Exporting a robot](exporting.md) for what an export package contains.

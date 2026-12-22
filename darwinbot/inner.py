@@ -28,10 +28,10 @@ import numpy as np
 
 from darwinbot import randomize
 
-from darwinbot.controller import (AMP1, AMP2, CTRL_LENGTH, CTRL_PER_NODE, OFFSET,
-                                 active_genes, node_base, random_controller)
+from darwinbot.controller import (CTRL_LENGTH, CTRL_PER_NODE,
+                                 active_genes, random_controller)
 from darwinbot.fitness import UNSTABLE_SCORE, aggregate, commands, task_score
-from darwinbot.morphology import BLOCK_GENES, MAX_NODES, Morphology, decode, encode
+from darwinbot.morphology import BLOCK_GENES, MAX_NODES, Morphology, decode, encode, violations
 from darwinbot.sim import (COT_MAX, EPISODE_SECONDS, Behaviour, Episode, Metrics,
                            cost_of_transport)
 from darwinbot.terrain import Terrain, flat
@@ -63,7 +63,7 @@ def evaluate(episodes: Sequence[Episode], ctrl: np.ndarray, variants=None,
             collect.append([[ms] for ms in runs])
         return aggregate(scores), scores, [ms[0] for ms in runs]
     metrics, scores, every = [], [], []
-    for ep, vs in zip(episodes, variants):
+    for ep, vs in zip(episodes, variants, strict=True):
         runs = [[ep.run(ctrl, v, *c) for c in cmds] for v in vs]
         every.append(runs)
         metrics.append(runs[0][0])
@@ -88,7 +88,7 @@ def behaviour_vector(morph: Morphology, m: Optional[Metrics],
     return vec if np.isfinite(vec).all() else fallback
 
 
-def _unbuildable(morph, ctrl, terrains, mass) -> ControllerResult:
+def _unbuildable(morph, ctrl, terrains, mass=0.0) -> ControllerResult:
     m = Metrics(0.0, 0.0, 0.0, False, True, 0.0, mass)
     return ControllerResult(ctrl.copy(), UNSTABLE_SCORE,
                             [UNSTABLE_SCORE] * len(terrains),
@@ -107,7 +107,9 @@ def cpu_evaluator(morph: Morphology, terrains: Sequence[Terrain], seconds: float
     "first"); it is the same draw, only the others are dropped. episodes: the
     Episodes already built for these terrains (prune reuses them), or None."""
     if episodes is None:
-        episodes = [Episode(morph, t, seconds, payload) for t in terrains]
+        episodes = [Episode(morph, terrains[0], seconds, payload)]
+        episodes += [Episode(morph, t, seconds, payload, episodes[0].buildable)
+                     for t in terrains[1:]]
     var_sets = None
     if variants > 0 and episodes[0].buildable:
         vrng = np.random.default_rng([seed, 1])
@@ -143,85 +145,6 @@ def _focused_stds(morph: Morphology, parent_genes: np.ndarray,
         mark(i)
     return np.array([1.0 if g > 0 and (g - 1) // CTRL_PER_NODE in moved else 0.3
                      for g in active])
-
-
-def stand_genes(morph: Morphology) -> np.ndarray:
-    """Controller indices of the offset gene of every joint (no wheel), in
-    layout order: the only genes the --stand-start pre-search moves."""
-    return np.array([node_base(a.slot) + OFFSET for a in morph.layout()
-                     if a.kind != "wheel"], dtype=int)
-
-
-def standing_controller(morph: Morphology, ctrl: np.ndarray) -> np.ndarray:
-    """A copy of the controller with every joint amplitude at 0, so the body
-    holds the pose its offsets ask for: what the pre-search scores."""
-    out = np.array(ctrl, dtype=float)
-    for a in morph.layout():
-        if a.kind != "wheel":
-            b = node_base(a.slot)
-            out[b + AMP1] = 0.0
-            out[b + AMP2] = 0.0
-    return out
-
-
-def stand_objective(episode: Episode, ctrl: np.ndarray) -> float:
-    """Height times upright of one controller on one episode, 0 if unstable."""
-    m = episode.run(ctrl)
-    return 0.0 if m.unstable else float(m.height * m.upright)
-
-
-def stand_value(morph: Morphology, ctrl: np.ndarray,
-                seconds: float = EPISODE_SECONDS, payload: float = 0.0) -> float:
-    """The stand-start objective of a controller on the nominal flat terrain."""
-    ep = Episode(morph, flat(), seconds, payload)
-    if not ep.buildable:
-        return 0.0
-    return stand_objective(ep, standing_controller(morph, ctrl))
-
-
-def stand_start(morph: Morphology, ctrl: np.ndarray, budget: int,
-                seconds: float = EPISODE_SECONDS, payload: float = 0.0,
-                seed: int = 0, sigma0: float = 0.25):
-    """--stand-start: a short CMA-ES over the joint offsets only, amplitudes
-    held at 0, that maximises torso height times upright on the nominal flat
-    terrain, so a random new body learns to stand before its gait is searched.
-    Returns the controller with the learnt offsets in place (every other gene
-    as it was) and the number of evaluations spent."""
-    out = np.array(ctrl, dtype=float)
-    genes = stand_genes(morph)
-    if budget <= 0 or len(genes) == 0:
-        return out, 0
-    ep = Episode(morph, flat(), seconds, payload)
-    if not ep.buildable:
-        return out, 0
-    fixed = standing_controller(morph, out)
-
-    def ask_score(z):
-        c = fixed.copy()
-        c[genes] = z
-        return stand_objective(ep, c)
-
-    start = out[genes].copy()
-    best_z, best = start, ask_score(start)
-    evals = 1
-    # pycma cannot run in one dimension (its sigma_vec is never sized), so a
-    # body with a single offset gene keeps its start offsets
-    if budget > 1 and len(genes) >= 2:
-        opts = {"bounds": [0.0, 1.0], "maxfevals": budget - 1, "verbose": -9,
-                "seed": int(np.random.default_rng(seed).integers(1, 2**31 - 1))}
-        es = cma.CMAEvolutionStrategy(start, sigma0, opts)
-        while not es.stop():
-            cands = es.ask()
-            losses = []
-            for z in cands:
-                s = ask_score(np.asarray(z, dtype=float))
-                evals += 1
-                losses.append(-s)
-                if s > best:
-                    best, best_z = s, np.array(z, dtype=float)
-            es.tell(cands, losses)
-    out[genes] = best_z
-    return out, evals
 
 
 def optimise_controller(
@@ -296,6 +219,10 @@ def optimise_controller(
     base = np.array(x0, dtype=float) if x0 is not None else random_controller(rng)
     assert base.shape == (CTRL_LENGTH,)
     active = active_genes(morph)
+    if episodes is None and violations(morph):
+        # a rule-breaking body is never simulated: no MJCF is built for it (the
+        # mass in its metrics, which nothing reads, is left at 0)
+        return _unbuildable(morph, base, terrains)
 
     def full(z):
         c = base.copy()
@@ -360,7 +287,7 @@ def optimise_controller(
                     np.stack([w[0] for w in worlds]),
                     np.array([w[2] for w in worlds], dtype=float),
                     None if var_sets is None else [w[1] for w in worlds]))
-            per_terrain = [b.finish(t) for b, t in zip(batches, per_terrain)]
+            per_terrain = [b.finish(t) for b, t in zip(batches, per_terrain, strict=True)]
             out = []
             for i in range(len(ctrls)):
                 scores, metrics = [], []
@@ -444,7 +371,7 @@ def optimise_controller(
         candidates = es.ask()
         losses = []
         cs = [full(np.asarray(z)) for z in candidates]
-        for c, (fit, scores, metrics) in zip(cs, run_many(cs)):
+        for c, (fit, scores, metrics) in zip(cs, run_many(cs), strict=True):
             evals += 1
             if on_eval is not None:
                 on_eval(float(fit))
@@ -464,7 +391,7 @@ def _nominal_flat(morph, terrains, best, variants, seconds, device,
                   payload=0.0) -> Metrics:
     """Metrics of the best controller on flat ground, no randomised variant."""
     if variants == 0:
-        for t, m in zip(terrains, best.metrics):
+        for t, m in zip(terrains, best.metrics, strict=True):
             if t.name == "flat":
                 return m
     if device == "gpu":

@@ -177,7 +177,7 @@ def parse_terrains(spec, types):
     try:
         return [get_terrains(n)[0] for n in names]
     except ValueError as e:
-        raise SystemExit(str(e))
+        raise SystemExit(str(e)) from None
 
 
 def parse_robots(specs, seed):
@@ -199,7 +199,7 @@ def parse_robots(specs, seed):
         try:
             terrain = get_terrains(parts[2] if len(parts) == 3 else "flat")[0]
         except ValueError as e:
-            raise SystemExit(str(e))
+            raise SystemExit(str(e)) from None
         chosen.append((name, archives[path][name]))
         terrains.append(terrain)
     return chosen, terrains
@@ -211,7 +211,7 @@ def make_robots(items, out, seed, types=None, terrains=None, chosen=None):
     terrains = terrains if labelled else [get_terrains("flat")[0]] * len(chosen)
     w, h = 400, 300
     tiles = []
-    for (cell, elite), terrain in zip(chosen, terrains):
+    for (cell, elite), terrain in zip(chosen, terrains, strict=True):
         ep = Episode(morpho.decode(elite.morph), terrain)
         settle(ep, elite.ctrl, 1.5)
         cam = follow_camera(ep, azimuth=135, elevation=-22)
@@ -229,7 +229,8 @@ def make_robots(items, out, seed, types=None, terrains=None, chosen=None):
                              squeeze=False)
     for ax in axes.flat:
         ax.axis("off")
-    for ax, (img, caption) in zip(axes.flat, tiles):
+    # strict=False: the last row of the grid may have empty places
+    for ax, (img, caption) in zip(axes.flat, tiles, strict=False):
         ax.imshow(img)
         ax.set_title(caption, fontsize=10)
     fig.subplots_adjust(left=0.005, right=0.995, top=0.9, bottom=0.005,
@@ -272,7 +273,7 @@ def make_gait(items, out, seed, types=None, terrains=None, seconds=4.0, fps=15,
     terrains = terrains if labelled else [get_terrains("flat")[0]] * len(chosen)
     clips = [_record(c, e, seconds, fps, size, t,
                      f"{c} [{t.name}]" if labelled else None)
-             for (c, e), t in zip(chosen, terrains)]
+             for (c, e), t in zip(chosen, terrains, strict=True)]
     cols = 2
     rows = -(-len(clips) // cols)
     frames = []
@@ -283,7 +284,7 @@ def make_gait(items, out, seed, types=None, terrains=None, seconds=4.0, fps=15,
         frames.append(tile)
     size = frames[0].size
     cell = ", ".join(c + (f" [{t.name}]" if labelled else "")
-                     for (c, _), t in zip(chosen, terrains))
+                     for (c, _), t in zip(chosen, terrains, strict=True))
 
     # One shared palette (built from a mosaic of frames) avoids flicker.
     sample = frames[:: max(1, len(frames) // 6)][:6]
@@ -408,7 +409,7 @@ def make_parts(items, out, seed):
     ax = fig.add_axes([0, 0, 1, 1])
     ax.imshow(img)
     ax.axis("off")
-    for n, px, py, lo, hi in placed:
+    for n, _px, _py, lo, hi in placed:
         size = hi - lo
         i = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, n[:-4])
         # world centre of the mesh box (MuJoCo recentres meshes on compile)

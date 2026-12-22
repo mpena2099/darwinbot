@@ -61,7 +61,7 @@ class Body:
         key = (e, t, v, c)
         objs = self.metrics()
         if key not in objs:
-            row = dict(zip(self._names, (float(x) for x in self._arr[e, t, v, c])))
+            row = dict(zip(self._names, (float(x) for x in self._arr[e, t, v, c]), strict=True))
             row["fell"] = bool(row["fell"])
             row["unstable"] = bool(row["unstable"])
             objs[key] = Metrics(**row)
@@ -336,7 +336,7 @@ def section_l7(bodies):
 def steer_parts(ms):
     """(straight, turn, half) of one terrain; mirrors fitness.task_score."""
     turns = []
-    for m, (c, _) in zip(ms[1:3], fit.commands("steer")[1:3]):
+    for m, (c, _) in zip(ms[1:3], fit.commands("steer")[1:3], strict=True):
         dist = math.hypot(m.dx, m.dy)
         turn = min(fit.TURN_SCALE * min(-c * m.yaw, fit.TURN_CAP), dist)
         s = fit.up(turn, m) - fit.ENERGY_W * m.energy / (m.mass * fit.G)
@@ -368,9 +368,9 @@ def section_l2(bodies):
         p0, a0 = parts(e0)
         p1, a1 = parts(e1)
         chk = fit.task_score([b.m(e1, 0, 0, c) for c in range(4)], "steer")
-        if abs(sum(wi * x for wi, x in zip(w, a1[0, 0])) - chk) > 1e-3:
+        if abs(sum(wi * x for wi, x in zip(w, a1[0, 0], strict=True)) - chk) > 1e-3:
             bad += 1
-        comp.append([wi * (x1 - x0) for wi, x0, x1 in zip(w, p0, p1)])
+        comp.append([wi * (x1 - x0) for wi, x0, x1 in zip(w, p0, p1, strict=True)])
         tot.append(sum(comp[-1]))
     comp, tot = np.array(comp), np.array(tot)
     pos = tot > 1e-9

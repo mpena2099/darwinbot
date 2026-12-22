@@ -10,16 +10,14 @@
 // Wheel: speed = ramp(t) * speed * sign, phase and load ignored.
 // Steering: command c in [-1, 1] scales position amplitudes by
 // clip(1 + c * steer_gain, 0, 2), shifts position offsets by c * steer_shift
-// and shifts wheel speeds by c * steer_shift (clipped to +/-4.71 rad/s).
+// and shifts wheel speeds by c * steer_shift (clipped to +/-wheel_speed,
+// servo_speed when the control file does not set one).
 // Speed: command s in [0, 1] (1 = the gait as evolved), d = 1 - s. Position
 // amplitudes are also scaled by clip(1 - d * speed_gain, 0, 2) and offsets
 // shifted by d * speed_shift; wheel speeds shift by d * speed_shift. The wheel
 // speed is clipped once, after both shifts.
-// Steering and speed are applied before the amplitude speed clip. The default
-// "command" clip mode clips after the commands; "headroom" scales the base
-// amplitudes first by the headroom of the stronger steering side, so a steered
-// joint keeps both sides in proportion, and the usual clip stays as a safety
-// net. Amplitudes are clipped so (amp1 + 2 amp2) * omega <= 4.71 rad/s.
+// Steering and speed are applied before the amplitude speed clip, so the
+// stronger steering side is clipped back to the servo speed. Amplitudes are clipped so (amp1 + 2 amp2) * omega <= 4.71 rad/s.
 // Coupling: a servo with couple_to = p >= 0 and couple_k != 0 feels its
 // partner, and pulls it back with the opposite term. Every rate is taken from
 // the phases at the start of the substep, then the phases advance:
@@ -58,7 +56,6 @@ struct ServoParams {
 
 class Controller {
 public:
-    enum class ClipMode { Command, Headroom };
     static constexpr int kSubsteps = 5;       // 4 ms each at 50 Hz
     static constexpr float kServoSpeed = 4.71f;     // control.json default
     static constexpr float kLoadFullScale = 0.7f;   // control.json default
@@ -68,7 +65,7 @@ public:
                std::vector<ServoParams> servos,
                float load_full_scale = kLoadFullScale,
                float servo_speed = kServoSpeed,
-               ClipMode clip_mode = ClipMode::Command);
+               float wheel_speed = 0.0f);
 
     // One control period: targets from the current phases at t, then
     // kSubsteps explicit-Euler phase steps under the same loads.
@@ -102,7 +99,7 @@ private:
     float dt_;
     float load_full_scale_;
     float servo_speed_;
-    ClipMode clip_mode_;
+    float wheel_speed_;     // wheel top speed; servo_speed when not given
     float time_ = 0.0f;
     float command_ = 0.0f;
     float speed_ = 1.0f;

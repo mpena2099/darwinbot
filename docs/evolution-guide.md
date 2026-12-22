@@ -190,7 +190,7 @@ library). To see the stepping stones: `python experiments/lineage.py`.
 
 **Who becomes a parent.** Instead of drawing parents at random, DarwinBot
 gives more chance to robots that are **isolated** on the map, far from their
-neighbors (`--parent-selection novelty`). This pushes the search toward
+neighbors. This pushes the search toward
 little-explored regions. It is a version of the "novelty search" of Lehman
 and Stanley.
 
@@ -243,8 +243,8 @@ the README). Small trainings take minutes.
    ```
    Watch the `cells` column of the `train.py` log grow with each batch: those
    are the new kinds found (`replay.py --list` prints the types themselves).
-2. **Novelty versus random draw:** repeat with `--parent-selection uniform`
-   and the same `--seed`. How many kinds did each one find?
+2. **Another seed:** repeat the same run with another `--seed`.
+   How many kinds did each one find?
 3. **Change the score:** in `darwinbot/fitness.py`, set `ENERGY_W` to zero
    (free energy). Do the robots get faster? More clumsy?
 4. **See a robot:** `python experiments/replay.py --archive /tmp/exp1/archive.pkl --type <type>`

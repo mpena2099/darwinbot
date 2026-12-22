@@ -15,6 +15,7 @@ printer: bed-220mm
 Each component is a YAML file with the keys of its section, and the numbers carry their source in comments. The shipped ones live in `darwinbot/profiles/<section plural>/`.
 
 - `servos/`: no-load speed, stall torque, the load that reads as `N = 1`, mass, cradle masses (on a plate and at a link), idle and stall current, joint friction, armature and gain, wheel gain, the simulation box, and the housing and horn measures that `parts.py` and the exporter use (body size, output axis offset, clearance, tapped holes, bolt circle).
+  Four servo keys are optional, and a profile without them is the STS3215: `load_feedback` (`false` for a servo that reports no load, which sets every joint's `sigma` to 0), `travel` (a ± limit in rad on every joint, 0 keeps the per-axis defaults), `wheel_speed` (a wheel module's top speed, 0 uses `speed`) and `wheel_deadband` (the share of `wheel_speed` under which a wheel command does not turn the wheel, as on a continuous-rotation hobby servo).
 - `batteries/`: capacity, C rating and voltage.
 - `electronics/`: mass, current and footprint of the board and pack, plus the board itself: its BOM name and note, the hole pattern in the torso plate, the hole diameter and the screw size.
 - `materials/`: densities, PLA strength, the safety factor on link bending and the friction factor of hard plastic on the floor.
@@ -62,6 +63,10 @@ python tools/kaggle/islands.py ... --profile my-kit.yaml
 ```
 
 `DARWINBOT_PROFILE=my-kit.yaml` does the same for any command. The kit's name (its file name without the extension) is what the logs show. The islands tool resolves the kit locally and sends the whole resolved profile to the Kaggle kernels, so the components next to your kit reach them.
+
+## The MG996R kit
+
+`--profile darwinbot/profiles/kits/mg996r.yaml` trains with a cheap PWM hobby servo: the TowerPro MG996R at 6 V on its joints and its continuous-rotation version on the wheels, a 2S pack through a 6 V regulator and an ESP32 with a PCA9685 PWM driver. The MG996R reports nothing back, so load feedback is off. Its numbers come from the datasheet, the standard-size servo class and shop listings, not yet from a bench or a caliper; the case-screw pattern is an estimate, and the cradle keeps the STS3215 shape with a cap on both faces, so the back cap needs a printed pivot. An export lists this kit's own servos, pack and regulator, and its `control.json` carries `"driver": "pwm"`, with PCA9685 channels in place of bus IDs. The robots evolved with it are in [Results](results.md#the-mg996r-robots-v050). Train and compare with this kit, but do not print one of its robots until the measures are confirmed.
 
 ## Checking a kit
 

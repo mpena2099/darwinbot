@@ -8,9 +8,11 @@ Format 3 adds the two steering genes to format 2, format 4 the two speed genes,
 format 5 the coupling of each joint to its partner (couple_to, couple_k,
 couple_lag). Files still carry the amplitudes and offsets without either
 command; the firmware applies the steering and speed commands and only then the
-servo speed clip. The optional top-level clip_mode says whether the clip runs
-after the commands ("command", the default) or on the base amplitudes first
-("headroom").
+servo speed clip. An older file may name an optional top-level clip_mode;
+"command" still reads, the removed "headroom" is refused, and files written now
+leave the field out. The optional wheel_speed
+is a wheel module's top speed; files without it use servo_speed, and an absent
+driver means the STS3215 bus.
 
 No dependency on morphology or builder: it takes the actuator layout, the
 controller parameters and the joint limits as plain data.
@@ -19,12 +21,14 @@ controller parameters and the joint limits as plain data.
 import json
 import math
 
-from darwinbot import controller
-from darwinbot.controller import CONTROL_DT, LOAD_FULL_SCALE, RAMP_TIME, SERVO_SPEED
+from darwinbot.controller import (CONTROL_DT, LOAD_FEEDBACK, LOAD_FULL_SCALE, RAMP_TIME,
+                                  SERVO_SPEED, WHEEL_SPEED)
 
 FORMAT = 5
 CONTROL_HZ = round(1 / CONTROL_DT)   # same as the simulation
 ZERO = 2048
+DRIVER = "bus" if LOAD_FEEDBACK else "pwm"   # a servo that reports no load is a PWM one
+CLIP_MODES = ("command",)   # "headroom" was removed in v0.5.0 (C8)
 
 _STEER_KEYS = ("steer_gain", "steer_shift")
 _SPEED_KEYS = ("speed_gain", "speed_shift")
@@ -42,7 +46,7 @@ _TOP_KEYS = ("format", "robot", "fitness", "control_hz", "ramp_time", "frequency
 def make_control_file(robot_name, fitness, layout, params, joint_ranges, signs=None,
                       control_hz=CONTROL_HZ, ramp_time=RAMP_TIME,
                       load_full_scale=LOAD_FULL_SCALE, servo_speed=SERVO_SPEED,
-                      clip_mode=None) -> dict:
+                      wheel_speed=WHEEL_SPEED, driver=DRIVER) -> dict:
     """
     Build the control dict. layout items are (slot, kind, axis) in servo order
     (morphology.Actuator), params is controller.Params and signs the mounting
@@ -50,15 +54,14 @@ def make_control_file(robot_name, fitness, layout, params, joint_ranges, signs=N
     per axis or one (lo, hi) per servo in layout order (None for a wheel).
     load_full_scale is the fraction of the
     servo maximum torque that the simulation treats as N = 1, servo_speed the
-    no-load speed (rad/s) the amplitude and wheel clips use, clip_mode the
-    controller's clip mode (default: the one currently set).
+    no-load speed (rad/s) the joint amplitude clip uses, wheel_speed the top
+    speed of a wheel module (rad/s). driver "bus" numbers the servos 1..n (bus
+    IDs) and leaves the field out; "pwm" writes it and numbers them 0..n-1, the
+    PCA9685 channels. The file is always the command clip mode.
     """
-    clip_mode = controller.CLIP_MODE if clip_mode is None else clip_mode
-    if clip_mode not in controller.CLIP_MODES:
-        raise ValueError(f"clip_mode must be one of {controller.CLIP_MODES}, "
-                         f"got {clip_mode!r}")
     servos = []
     n = len(layout)
+    first = 0 if driver == "pwm" else 1
     partner = getattr(params, "partner", None)
     partner = [-1] * n if partner is None else partner
     couple_k = getattr(params, "couple_k", None)
@@ -69,7 +72,7 @@ def make_control_file(robot_name, fitness, layout, params, joint_ranges, signs=N
         name = f"s{slot}_{axis}"
         sign = 1 if signs is None else int(signs[i])
         if kind == "wheel":
-            servos.append({"id": i + 1, "name": name, "mode": "wheel",
+            servos.append({"id": i + first, "name": name, "mode": "wheel",
                            "speed": float(params.offset_base[i]), "sign": sign,
                            "steer_gain": float(params.steer_gain[i]),
                            "steer_shift": float(params.steer_shift[i]),
@@ -83,7 +86,7 @@ def make_control_file(robot_name, fitness, layout, params, joint_ranges, signs=N
                 lo, hi = -float(joint_ranges[axis]), float(joint_ranges[axis])
             else:                                   # one (lo, hi) per servo
                 lo, hi = (float(v) for v in joint_ranges[i])
-            servos.append({"id": i + 1, "name": name, "mode": "position",
+            servos.append({"id": i + first, "name": name, "mode": "position",
                            "amp1": float(params.amp1_base[i]),
                            "phase1": float(params.phase1[i]),
                            "offset": float(params.offset_base[i]),
@@ -102,9 +105,10 @@ def make_control_file(robot_name, fitness, layout, params, joint_ranges, signs=N
          "control_hz": control_hz, "ramp_time": ramp_time,
          "load_full_scale": float(load_full_scale),
          "servo_speed": float(servo_speed),
+         "wheel_speed": float(wheel_speed),
          "frequency": float(params.omega) / (2 * math.pi), "servos": servos}
-    if clip_mode == "headroom":
-        d["clip_mode"] = "headroom"
+    if driver != "bus":
+        d["driver"] = driver
     return d
 
 
@@ -123,6 +127,7 @@ def read_control_file(path) -> dict:
     _validate(d)
     d.setdefault("load_full_scale", LOAD_FULL_SCALE)    # optional fields
     d.setdefault("servo_speed", SERVO_SPEED)
+    d.setdefault("wheel_speed", d["servo_speed"])       # older files: no wheel top speed
     for s in d["servos"]:                               # older formats lack the genes
         for k in _STEER_KEYS + _SPEED_KEYS:
             s.setdefault(k, 0.0)
@@ -165,10 +170,17 @@ def _validate(d) -> None:
     _finite(speed, "servo_speed")
     if not speed > 0:
         raise ValueError(f"servo_speed must be a positive number, got {speed!r}")
+    wheel = d.get("wheel_speed", speed)
+    if isinstance(wheel, bool) or not isinstance(wheel, (int, float)) or not wheel > 0:
+        raise ValueError(f"wheel_speed must be a positive number, got {wheel!r}")
+    driver = d.get("driver", "bus")
+    if driver not in ("bus", "pwm"):
+        raise ValueError(f"driver must be 'bus' or 'pwm', got {driver!r}")
     clip = d.get("clip_mode", "command")
-    if clip not in controller.CLIP_MODES:
-        raise ValueError(f"clip_mode must be one of {controller.CLIP_MODES}, "
-                         f"got {clip!r}")
+    if clip not in CLIP_MODES:
+        raise ValueError(f"clip_mode {clip!r} is no longer supported; "
+                         "export the robot again")
+    lo_id, hi_id = (0, 15) if driver == "pwm" else (1, 253)
     ids = set()
     n = len(d["servos"])
     for s in d["servos"]:
@@ -187,8 +199,9 @@ def _validate(d) -> None:
                 raise ValueError(f"servo {s.get('id')!r} missing field '{k}'")
             if k not in ("id", "name", "mode"):
                 _finite(s[k], f"servo {s.get('id')!r} {k}")
-        if s["id"] in ids or not 1 <= s["id"] <= 253:
-            raise ValueError(f"servo id {s['id']!r} duplicated or outside 1..253")
+        if s["id"] in ids or not lo_id <= s["id"] <= hi_id:
+            raise ValueError(f"servo id {s['id']!r} duplicated or outside "
+                             f"{lo_id}..{hi_id}")
         ids.add(s["id"])
         if s["sign"] not in (-1, 1):
             raise ValueError(f"servo {s['id']!r} sign must be -1 or 1, got {s['sign']!r}")

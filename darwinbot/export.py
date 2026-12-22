@@ -24,7 +24,7 @@ import numpy as np
 from darwinbot import builder, dims, hardware, power
 from darwinbot import morphology as morpho
 from darwinbot import urdf
-from darwinbot.control_file import make_control_file, write_control_file
+from darwinbot.control_file import DRIVER, make_control_file, write_control_file
 from darwinbot.controller import Controller, couple_partners
 from darwinbot.fitness import UNSTABLE_SCORE
 from darwinbot.inner import cpu_evaluator
@@ -332,7 +332,7 @@ def segment_parts(morph):
         if n.kind == "segment":
             mounts = out.setdefault((_mm(n.length), _mm(n.width)), [])
             for m in segment_mounts_mm(morph, i):
-                if all(max(abs(a - b) for a, b in zip(m, k)) > 0.5
+                if all(max(abs(a - b) for a, b in zip(m, k, strict=True)) > 0.5
                        for k in mounts):
                     mounts.append(m)
     return out
@@ -466,7 +466,14 @@ def bom_rows(morph):
     (links, wheels, feet, elbows, springs, tails, skids, spikes,
      casters, cradles, wedges) = part_counts(morph)
     torso, splices = _torso_names(morph)
-    rows = [("Feetech STS3215 servo, 12 V (C018)", n, "bus servo, ID 1..%d" % n)]
+    if DRIVER == "pwm":
+        n_wheels = sum(a.kind == "wheel" for a in morph.layout())
+        rows = [("MG996R servo, 180 degree", n - n_wheels, "PWM servo at 6 V, for the joints")]
+        if n_wheels:
+            rows.append(("MG996R servo, continuous rotation (360 degree)", n_wheels,
+                         "PWM servo at 6 V, for the wheels"))
+    else:
+        rows = [("Feetech STS3215 servo, 12 V (C018)", n, "bus servo, ID 1..%d" % n)]
     size = torso_size_mm(morph)
     rows += [(name, 1, f"PLA, {size[0]:.0f} x {size[1]:.0f} mm") for name in torso]
     sizes = Counter((_mm(s.length), _mm(s.width))
@@ -526,8 +533,16 @@ def bom_rows(morph):
     rows.append((hardware.ELECTRONICS.board_name, 1, hardware.ELECTRONICS.board_note))
     rows.append(("M2 x 6 screw", 8 * n,
                  "four into each tapped face of every servo, through its cradle"))
-    rows += [("3S LiPo battery 11.1 V", 1, "1000 to 1500 mAh, feeds the servos directly"),
-             ("Step-down regulator", 1, "from 12.6 V to the board supply")]
+    if DRIVER == "pwm":
+        rows += [("2S LiPo battery 7.4 V", 1,
+                  f"{1000 * hardware.BATTERY.capacity_ah:.0f} mAh, never wired straight to "
+                  "the servos: they take 6 V"),
+                 ("6 V regulator (UBEC)", 1,
+                  "feeds every servo, so it must carry the 1 s peak current of the "
+                  "Power section of assembly.md; several can share the servos")]
+    else:
+        rows += [("3S LiPo battery 11.1 V", 1, "1000 to 1500 mAh, feeds the servos directly"),
+                 ("Step-down regulator", 1, "from 12.6 V to the board supply")]
     for length, (q, what) in sorted(screws.items()):
         rows.append((f"M3 x {length} screw", q, what))
     rows.append(("M3 nut", sum(q for q, _ in screws.values()),
@@ -556,11 +571,11 @@ def screw_counts(morph, elbows, springs, splices):
                 "cradle on torso")
     for q in risers(morph).values():
         add(PLATE_T + RISER_FLANGE_T, 4 * q, "riser on torso")
-    for (dist, angle, width, thick, axis), q in elbows.items():
+    for (_dist, _angle, _width, thick, _axis), q in elbows.items():
         add(2 * thick + TONGUE_T, 4 * q, "elbow on link")
-    for (width, blade), q in springs.items():
+    for (_width, blade), q in springs.items():
         add(2 * max(6, blade), 8 * q, "spring blocks")
-    for span, q in splices.items():
+    for _span, q in splices.items():
         add(2 * PLATE_T, 4 * q, "torso splice")
     if board_screws_are_m3():
         add(PLATE_T, len(hardware.hole_points(hardware.ELECTRONICS.holes)),
@@ -652,11 +667,14 @@ def servo_signs(morph, layout):
 
 def _write_assembly(morph, ctl, layout, out_dir):
     w, h = torso_size_mm(morph)
+    pwm = ctl.get("driver") == "pwm"
     lines = [f"# Assembly: {ctl['robot']}", "",
              f"Torso plate bounding box: {w:.0f} x {h:.0f} mm.", "",
+             "Plug each servo into the PCA9685 channel of the table. The servos take 6 V "
+             "from the regulator, never the battery voltage." if pwm else
              "Set each servo ID on the bus before mounting (one servo at a time).", "",
-             "| Servo ID | Node slot | Position | Axis | Link | Sign | Mount |", "|---|---|---|---|---|---|---|"]
-    for s, act in zip(ctl["servos"], layout):
+             f"| {'Channel' if pwm else 'Servo ID'} | Node slot | Position | Axis | Link | Sign | Mount |", "|---|---|---|---|---|---|---|"]
+    for s, act in zip(ctl["servos"], layout, strict=True):
         n = morph.nodes[act.slot]
         link = (f"{_mm(n.length)} mm"
                 if act.kind == "joint" and n.kind == "joint" else "-")
@@ -688,7 +706,11 @@ def _write_assembly(morph, ctl, layout, out_dir):
               "uses -1 where the original uses 1). A positive control value then turns the",
               "joint by the right hand rule about that axis, and wheels roll forward.",
               "If a joint moves the wrong way, flip its sign in control.json.", "",
-              "## Calibration", "",
+              "## Calibration", ""]
+    lines += ["These servos report no position, so `zero` in control.json is not used. Send",
+              "each joint a 1500 us pulse (0 rad), then screw its horn on with the link in",
+              "the straight rest pose (in line with the slot it hangs from). A wheel servo",
+              "must stand still at 1500 us: trim its potentiometer until it does.", ""] if pwm else [
               "control.json ships with zero = 2048 for every position servo. With the robot",
               "in its straight rest pose (every link in line with the slot it hangs from),",
               "read each servo position in the firmware calibration mode and write it to",
@@ -707,7 +729,7 @@ def _write_organic(morph, out_dir) -> dict:
     links, _, _, elbows = part_counts(morph)[:4]
     ratios = {}
     for (length, width, thick, profile, bend, axis, foot, tip,
-         elbow), q in sorted(links.items(), key=lambda kv: str(kv[0])):
+         elbow), _q in sorted(links.items(), key=lambda kv: str(kv[0])):
         if axis or foot or tip or has_elbows(elbow):
             continue
         name = f"{link_name(profile, bend, length, width, thick)}.stl"
@@ -737,7 +759,7 @@ def _write_stls(morph, out_dir):
         casters, cradles, wedges = part_counts(morph)
     torso, splices = _torso_names(morph)
     tiles = parts.torso_tiles(torso_polygon_mm(morph), mount_positions_mm(morph))
-    for name, tile in zip(torso, tiles):
+    for name, tile in zip(torso, tiles, strict=True):
         out(name, tile)
     for (length, width), mounts in sorted(segment_parts(morph).items()):
         half = [(length / 2, 0), (length / 2, width / 2), (0, width / 2),

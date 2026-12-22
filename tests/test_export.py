@@ -336,7 +336,7 @@ def test_face_mounts_export(tmp_path):
 
 def _rolled_hips(roll_deg):
     m = mo.template(2)
-    for i, n in m.nodes.items():
+    for _i, n in m.nodes.items():
         if n.parent == 0:
             n.rot = np.radians(roll_deg)
     return m

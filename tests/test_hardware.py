@@ -1,4 +1,5 @@
 import copy
+import json
 import os
 import pickle
 import subprocess
@@ -45,7 +46,7 @@ def test_default_kit_resolves_to_the_old_single_file_profile():
     assert list(d) == ["servo", "battery", "electronics", "material", "printer"]
     assert d == hardware.PROFILE and hardware.NAME == "default"
     assert d["servo"]["speed"] == 4.71 and d["servo"]["tap_x"] == [5.0, -19.5]
-    assert d["servo"]["box"] == [0.045, 0.025, 0.035] and len(d["servo"]) == 31
+    assert d["servo"]["box"] == [0.045, 0.025, 0.035] and len(d["servo"]) == 31 + len(hardware.SERVO_DEFAULTS)
     assert d["battery"] == {"capacity_ah": 1.2, "c_rating": 20.0, "volts": 11.1}
     assert d["electronics"] == {
         "mass": 0.17, "current_a": 0.15, "box": [0.10, 0.06],
@@ -241,3 +242,83 @@ def test_merge_accepts_profiles_that_differ_only_by_default_electronics_keys():
     b.profile["electronics"]["mass"] += 0.1
     with pytest.raises(ValueError, match="profile"):
         evolve.merge([a, b])
+
+
+MG996R = os.path.join(ROOT, "darwinbot", "profiles", "kits", "mg996r.yaml")
+
+
+def test_mg996r_kit_loads_and_turns_off_load_feedback():
+    code = ("import numpy as np\n"
+            "from darwinbot import builder, controller as co, hardware, morphology as mo\n"
+            "assert hardware.NAME == 'mg996r' and not co.LOAD_FEEDBACK\n"
+            "assert co.SERVO_SPEED == 7.48 and co.WHEEL_SPEED == 6.0\n"
+            "assert max(builder.JOINT_RANGE.values()) <= hardware.SERVO.travel\n"
+            "p = co.Params(np.full(co.CTRL_LENGTH, 0.95), mo.template(2).layout())\n"
+            "assert np.all(p.sigma == 0.0)\n")
+    r = _run(MG996R, code)
+    assert r.returncode == 0, r.stderr[-800:]
+
+
+def test_mg996r_export_names_its_own_servos_and_pack(tmp_path):
+    """The kit's servos take 6 V: no STS3215 or 3S pack in anything a builder reads."""
+    out = tmp_path / "robot"
+    code = ("import json, types\n"
+            "import numpy as np\n"
+            "from darwinbot import controller as co, morphology as mo\n"
+            "from darwinbot.export import export_robot\n"
+            "m = mo.template(2)\n"
+            "i = max(m.nodes) + 1\n"
+            "m.nodes[i] = mo.Node(i, 'wheel', 0, 3, 0)\n"
+            "e = types.SimpleNamespace(morph=mo.encode(m), fitness=0.0,\n"
+            "                          ctrl=np.full(co.CTRL_LENGTH, 0.5))\n"
+            "n = mo.decode(e.morph).layout()\n"
+            f"export_robot(e, {str(out)!r}, 'cheap', stl=False)\n"
+            "print(len(n), sum(a.kind == 'wheel' for a in n))\n")
+    r = _run(MG996R, code)
+    assert r.returncode == 0, r.stderr[-800:]
+    n, wheels = map(int, r.stdout.split()[-2:])
+    assert wheels >= 1
+    text = (out / "bom.md").read_text() + (out / "assembly.md").read_text()
+    for wrong in ("STS3215", "3S", "11.1 V", "12.6 V", "on the bus", "2048"):
+        assert wrong not in text, wrong
+    assert f"| MG996R servo, 180 degree | {n - wheels} |" in text
+    assert f"| MG996R servo, continuous rotation (360 degree) | {wheels} |" in text
+    assert "2S LiPo battery 7.4 V" in text and "6 V regulator (UBEC)" in text
+    ctl = json.loads((out / "control.json").read_text())
+    assert ctl["driver"] == "pwm"
+    assert [s["id"] for s in ctl["servos"]] == list(range(n))
+
+
+def test_old_servo_profile_gets_the_sts3215_defaults(tmp_path):
+    def m(d):
+        for key in hardware.SERVO_DEFAULTS:
+            d["servo"].pop(key, None)
+    r = _run(_write(tmp_path, m),
+             "from darwinbot import controller as co;"
+             "print(co.LOAD_FEEDBACK, co.WHEEL_SPEED == co.SERVO_SPEED, co.WHEEL_DEADBAND)")
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.split() == ["True", "True", "0.0"]
+
+
+def test_travel_caps_the_joint_ranges(tmp_path):
+    def m(d):
+        d["servo"]["travel"] = 1.0
+    r = _run(_write(tmp_path, m), "from darwinbot import builder; print(builder.JOINT_RANGE)")
+    assert r.returncode == 0, r.stderr
+    assert eval(r.stdout) == {"yaw": 0.9, "pitch": 1.0, "roll": 0.9}
+
+
+def test_wheel_deadband_stops_slow_wheel_commands(tmp_path):
+    def m(d):
+        d["servo"]["wheel_deadband"] = 0.5
+    code = ("import numpy as np\n"
+            "from darwinbot import controller as co, morphology as mo\n"
+            "lay = mo.template(2, wheels=True).layout()\n"
+            "w = [a for a, act in enumerate(lay) if act.kind == 'wheel']\n"
+            "assert w\n"
+            "slow = co.Params(np.full(co.CTRL_LENGTH, 0.6), lay)\n"
+            "fast = co.Params(np.full(co.CTRL_LENGTH, 0.95), lay)\n"
+            "assert np.all(slow.offset[w] == 0.0), slow.offset[w]\n"
+            "assert np.all(np.abs(fast.offset[w]) >= 0.5 * co.WHEEL_SPEED)\n")
+    r = _run(_write(tmp_path, m), code)
+    assert r.returncode == 0, r.stderr[-800:]

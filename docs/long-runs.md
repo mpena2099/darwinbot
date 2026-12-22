@@ -29,9 +29,8 @@ pip install -e ".[gpu]"
 python experiments/train.py --device gpu --popsize 128
 ```
 
-Training with `--device gpu` or `--device warp` is refused for now: the GPU
-simulators do not yet simulate the coupled oscillators that every controller
-carries. Use the CPU until they do.
+`python experiments/benchmark.py --cache FILE` measures this machine and saves
+the pick that `train.py --device auto` then reuses.
 
 On the GPU, bodies are optimised one at a time and `--workers` is ignored (one
 device, and forking with CUDA does not work). `--popsize` defaults to 64 on the
@@ -119,15 +118,9 @@ and off by default, so a plain run is unchanged. The search options are stored i
 
 Search options (`Archive.search`):
 
-- `--parent-selection novelty|novelty-rank|uniform`: how parents are drawn.
-  `novelty` (default) draws by novelty. `novelty-rank` multiplies novelty by the
-  objective rank, so good robots are drawn more often. `uniform` ignores both.
 - `--protect-new FACTOR`: multiplies the inner-loop budget of a child whose body
   changed a lot (a graft, two changed slots, or an added or removed node). Default
   1.0 (off).
-- `--novel-class FACTOR`: multiplies the inner-loop budget of a child whose body
-  class (legs, wheels, servo band, segments, passive parts) has no elite with
-  objective above 0.3 yet. Default 1.0 (off).
 - `--mirror-ctrl`: a mutation that copies or mirrors a limb gives its new slots the
   controller genes of the source limb, half a cycle later, with the steering sign
   swapped for a mirror. Off.
@@ -136,29 +129,16 @@ Search options (`Archive.search`):
 - `--reeval N`: every N batches, the best 20 elites are scored again on fresh
   terrain seeds. Their objective becomes the mean of the stored value and all
   re-scores. Default 0 (off).
-- `--dns K`: hybrid Dominated Novelty Search. Parents come from a separate
-  population of at most K robots, kept by dominated novelty above a quality floor
-  (objective > 0 and straight progress > 0.05 m). The normal archive still takes
-  every robot. Default 0 (off).
-- `--stand-start N`: before a new body's gait search, a short CMA-ES over its joint
-  offsets (amplitudes at 0) maximises torso height times upright on flat ground.
-  The N evaluations count toward the body's budget. Off by default; no effect in
-  gate r6a.
-- `--clip-mode command|headroom`: where the servo speed clip runs. `command`
-  (default) clips after the steering and speed commands. `headroom` scales the base
-  amplitudes first, so the stronger steering side keeps its proportion. The mode
-  is also written to the control file.
-- `--axes default|body|r1|c300`: the archive descriptors, for new archives only.
-  `default` has five axes. `body` adds the share of ticks the body (any part but the
-  feet and wheels) touches the ground. `r1` has the four release-1 descriptors (no servo count, 500 cells).
-  `c300` has the five default descriptors in 300 cells. Stored as `Archive.axes`.
+- `--axes default|r1`: the archive descriptors, for new archives only.
+  `default` has five axes.
+  `r1` has the four release-1 descriptors (no servo count, 500 cells).
+  Stored as `Archive.axes`.
 
 Score options (`Archive.score`):
 
-- `--basal-mode absolute|relative`: how the basal rule charges the body. `absolute`
-  (default) subtracts the per-servo and per-kg costs. `relative` keeps `1 - f` of a
-  positive score, where `f` is the servo share times the servo count plus the part
-  share times the passive parts, capped at 0.8. The shares are set with
+- `--basal-mode relative`: the only mode. A positive score keeps `1 - f` of it,
+  where `f` is the servo share times the servo count plus the part share times
+  the passive parts, capped at 0.8. The shares are set with
   `--basal-servo-share` (default 0.04) and `--basal-part-share` (default 0.02). It
   has no effect unless the `basal` rule is on (`--rules basal`).
 - `--turn-tight W`: a tight-turn bonus. A turn's credit grows by up to W times as
@@ -169,13 +149,9 @@ Score options (`Archive.score`):
 
 Results so far, judged at equal machine time against the default (r5 gate, 2026-11):
 
-- `--parent-selection novelty-rank`, `--axes c300`, `--clip-mode headroom`, `--dns`
-  and the combined arm (`--mirror-ctrl`, `--face-fix`, `--reeval`, `--protect-new 2`)
-  did not beat the default consistently. The combined arm lost 7 to 34% of the body
-  types.
-- `--novel-class 3` was better in 1 of 6 flat seeds, with a mean of -8%.
-- `--turn-tight 1.0` and `--basal-mode relative` looked better in small tests but
-  have not been run in a long run.
+- the combined arm (`--mirror-ctrl`, `--face-fix`, `--reeval`, `--protect-new 2`)
+  did not beat the default consistently. It lost 7 to 34% of the body types.
+- `--turn-tight 1.0` looked better in small tests but has not been run in a long run.
 
 ## Resuming after a code change
 
@@ -221,8 +197,11 @@ python experiments/validate.py --archive pruned.pkl --type 13servos-mid-trot
 python tools/check_assembly.py --archive pruned.pkl --type 13servos-mid-trot
 ```
 
-The whole chain runs with one command. It refuses an existing `--out` and
-writes `polished.pkl`, `pruned.pkl`, `validate.txt`, `assembly.txt`,
+The whole chain runs with one command. Polish is off by default there: it
+improved no robot straight from training in releases 3 and 4, and `--polish`
+turns it on for a physics change with the body unchanged, such as a measured
+servo profile. It refuses an existing `--out` and writes `polished.pkl` (with
+`--polish`), `pruned.pkl`, `validate.txt`, `assembly.txt`,
 `showcase.snap.pkl` and a `summary.txt` with each robot's score before and after
 polish and prune, its validate verdict and its clash count:
 
@@ -230,7 +209,7 @@ polish and prune, its validate verdict and its clash count:
 python experiments/showcase.py --archive merged.pkl --types 13servos-mid-trot,6servos-low-trot --out showcase --workers 8
 ```
 
-`--skip polish,prune` leaves stages out (the next stage then reads the previous
+`--skip prune` leaves a stage out (the next stage then reads the previous
 stage's archive), and `--budget` sets polish's CMA-ES evaluations.
 `--max-body SHARE` (default `evolve.BODY_SHARE`, 0.5) warns before the chain about
 each robot whose body is on the ground more than that share of the time, and
@@ -243,11 +222,14 @@ from the chain instead.
   polishes one robot; with fewer robots, they go one at a time and each
   generation is scored on all the workers, which gives the same result
   sooner. A 16-servo robot takes about 3.5 hours on one core.
+  `--per-gait crawl,walk,trot` polishes one controller per gait instead of one
+  per robot, and `--sigma` sets the initial CMA-ES step (0.12 by default).
 - `prune.py` removes, one at a time, each part whose removal does not lower
   the score, with a short controller search after each cut. The cuts of a round
   are tried in parallel (`--workers`, default: all CPUs); the result does not
   depend on the number of workers. A pruned robot can change its name (a
-  7-servo trotter became a 6-servo one).
+  7-servo trotter became a 6-servo one). `--tol` is the score share a cut may
+  lose (0.02 by default).
 - `validate.py` passes a robot only when it is robust: mean loss under 30%,
   5th-percentile loss under 60% and fall rate at most 10% on every terrain and
   command, no terrain where it fails to move at all, and no row where the
@@ -270,3 +252,5 @@ Record one before the genome or the physics changes:
 python experiments/snapshot.py --archive pruned.pkl --types 13servos-mid-trot --out showcase.snap.pkl
 python experiments/replay.py --snapshot showcase.snap.pkl --type 13servos-mid-trot
 ```
+
+`--fps` sets the recording frame rate (30 by default).

@@ -76,7 +76,7 @@ def test_face_fix_off_matches_untouched_switch():
     mo.set_face_fix(False)
     again = _mutate_all(bodies, 5, mirror_p=0.3, seed=7)
     assert len(untouched) == len(again)
-    for a, b in zip(untouched, again):
+    for a, b in zip(untouched, again, strict=True):
         np.testing.assert_array_equal(a, b)
 
 

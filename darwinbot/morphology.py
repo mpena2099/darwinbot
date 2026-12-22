@@ -343,7 +343,7 @@ def _half_width(poly: List[Tuple[float, float]], x: float) -> float:
     edge crossings of that x, so a star-shaped contour never puts a face mount
     past its own edge. 0 when the line misses the polygon."""
     ys = []
-    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1], strict=True):
         if (x1 - x) * (x2 - x) <= 0 and x1 != x2:
             ys.append(abs(y1 + (y2 - y1) * (x - x1) / (x2 - x1)))
     return min(ys) if ys else 0.0
@@ -554,7 +554,7 @@ class Morphology:
         box = [(l, 0.0), (l, w), (0.0, w), (-l, w),
                (-l, 0.0), (-l, -w), (0.0, -w), (l, -w)]
         return [(float(factor * x), float(factor * y))
-                for factor, (x, y) in zip(self.contour, box)]
+                for factor, (x, y) in zip(self.contour, box, strict=True)]
 
     def segment_polygon(self, node: Node) -> List[Tuple[float, float]]:
         """The 8 contour vertices of a segment plate in its own frame, with
@@ -777,7 +777,7 @@ def _unscale(v: float, lo: float, hi: float) -> float:
 def _inside(x: float, y: float, poly: List[Tuple[float, float]]) -> bool:
     """Point-in-polygon test (ray casting) for a simple polygon."""
     inside = False
-    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1], strict=True):
         if (y1 > y) != (y2 > y):
             if x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
                 inside = not inside
@@ -1363,7 +1363,7 @@ def _free_servo(morph: Morphology) -> bool:
     """Make room for one more servo without losing a leg: a wheel becomes a
     foot (the limb then counts as a leg), or one joint of a limb that has two
     or more becomes a link."""
-    for i, n in sorted(morph.nodes.items()):
+    for _i, n in sorted(morph.nodes.items()):
         if n.kind == "wheel":
             _to_foot(n)
             return True
@@ -1658,7 +1658,7 @@ def _add_random(morph: Morphology, rng, p: int, s: int) -> Optional[int]:
     kinds = tuple(k for k in TYPE_KINDS if k != "segment")
     probs = [0.45, 0.14, 0.10, 0.18, 0.05, 0.03, 0.02, 0.02, 0.01]
     opts = _body_options()
-    allowed = [(k, w) for k, w in zip(kinds, probs)
+    allowed = [(k, w) for k, w in zip(kinds, probs, strict=True)
                if k not in DISABLED_KINDS and opts.allows(k)
                and not _face_blocked(p, s, k)]
     if not allowed:

@@ -307,7 +307,7 @@ def main(argv=None):
         try:
             wanted = {names[archive.find(t)] for t in a.types.split(",") if t.strip()}
         except ValueError as e:
-            raise SystemExit(f"{e}; see the names with replay.py --list")
+            raise SystemExit(f"{e}; see the names with replay.py --list") from None
 
     rows = []
     for cell, elite in sorted(archive.cells.items(), key=lambda kv: -kv[1].fitness):
@@ -341,7 +341,7 @@ def main(argv=None):
                    Episode(morph, turn_terrain, archive.seconds, archive.payload))
         base = os.path.join(a.out, "clips", row["name"])
         for clip, command, episode in zip(CLIPS, (0.0, -1.0, 1.0),
-                                          (straight_ep, turn_ep, turn_ep)):
+                                          (straight_ep, turn_ep, turn_ep), strict=True):
             path = f"{base}-{clip}.mp4"
             record(episode, elite.ctrl, path, a.seconds, command=command)
             shrink(path, os.path.join(a.out, "clips",

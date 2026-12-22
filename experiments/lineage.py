@@ -93,7 +93,7 @@ def main():
         try:
             cell = archive.find(a.type)
         except ValueError as err:
-            raise SystemExit(str(err))
+            raise SystemExit(str(err)) from None
         steps = chain(archive, archive.cells[cell])
         for b, f, t in steps:
             print(f"batch {b:3d}  fitness {f:6.2f}  {t}")

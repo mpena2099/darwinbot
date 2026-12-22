@@ -259,7 +259,7 @@ def report(morph, records=None, servo_step=None, ctrl=None, walk=False,
         frames = [(np.array(pose[body][0]) + pose[body][1] @ np.array(pos),
                    pose[body][1] @ rot) for _, body, pos, rot, _ in posed]
         items = [(label, _moved(*frame, solid))
-                 for (label, _, _, _, solid), frame in zip(posed, frames)]
+                 for (label, _, _, _, solid), frame in zip(posed, frames, strict=True)]
         boxes = [solid.bounding_box() for _, solid in items]
         for a in range(len(items)):
             for b in range(a + 1, len(items)):

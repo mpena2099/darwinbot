@@ -326,7 +326,7 @@ def _discover():
     t_sent = 1234.5678901
     w_sent = [1000003 + 7919 * i for i in range(len(BLOWUP_WARNINGS))]
     d.time = t_sent
-    for w, s in zip(BLOWUP_WARNINGS, w_sent):
+    for w, s in zip(BLOWUP_WARNINGS, w_sent, strict=True):
         d.warning[w].number = s
     mujoco.mj_forward(m, d)
     base = d._address

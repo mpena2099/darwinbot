@@ -63,15 +63,8 @@ Optional rules (darwinbot/rules.py, off by default, switched on per run with
   slip          every episode: - SLIP_W * Metrics.slip (m/s of sliding feet)
   servo_ground  every episode: - SERVO_GROUND_W * Metrics.servo_ground (share of ticks)
   body_ground   every episode: - BODY_GROUND_W * Metrics.body_ground (share of ticks)
-  walk          steer: the straight progress credit and the turn credit of an
-                episode keep (1 - Metrics.body_ground) of it, nothing when the
-                torso walked the whole episode on the ground
-  torso         steer: as walk, with Metrics.torso_ground (the torso volume, where
-                the electronics sit) instead of body_ground; with both, the larger
   energy_abs    every episode: - ENERGY_ABS_W * energy / (M_REF g), M_REF = 1 kg
-  basal         once per evaluation: - BASAL_PER_SERVO * n_servos
-                - BASAL_PER_KG * mass (kg), the idle draw and the weight carried;
-                --basal-mode relative instead keeps (1 - f) of a positive score,
+  basal         once per evaluation keeps (1 - f) of a positive score,
                 f = servo share * n_servos + part share * passive parts, capped
                 at BASAL_REL_CAP (a non-positive score is left alone)
   fall_zero     an episode that fell: its progress credit (up(progress) or
@@ -242,35 +235,9 @@ def rule_cost(m: Metrics) -> float:
     return c
 
 
-def walk_cut(v: float, m: Metrics) -> float:
-    """Rules `walk` and `torso`: the part of an episode's credit its body
-    (walk, body_ground) or its torso volume (torso, torso_ground) on the ground
-    takes away from a positive credit; the larger share with both, 0 when
-    both are off."""
-    share = 0.0
-    if rules.active("walk"):
-        share = m.body_ground
-    if rules.active("torso"):
-        share = max(share, m.torso_ground)
-    if share == 0.0:
-        return 0.0
-    c = credit(v, m)
-    return c * share if c > 0 else 0.0
-
-
-def basal_cost(ms: Sequence[Metrics]) -> float:
-    """Rule `basal`: what the body costs while it stands still, once per
-    evaluation (every episode of a task runs the same body)."""
-    if not rules.active("basal") or any(m.unstable for m in ms):
-        return 0.0
-    m = ms[0]
-    return rules.BASAL_PER_SERVO * m.n_servos + rules.BASAL_PER_KG * m.mass
-
-
 def basal_factor(ms: Sequence[Metrics]) -> float:
     """Relative `basal`: the share of a positive score the body keeps."""
-    if (not rules.active("basal") or rules.BASAL_MODE != "relative"
-            or any(m.unstable for m in ms)):
+    if not rules.active("basal") or any(m.unstable for m in ms):
         return 1.0
     m = ms[0]
     other = max(m.n_parts - m.n_servos, 0)   # modules with no servo, not the core
@@ -280,10 +247,10 @@ def basal_factor(ms: Sequence[Metrics]) -> float:
 
 
 def apply_basal(s: float, ms: Sequence[Metrics]) -> float:
-    """Rule `basal` on one evaluation's score: absolute cost or relative factor."""
-    if rules.BASAL_MODE == "relative" and rules.active("basal"):
+    """Rule `basal` on one evaluation's score: relative factor of a positive score."""
+    if rules.active("basal"):
         return float(s * basal_factor(ms)) if s > 0 else float(s)
-    return float(s - basal_cost(ms))
+    return float(s)
 
 
 def score(m: Metrics, task: str = "forward") -> float:
@@ -323,7 +290,7 @@ def task_score(ms: Sequence[Metrics], task: str = "forward") -> float:
     if any(m.unstable for m in ms):
         return UNSTABLE_SCORE
     turns = []
-    for m, (c, _) in zip(ms[1:3], commands(task)[1:3]):
+    for m, (c, _) in zip(ms[1:3], commands(task)[1:3], strict=True):
         dist = math.hypot(m.dx, m.dy)
         if rules.active("turn_forward") and m.dx <= 0:
             dist = 0.0
@@ -335,16 +302,16 @@ def task_score(ms: Sequence[Metrics], task: str = "forward") -> float:
         if TURN_TIGHT > 0 and turn > 0:
             angle = max(min(-c * m.yaw, TURN_CAP), 1e-3)
             turn *= 1.0 + TURN_TIGHT * max(0.0, 1.0 - math.hypot(m.dx, m.dy) / angle / TIGHT_R)
-        s = credit(turn, m) - walk_cut(turn, m) - ENERGY_W * m.energy / (m.mass * G) - rule_cost(m)
+        s = credit(turn, m) - ENERGY_W * m.energy / (m.mass * G) - rule_cost(m)
         turns.append(s - FALL_PENALTY if m.fell else s)
     turn = min(turns) if rules.active("worse_turn") else np.mean(turns)
-    full = max(credit(ms[0].progress, ms[0]), 0.0) - walk_cut(ms[0].progress, ms[0])
-    slow = max(credit(ms[3].progress, ms[3]), 0.0) - walk_cut(ms[3].progress, ms[3])
+    full = max(credit(ms[0].progress, ms[0]), 0.0)
+    slow = max(credit(ms[3].progress, ms[3]), 0.0)
     half = (SPEED_ASKED * full - abs(slow - SPEED_ASKED * full)
             - ENERGY_W * ms[3].energy / (ms[3].mass * G) - rule_cost(ms[3]))
     if ms[3].fell:
         half -= FALL_PENALTY
-    straight = score(ms[0], "forward") - walk_cut(ms[0].progress, ms[0])
+    straight = score(ms[0], "forward")
     return apply_basal(0.4 * straight + 0.4 * turn + 0.2 * half, ms)
 
 

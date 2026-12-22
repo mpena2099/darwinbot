@@ -23,7 +23,8 @@ import mujoco_warp as mjw
 import numpy as np
 import warp as wp
 
-from darwinbot.controller import CTRL_LENGTH, RAMP_TIME, SERVO_TORQUE, Params
+from darwinbot.controller import (CTRL_LENGTH, RAMP_TIME, SERVO_TORQUE, Params,
+                                  couple_partners)
 from darwinbot.morphology import Morphology
 from darwinbot.sim import (EPISODE_SECONDS, UPRIGHT_MIN, Metrics, Episode,
                            behaviour)
@@ -85,11 +86,18 @@ def _advance_phases(
     theta: wp.array2d(dtype=float),
     omega: wp.array(dtype=float),
     sigma: wp.array2d(dtype=float),
+    couple_k: wp.array2d(dtype=float),
+    couple_lag: wp.array2d(dtype=float),
+    partner: wp.array(dtype=int),
     force: wp.array2d(dtype=float),
     nu: int,
     dt: float,
+    rate: wp.array2d(dtype=float),
 ):
-    """One Euler step of the phases, as controller.advance_phases."""
+    """One Euler step of the phases, as controller.advance_phases: the base
+    rates and the coupling terms all read the phases from the start of the
+    step, so they are summed in `rate` before theta moves. One thread per
+    world loops over the actuators in layout order, as the reference does."""
     w = wp.tid()
     for a in range(nu):
         load = force[w, a] / SERVO_TORQUE
@@ -97,8 +105,17 @@ def _advance_phases(
             load = 1.0
         elif load < -1.0:
             load = -1.0
-        th = theta[w, a]
-        theta[w, a] = th + dt * (omega[w] - sigma[w, a] * load * wp.cos(th))
+        rate[w, a] = omega[w] - sigma[w, a] * load * wp.cos(theta[w, a])
+    for j in range(nu):
+        k = couple_k[w, j]
+        p = partner[j]
+        if k != 0.0 and p >= 0:
+            th_j = theta[w, j]
+            th_p = theta[w, p]
+            rate[w, j] = rate[w, j] + k * wp.sin(th_p - th_j - couple_lag[w, j])
+            rate[w, p] = rate[w, p] + k * wp.sin(th_j - th_p + couple_lag[w, j])
+    for a in range(nu):
+        theta[w, a] = theta[w, a] + dt * rate[w, a]
 
 
 @wp.kernel
@@ -184,12 +201,16 @@ def _sample(
     """Torso height, uprightness and tilt angle of one behaviour tick. The
     tick a fall was seen on still counts, as in Episode.run; the ticks after
     it do not. `step` freezes on the fall step, so a multiple of `hold` there
-    means the fall landed on this sample."""
+    means the fall landed on this sample. That stays true on every later
+    sample, so the fall tick is counted once and `fell` becomes 2 (still
+    true for the metrics) to keep the later ones out."""
     w = wp.tid()
-    if done[w] != 0 and (fell[w] == 0 or step[w] % hold != 0):
+    if done[w] != 0 and (fell[w] != 1 or step[w] % hold != 0):
         live[w] = 0
         return
     live[w] = 1
+    if done[w] != 0:
+        fell[w] = 2
     c = xmat[w, torso][2, 2]
     zsum[w] = zsum[w] + xpos[w, torso][2]
     upsum[w] = upsum[w] + c
@@ -341,6 +362,11 @@ class WarpBatchEpisode:
         self.body = wp.array(body, dtype=wp.int32, device=dev)
         self.robot = wp.array(np.asarray(ep._robot, dtype=np.int32),
                               dtype=wp.int32, device=dev)
+        # Coupling partners: one per actuator, shared by every world (as in
+        # sim.Episode, where every controller gets the same array).
+        self._partner_np = couple_partners(ep.morph)
+        self.partner = wp.array(np.asarray(self._partner_np, dtype=np.int32),
+                                dtype=int, device=dev)
 
     # ---- device buffers, one set per batch size ----
 
@@ -387,9 +413,11 @@ class WarpBatchEpisode:
              "unstable": zeros(n, wp.int32), "touch": zeros((n, self.n_tips)), "hit": zeros((n, self.n_tips)),
              "dutyhit": zeros((n, self.n_tips)),
              "theta": zeros((n, nu)), "target": zeros((n, nu)),
+             "rate": zeros((n, nu)),
              "ring": zeros((n, nlat, nu)),
              "latency": zeros(n, wp.int32), "tick": zeros(n, wp.int32)}
-        for name in ("amp1", "phase1", "offset", "amp2", "phase2", "sigma"):
+        for name in ("amp1", "phase1", "offset", "amp2", "phase2", "sigma",
+                     "couple_k", "couple_lag"):
             b[name] = zeros((n, nu))
         b["graph"] = self._capture(b) if self.device.is_cuda else None
         self._cache[key] = b
@@ -419,8 +447,9 @@ class WarpBatchEpisode:
         for _ in range(steps):
             mjw.step(b["model"], d)
             wp.launch(_advance_phases, dim=d.nworld, device=dev, inputs=[
-                b["theta"], b["omega"], b["sigma"], d.actuator_force,
-                self.nu, self.dt])
+                b["theta"], b["omega"], b["sigma"], b["couple_k"],
+                b["couple_lag"], self.partner, d.actuator_force, self.nu,
+                self.dt, b["rate"]])
             wp.launch(_book_keep, dim=d.nworld, device=dev, inputs=[
                 d.time, d.xpos, d.xmat, d.actuator_force, d.actuator_velocity,
                 d.qacc, d.qvel, self.torso, self.nu, self.nv, self.dt,
@@ -499,8 +528,9 @@ class WarpBatchEpisode:
         cmds = np.concatenate([cmds, cmds[pad]])
         if variants is not None:
             variants = list(variants) + [variants[0]] * len(pad)
-        ps = [Params(c, self.layout, float(cmd[0]), float(cmd[1]))
-              for c, cmd in zip(ctrls, cmds)]
+        ps = [Params(c, self.layout, float(cmd[0]), float(cmd[1]),
+                     self._partner_np)
+              for c, cmd in zip(ctrls, cmds, strict=True)]
         b = self._batch(size, variants)
         with self._on_stream():
             self._reset(b)
@@ -510,7 +540,8 @@ class WarpBatchEpisode:
                     [v.latency if v is not None else 0 for v in variants],
                     dtype=np.int32))
             b["omega"].assign(np.array([p.omega for p in ps]))
-            for name in ("amp1", "phase1", "offset", "amp2", "phase2", "sigma"):
+            for name in ("amp1", "phase1", "offset", "amp2", "phase2", "sigma",
+                         "couple_k", "couple_lag"):
                 b[name].assign(np.stack([getattr(p, name) for p in ps]))
             periods, rest = divmod(self.n_steps, self.hold)
             for _ in range(periods):

@@ -44,8 +44,9 @@ void push_telemetry() {
     Telemetry t;
     telemetry_copy(t);
     char out[512];
-    int k = snprintf(out, sizeof(out), "{\"c\":%.2f,\"s\":%.2f,\"v\":%.1f,\"load\":[",
-                     t.command, t.speed, t.volts);
+    int k = snprintf(out, sizeof(out),
+                     "{\"c\":%.2f,\"s\":%.2f,\"v\":%.1f,\"roll\":%.3f,\"pitch\":%.3f,\"load\":[",
+                     t.command, t.speed, t.volts, t.roll, t.pitch);
     for (int i = 0; i < t.n && k < static_cast<int>(sizeof(out)) - 32; ++i) {
         k += snprintf(out + k, sizeof(out) - k, "%s%.2f", i ? "," : "", t.load[i]);
     }

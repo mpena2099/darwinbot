@@ -11,6 +11,8 @@ struct Telemetry {
     float command = 0.0f;
     float speed = 0.0f;
     float volts = 0.0f;
+    float roll = 0.0f;        // rad, from the IMU (0 when it does not answer)
+    float pitch = 0.0f;       // rad
     bool running = false;     // false: STOPPED
     bool fault = false;       // a servo reported overload or overheat
     bool undervolt = false;   // battery below the 3S limit

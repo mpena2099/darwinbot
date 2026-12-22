@@ -44,9 +44,6 @@ python experiments/train.py --payload 0.3
 # Resume a previous run (task and payload come from the archive)
 python experiments/train.py --resume checkpoints/archive.pkl --batches 20
 
-# Draw parents by novelty (default) or uniformly at random
-python experiments/train.py --parent-selection uniform
-
 # Replay the best elite in the MuJoCo viewer (flat terrain)
 python experiments/replay.py
 
@@ -155,5 +152,6 @@ body and Ctrl + double click makes the camera follow it, space pauses, Tab
 hides the side panels. `--speed 0.25` plays in slow motion (the window has
 no speed control of its own). The arrow keys steer the robot while it runs
 (left and right turn, up or down go straight), and `--command -1` or `1` starts
-it turning, also for `--record`. The simulation does not reset, so the robot eventually
-leaves the terrain.
+it turning, also for `--record`. `--speed-command 0.5` starts at half the
+evolved pace (page up and page down change it while it runs). The simulation
+does not reset, so the robot eventually leaves the terrain.

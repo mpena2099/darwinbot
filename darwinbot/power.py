@@ -29,7 +29,8 @@ ELECTRONICS_A = hardware.ELECTRONICS.current_a          # A
 # rating: take the middle of the range and a common pack rating.
 BATTERY_AH = hardware.BATTERY.capacity_ah              # Ah, nominal capacity of the documented range
 BATTERY_C = hardware.BATTERY.c_rating              # discharge rating of a pack that size
-BATTERY_V = hardware.BATTERY.volts              # V nominal
+BATTERY_V = hardware.BATTERY.volts              # V nominal at the servos
+PACK = "3S LiPo" if BATTERY_V > 8.4 else "2S LiPo"   # 8.4 V: a full 2S pack
 
 
 def servo_current(tau):
@@ -91,7 +92,7 @@ def report_lines(result: PowerEstimate) -> list:
         f"Power ({result.n_servos} servos): mean {result.mean_a:.2f} A, "
         f"peak {result.peak_a:.2f} A, 1 s peak {result.peak_1s_a:.2f} A",
         f"runtime {result.runtime_min:.0f} min on a "
-        f"{result.capacity_ah * 1000:.0f} mAh 3S LiPo ({result.volts:.1f} V, "
+        f"{result.capacity_ah * 1000:.0f} mAh {PACK} ({result.volts:.1f} V, "
         f"{result.c_rating:.0f} C)",
         f"needs {result.c_needed:.1f} C; the pack gives {result.c_rating:.0f} C "
         f"({pack:.1f} A)",

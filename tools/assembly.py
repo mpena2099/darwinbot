@@ -181,7 +181,7 @@ def placements(morph) -> list:
                         (off[0] * 1000.0, off[1] * 1000.0, -plate_drop),
                         wedge_rot(rel, mount.side, axis),
                         export.wedge_name(abs(mount.angle)),
-                        lambda a=abs(mount.angle): parts.wedge(a), PLA))
+                        lambda a=abs(mount.angle): parts.wedge(a), PLA))  # noqa: B008, binds the angle now
         if node.kind in ("joint", "link", "spring"):
             L, W, t, profile, bend, u, foot, tip, elbow = export.link_args(
                 morph, i)

@@ -56,7 +56,7 @@ def bench_gpu(body, terrain, seconds, sizes):
     rng = np.random.default_rng(0)
     ep = BatchEpisode(BODIES[body](), get_terrains(terrain)[0], seconds)
     rows = []
-    for k, n in enumerate(sizes):
+    for _k, n in enumerate(sizes):
         ctrls = np.array([random_controller(rng) for _ in range(n)])
         t = time.perf_counter()
         ep.run_batch(ctrls)                   # first call of a size compiles

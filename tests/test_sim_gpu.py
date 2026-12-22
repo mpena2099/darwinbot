@@ -32,12 +32,33 @@ def test_batch_matches_cpu(batch):
     rng = np.random.default_rng(0)
     ctrls = rng.uniform(0.0, 1.0, (4, co.CTRL_LENGTH))
     cpu = Episode(MORPH, te.flat(), seconds=1.0)
-    for got, ref in zip(batch.run_batch(ctrls), (cpu.run(c) for c in ctrls)):
+    for got, ref in zip(batch.run_batch(ctrls), (cpu.run(c) for c in ctrls), strict=True):
         assert got.fell == ref.fell
         assert abs(got.dx - ref.dx) < 0.05, (got.dx, ref.dx)
         assert abs(got.yaw - ref.yaw) < 0.1, (got.yaw, ref.yaw)
         assert abs(got.duty - ref.duty) < 0.1, (got.duty, ref.duty)
         assert abs(got.height - ref.height) < 0.05, (got.height, ref.height)
+
+
+def test_coupling_matches_cpu(batch):
+    """Nonzero couple_k on a body with partners: phases, and so the targets,
+    follow the CPU advance_phases."""
+    rng = np.random.default_rng(3)
+    ctrls = rng.uniform(0.0, 1.0, (4, co.CTRL_LENGTH))
+    ctrls[:, 1 + co.COUPLE_K::co.CTRL_PER_NODE] = 0.4
+    assert (co.couple_partners(MORPH) >= 0).any()
+    cpu = Episode(MORPH, te.flat(), seconds=1.0)
+    ref = [cpu.run(c) for c in ctrls]
+    for got, r in zip(batch.run_batch(ctrls), ref, strict=True):
+        assert got.fell == r.fell
+        assert abs(got.dx - r.dx) < 0.05, (got.dx, r.dx)
+        assert abs(got.yaw - r.yaw) < 0.1, (got.yaw, r.yaw)
+        assert abs(got.duty - r.duty) < 0.1, (got.duty, r.duty)
+        assert abs(got.height - r.height) < 0.05, (got.height, r.height)
+    # The case is not vacuous: the same controller with k = 0 moves otherwise.
+    plain = ctrls.copy()
+    plain[:, 1 + co.COUPLE_K::co.CTRL_PER_NODE] = 0.0
+    assert abs(cpu.run(plain[0]).dx - ref[0].dx) > 1e-4
 
 
 def test_gpu_optimise_returns_finite(batch, monkeypatch):

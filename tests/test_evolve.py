@@ -4,6 +4,7 @@ test_evolve.py
 MAP-Elites cells, archive replacement and a tiny end to end run.
 """
 
+import os
 import pickle
 
 import numpy as np
@@ -253,10 +254,8 @@ def test_novelty_selection_prefers_isolated_elites():
     assert nov[loner_row] == nov.max()
 
     n = 3000
-    hits = lambda mode: np.mean(archive.sample_elites(
-        n, np.random.default_rng(0), mode)["index"] == loner)
-    assert hits("uniform") < 0.06                    # about 1 / 31
-    assert hits("novelty") > 3 * hits("uniform")
+    hits = np.mean(archive.sample_elites(n, np.random.default_rng(0))["index"] == loner)
+    assert hits > 3 * (1.0 / len(data["index"]))      # far above uniform (1 / 31)
 
 
 def test_ctrl_c_stops_cleanly_and_keeps_the_archive(tmp_path, monkeypatch, capsys):
@@ -282,11 +281,10 @@ def test_ctrl_c_stops_cleanly_and_keeps_the_archive(tmp_path, monkeypatch, capsy
     assert "Traceback" not in out
 
 
-def test_run_logs_novelty_and_uniform_selection(tmp_path):
+def test_run_logs_novelty_selection(tmp_path):
     archive = evolve.run(n_init=3, n_batches=1, batch_size=2, budget_init=4,
                          budget_child=4, workers=1, episode_seconds=0.5,
-                         variants=0, out_dir=str(tmp_path),
-                         parent_selection="uniform")
+                         variants=0, out_dir=str(tmp_path))
     assert all("novelty" in h for h in archive.history)
     # every batch records the code that ran it
     assert all(h["code"] == evolve.code_version() != "" for h in archive.history)
@@ -334,9 +332,12 @@ def test_validate_runs_on_tiny_archive(tmp_path):
     import sys
     evolve.run(n_init=2, n_batches=0, batch_size=2, budget_init=6,
                workers=1, episode_seconds=1.0, out_dir=str(tmp_path))
+    # the scripts must import this checkout, not the editable install of another one
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    env = dict(os.environ, PYTHONPATH=root)
     r = subprocess.run([sys.executable, "experiments/validate.py", "--archive",
                         str(tmp_path / "archive.pkl"), "--n", "2"],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, env=env, cwd=root)
     assert r.returncode in (0, 1), r.stderr
     assert "mean loss" in r.stdout
 

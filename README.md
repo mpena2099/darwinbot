@@ -94,7 +94,8 @@ The release also carries the merged archive of the run (body model 28) and a
 print package for each of the four robots: STL parts, bill of materials,
 assembly guide and control file. The
 [v0.5.0 release](https://github.com/mpena2099/darwinbot/releases/tag/v0.5.0)
-carries the same for the MG996R robots. Older robots are in the
+carries the same for the MG996R robots, with print packages corrected in the
+[v0.5.1 release](https://github.com/mpena2099/darwinbot/releases/tag/v0.5.1). Older robots are in the
 [showcase-2](https://github.com/mpena2099/darwinbot/releases/tag/showcase-2) and
 [showcase-3](https://github.com/mpena2099/darwinbot/releases/tag/showcase-3)
 releases; `experiments/migrate_archive.py` brings their archives up to the

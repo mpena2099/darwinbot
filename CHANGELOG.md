@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-22
+
+Fixes from a review of the whole project after v0.5.0: how robots are judged, what an archive keeps, the MG996R assembly guide and the PWM firmware. No new robots, and a training run gives the same results. The packages of the four MG996R robots attached here replace those of v0.5.0: same parts and controller, corrected guide and bill of materials.
+
 ### Fixed
 
 - `prune.py` judged a cut by the best score of its own controller search against an unsearched score of the uncut body, on different physics variants, which favoured cutting. Both are now scored on a second draw that no search has seen, and the limit stays fixed at the uncut body's score (#174).
@@ -226,7 +230,8 @@ The polished and pruned robots of the first showcase: 13 robots, body model 20, 
 - `showcase.pkl`: the 13 robots as an archive. Replay any of them with `experiments/replay.py --archive showcase.pkl --list`.
 - `validate.py`, `export.py` and `tools/render_assembled.py` take the same `--archive`.
 
-[Unreleased]: https://github.com/mpena2099/darwinbot/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/mpena2099/darwinbot/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/mpena2099/darwinbot/releases/tag/v0.5.1
 [0.5.0]: https://github.com/mpena2099/darwinbot/releases/tag/v0.5.0
 [0.4.2]: https://github.com/mpena2099/darwinbot/releases/tag/v0.4.2
 [0.4.1]: https://github.com/mpena2099/darwinbot/releases/tag/v0.4.1

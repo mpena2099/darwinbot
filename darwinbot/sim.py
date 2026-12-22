@@ -22,7 +22,8 @@ from numba import njit
 
 from darwinbot import ablate, body_options, fastloop
 from darwinbot import morphology as morpho
-from darwinbot.builder import AssemblyRules, build_mjcf, joint_ranges, plastic_factor
+from darwinbot.builder import (AssemblyRules, build_mjcf, joint_ranges, plastic_factor,
+                               spawn_x)
 from darwinbot.controller import (CONTROL_DT, RAMP_TIME, SERVO_TORQUE, Controller,
                                   advance_phases, couple_partners)
 from darwinbot.morphology import Morphology, violations
@@ -304,6 +305,7 @@ class Episode:
         already computed it (the check does not depend on the terrain)."""
         xml, self.layout = build_mjcf(morph, terrain.assets, terrain.world,
                                       payload=payload,
+                                      spawn_x=spawn_x(morph, terrain),
                                       ground_z=terrain.spawn_z,
                                       terrain_friction=terrain.friction)
         self.model = mujoco.MjModel.from_xml_string(xml)

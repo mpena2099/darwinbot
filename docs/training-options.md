@@ -63,7 +63,7 @@ python experiments/showcase.py --archive checkpoints/archive.pkl --types <types>
 
 ## Terrains, tasks and presets
 
-- **`--terrains SPEC`** (default `flat`): a preset (`flat`, `terrain`, `all`) or
+- **`--terrains SPEC`** (default `flat`): a preset (`flat`, `terrain`, `near`, `all`) or
   a comma list of environment names, with `key=value` measures after a colon
   (see [Environments and presets](environments.md)).
 - **`--task NAME`** (default `steer`, ignored on `--resume`): `steer`, `forward`

@@ -23,7 +23,7 @@ def test_every_terrain_builds_and_holds_a_robot(name):
 
 def test_presets_name_known_terrains():
     for names in te.PRESETS.values():
-        assert all(n in te.TERRAINS for n in names)
+        assert all(n.split(":")[0] in te.TERRAINS for n in names)
     assert "rubble" in te.PRESETS["terrain"]
 
 
@@ -63,5 +63,35 @@ def test_terrain_arguments_on_the_command_line():
 @pytest.mark.parametrize("spec", ["steps:rise", "steps:height=1", "steps:rise=x",
                                   "steps:count=2.5", "rough:seed=3", "stairs"])
 def test_bad_terrain_arguments_are_refused(spec):
+    with pytest.raises(ValueError):
+        te.get_terrains(spec)
+
+
+@pytest.mark.parametrize("item", ["rough", "steps", "step", "step7", "slope", "rubble",
+                                  "ledges", "downhill", "steep", "strip"])
+@pytest.mark.parametrize("legs", [2, 3])
+def test_gap_starts_every_body_just_short_of_the_obstacle(item, legs):
+    m = mo.template(legs)
+    (t,) = te.get_terrains(f"{item}:gap=0.05")
+    ep = Episode(m, t)
+    mujoco.mj_forward(ep.model, ep.data)
+    part = (ep.model.geom_bodyid != 0) & (ep.model.geom_contype != 0)
+    front = -np.inf
+    for g in np.flatnonzero(part):
+        c, h = ep.model.geom_aabb[g, :3], ep.model.geom_aabb[g, 3:]
+        corners = c + h * np.array(np.meshgrid(*[(-1, 1)] * 3)).reshape(3, -1).T
+        front = max(front, (ep.data.geom_xpos[g]
+                            + corners @ ep.data.geom_xmat[g].reshape(3, 3).T)[:, 0].max())
+    assert front == pytest.approx(t.first_x - 0.05, abs=1e-4)
+    assert ep.data.ncon == 0                    # it spawns clear of everything
+
+
+def test_without_a_gap_the_spawn_stays_at_the_origin():
+    ep = Episode(mo.template(2), te.steps())
+    assert ep.model.body_pos[ep.torso, 0] == 0
+
+
+@pytest.mark.parametrize("spec", ["flat:gap=0.05", "steps:gap=-1", "steps:gap=2", "steps:gap=x"])
+def test_bad_gap_is_refused(spec):
     with pytest.raises(ValueError):
         te.get_terrains(spec)

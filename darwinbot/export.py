@@ -460,8 +460,9 @@ def _torso_names(morph):
     return [f"torso_tile_{i + 1}.stl" for i in range(nx * ny)], spans
 
 
-def bom_rows(morph):
-    """Bill of materials as (item, quantity, note) rows."""
+def bom_rows(morph, supply=0):
+    """Bill of materials as (item, quantity, note) rows. supply: amperes the 6 V
+    supply of a PWM kit must carry (power.supply_amps), 0 when not estimated."""
     n = morph.n_servos
     (links, wheels, feet, elbows, springs, tails, skids, spikes,
      casters, cradles, wedges) = part_counts(morph)
@@ -537,9 +538,11 @@ def bom_rows(morph):
         rows += [("2S LiPo battery 7.4 V", 1,
                   f"{1000 * hardware.BATTERY.capacity_ah:.0f} mAh, never wired straight to "
                   "the servos: they take 6 V"),
-                 ("6 V regulator (UBEC)", 1,
-                  "feeds every servo, so it must carry the 1 s peak current of the "
-                  "Power section of assembly.md; several can share the servos")]
+                 ("6 V regulator (UBEC)", "as needed",
+                  (f"{supply} A in total for the servos (1 s peak plus 25%); " if supply else "")
+                  + "with several, give each its own group of servos and never join their outputs"),
+                 ("5 V regulator (UBEC)", 1, "for the ESP32 alone, so a servo peak cannot reset it"),
+                 ("1000 uF 10 V capacitor", "as needed", "one across each 6 V regulator's output")]
     else:
         rows += [("3S LiPo battery 11.1 V", 1, "1000 to 1500 mAh, feeds the servos directly"),
                  ("Step-down regulator", 1, "from 12.6 V to the board supply")]
@@ -605,12 +608,22 @@ def printed_parts(rows):
     return sum(q for item, q, _ in rows if item.endswith(".stl"))
 
 
+WARNING = [
+    "> **Do not print or build this robot yet.** The case, horn and screw measures of",
+    "> this servo come from a datasheet, not from a real one, and the cradle has the",
+    "> STS3215 shape: its back cap needs a pivot this servo does not have.", ""]
+
+
+def _warning():
+    return WARNING if hardware.SERVO.estimated else []
+
+
 def _write_bom(rows, out_dir, title):
     with open(os.path.join(out_dir, "bom.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["item", "quantity", "note"])
         w.writerows(rows)
-    lines = [f"# Bill of materials: {title}", "",
+    lines = [f"# Bill of materials: {title}", "", *_warning(),
              "| Item | Qty | Note |", "|---|---|---|"]
     lines += [f"| {i} | {q} | {n} |" for i, q, n in rows]
     with open(os.path.join(out_dir, "bom.md"), "w") as f:
@@ -668,7 +681,7 @@ def servo_signs(morph, layout):
 def _write_assembly(morph, ctl, layout, out_dir):
     w, h = torso_size_mm(morph)
     pwm = ctl.get("driver") == "pwm"
-    lines = [f"# Assembly: {ctl['robot']}", "",
+    lines = [f"# Assembly: {ctl['robot']}", "", *_warning(),
              f"Torso plate bounding box: {w:.0f} x {h:.0f} mm.", "",
              "Plug each servo into the PCA9685 channel of the table. The servos take 6 V "
              "from the regulator, never the battery voltage." if pwm else
@@ -707,10 +720,13 @@ def _write_assembly(morph, ctl, layout, out_dir):
               "joint by the right hand rule about that axis, and wheels roll forward.",
               "If a joint moves the wrong way, flip its sign in control.json.", "",
               "## Calibration", ""]
-    lines += ["These servos report no position, so `zero` in control.json is not used. Send",
-              "each joint a 1500 us pulse (0 rad), then screw its horn on with the link in",
-              "the straight rest pose (in line with the slot it hangs from). A wheel servo",
-              "must stand still at 1500 us: trim its potentiometer until it does.", ""] if pwm else [
+    lines += ["Send each joint a 1500 us pulse (0 rad), then screw its horn on with the link as",
+              "close as it gets to the straight rest pose (in line with the slot it hangs",
+              "from). The 25 teeth of the horn are 14.4 degrees apart, so a joint can end up",
+              "7 degrees off. Correct the rest with `zero` in control.json: 2048 is 1500 us,",
+              "and one degree is 11.4 counts. These servos report no position, so set it by",
+              "eye or with a protractor. A wheel servo must stand still at 1500 us: trim its",
+              "potentiometer until it does.", ""] if pwm else [
               "control.json ships with zero = 2048 for every position servo. With the robot",
               "in its straight rest pose (every link in line with the slot it hangs from),",
               "read each servo position in the firmware calibration mode and write it to",
@@ -808,6 +824,22 @@ def _write_stls(morph, out_dir):
         out("spike.stl", parts.spike())
 
 
+def _wiring(est):
+    """How to feed hobby servos; nothing for a servo bus that runs off the pack."""
+    if DRIVER != "pwm":
+        return []
+    stall = est.n_servos * power.I_STALL
+    return ["", f"The servos need a 6 V supply of {power.supply_amps(est)} A or more in total "
+            f"(the 1 s peak plus 25%). All {est.n_servos} stalled at once would draw {stall:.0f} A.", "",
+            "- One regulator cannot always carry that. Split the servos into groups, one",
+            "  regulator per group, and never join the outputs of two regulators.",
+            "- Join every ground: regulators, PCA9685, ESP32 and pack.",
+            "- Feed the servos' 6 V through the V+ terminal block of the PCA9685 only up to the",
+            "  current its board is rated for; wire the rest straight from the regulators.",
+            "- Put a 1000 uF capacitor across the output of each 6 V regulator.",
+            "- Give the ESP32 its own 5 V regulator, so a servo peak cannot reset it."]
+
+
 def _write_power(lines, out_dir):
     """Append the power section to the bill of materials and the guide."""
     for f in ("bom.md", "assembly.md"):
@@ -833,12 +865,12 @@ def export_robot(elite, out_dir, name, stl=True, payload=0.0, organic=False,
                             _layout_ranges(morph, layout), signs=servo_signs(morph, layout))
     write_control_file(ctl, os.path.join(out_dir, "control.json"))
 
-    rows = bom_rows(morph)
-    _write_bom(rows, out_dir, name)
-    _write_assembly(morph, ctl, layout, out_dir)
     est = power.estimate(Episode(morph, flat, seconds, payload), elite.ctrl,
                          seconds)
-    _write_power(power.report_lines(est), out_dir)
+    rows = bom_rows(morph, power.supply_amps(est))
+    _write_bom(rows, out_dir, name)
+    _write_assembly(morph, ctl, layout, out_dir)
+    _write_power(power.report_lines(est) + _wiring(est), out_dir)
     if stl:
         _write_stls(morph, out_dir)
     info = {"servos": morph.n_servos, "printed_parts": printed_parts(rows),

@@ -72,6 +72,8 @@ class Servo:
     wheel_speed: float = 0.0     # rad/s, top speed of a wheel module; 0 = speed
     wheel_deadband: float = 0.0  # fraction of wheel_speed under which a wheel
                                  # command does not turn the wheel
+    estimated: bool = False      # True: the case, horn and screw measures were never
+                                 # taken from a real servo; an export warns about it
 
 
 @dataclass(frozen=True)
@@ -155,6 +157,16 @@ def holes_error(value):
     return None
 
 
+# Descriptive text that changed with no change of hardware: stored text -> today's.
+RENAMED_TEXT = {
+    "ESP32 dev board, PCA9685 16-channel PWM driver (I2C), MPU-6050 IMU and a 6 V "
+    "UBEC of 8 A or more; the torso hole pattern is a PLACEHOLDER, check it against "
+    "your boards before printing":
+    "ESP32 dev board, PCA9685 16-channel PWM driver (I2C) and MPU-6050 IMU; the torso "
+    "hole pattern is a PLACEHOLDER, check it against your boards before printing",
+}
+
+
 def normalize(profile):
     """A copy of a plain profile with the optional keys it lacks filled in, so
     a profile stored before they existed equals the same hardware read today."""
@@ -164,6 +176,10 @@ def normalize(profile):
         if isinstance(data, dict):
             for key, value in DEFAULTS.get(name, {}).items():
                 data.setdefault(key, list(value) if isinstance(value, list) else value)
+            if name == "servo":     # the only PWM servo before the key existed is unmeasured
+                data.setdefault("estimated", not data["load_feedback"])
+            if name == "electronics":
+                data["board_note"] = RENAMED_TEXT.get(data["board_note"], data["board_note"])
         out[name] = data
     return out
 

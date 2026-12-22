@@ -2,6 +2,7 @@ import copy
 import json
 import os
 import pickle
+import re
 import subprocess
 import sys
 
@@ -46,7 +47,9 @@ def test_default_kit_resolves_to_the_old_single_file_profile():
     assert list(d) == ["servo", "battery", "electronics", "material", "printer"]
     assert d == hardware.PROFILE and hardware.NAME == "default"
     assert d["servo"]["speed"] == 4.71 and d["servo"]["tap_x"] == [5.0, -19.5]
-    assert d["servo"]["box"] == [0.045, 0.025, 0.035] and len(d["servo"]) == 31 + len(hardware.SERVO_DEFAULTS)
+    assert d["servo"]["box"] == [0.045, 0.025, 0.035] and \
+        len(d["servo"]) == 31 + len(hardware.SERVO_DEFAULTS) + 1      # + estimated
+    assert d["servo"]["estimated"] is False
     assert d["battery"] == {"capacity_ah": 1.2, "c_rating": 20.0, "volts": 11.1}
     assert d["electronics"] == {
         "mass": 0.17, "current_a": 0.15, "box": [0.10, 0.06],
@@ -279,8 +282,15 @@ def test_mg996r_export_names_its_own_servos_and_pack(tmp_path):
     n, wheels = map(int, r.stdout.split()[-2:])
     assert wheels >= 1
     text = (out / "bom.md").read_text() + (out / "assembly.md").read_text()
-    for wrong in ("STS3215", "3S", "11.1 V", "12.6 V", "on the bus", "2048"):
+    for wrong in ("3S", "11.1 V", "12.6 V", "on the bus", "is not used", "8 A or more"):
         assert wrong not in text, wrong
+    assert text.count("Do not print or build this robot yet") == 2     # both files
+    assert "2048 is 1500 us" in text
+    assert text.count("STS3215") == 2       # only that warning names the other servo
+    peak = float(re.search(r"1 s peak ([\d.]+) A", text)[1])
+    supply = int(text.split("6 V supply of ")[1].split(" A")[0])
+    assert supply >= 1.2 * peak
+    assert f"{supply} A in total for the servos" in text
     assert f"| MG996R servo, 180 degree | {n - wheels} |" in text
     assert f"| MG996R servo, continuous rotation (360 degree) | {wheels} |" in text
     assert "2S LiPo battery 7.4 V" in text and "6 V regulator (UBEC)" in text
@@ -322,3 +332,16 @@ def test_wheel_deadband_stops_slow_wheel_commands(tmp_path):
             "assert np.all(np.abs(fast.offset[w]) >= 0.5 * co.WHEEL_SPEED)\n")
     r = _run(_write(tmp_path, m), code)
     assert r.returncode == 0, r.stderr[-800:]
+
+
+def test_an_archive_stored_before_the_estimated_key_keeps_its_profile():
+    code = ("import copy\n"
+            "from darwinbot import hardware as h\n"
+            "assert h.SERVO.estimated\n"
+            "old = copy.deepcopy(h.PROFILE)\n"
+            "del old['servo']['estimated']\n"
+            "old['electronics']['board_note'] = next(iter(h.RENAMED_TEXT))\n"
+            "assert h.normalize(old) == h.PROFILE\n")
+    r = _run(MG996R, code)
+    assert r.returncode == 0, r.stderr[-800:]
+    assert not hardware.SERVO.estimated     # the STS3215 kit carries no warning

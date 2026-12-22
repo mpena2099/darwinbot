@@ -38,6 +38,7 @@ horn_hole_d: 2.5            # mm, clearance for the M2 self-tapping screws into 
 horn_bore_d: 6.5            # mm, clearance for the M3 centre screw head
 horn_thickness: 3.0         # mm, stock disc horn (estimate)
 load_feedback: false        # PWM: no position, load or speed report
+estimated: true             # the case, horn and screw measures are not from a real servo
 travel: 1.48                # rad, about 85 degrees each way of its 180 degree swing
 wheel_speed: 6.0            # rad/s, continuous-rotation MG996R, about 57 rpm at 6 V (listings)
 wheel_deadband: 0.1         # fraction of wheel_speed lost around the neutral pulse (estimate)

@@ -114,14 +114,34 @@ Release 5 (`v0.5.0`) brings a cheap hardware kit, in simulation only.
   one of them is refused with a message naming it, while a default archive still
   opens and the default run is unchanged.
 
+## Before release 6
+
+A review after `v0.5.0` found that slow robots hardly meet the obstacles they
+train on: the first one stands 0.6 m from the start and the MG996R robots cover
+0.5 to 0.7 m in an 8 s episode ([known limitations](results.md#known-limitations)).
+Two smaller releases come first.
+
+- **`v0.5.1`**, fixes without a new training run: how `prune.py` and
+  `validate.py` judge a robot, what a resume and a merge keep, the assembly
+  guide (6 V regulator, `zero` as the trim of each joint, a warning that the
+  MG996R kit is not measured) and the PWM firmware (soft start, recovery after a
+  voltage drop).
+- **`v0.6.0`**, a new run from scratch:
+  - obstacles within reach of slow robots, in training and in validation;
+  - electrical energy in the score, so holding a load is no longer free;
+  - physics variations per kit, wider for a hobby servo, with a supply voltage
+    that drops under load;
+  - a real MG996R measured, its profile corrected and a cradle of its own. The
+    long run waits for these measures, because they change the physics.
+
 ## Release 6
 
 Release 6 (`v1.0.0`) is the first robot built and walking.
 
 - **Build one robot**: no robot has been built yet. `tools/check_assembly.py`
   and `tools/render_assembled.py` already check the printed parts on screen;
-  next, measure a real MG996R, correct its profile and `parts.py`, and print one
-  bracket, link and horn adapter to test the fit before a whole robot.
+  next, with the servo measured in `v0.6.0`, print one bracket, link and horn
+  adapter to test the fit before a whole robot.
 - **A speed limit that counts the coupling**: the servo speed clip ignores what
   the coupling adds to the phase rate, so a strongly coupled gait can ask for
   more speed than the real servo has. Needed before the robot to build is picked.
@@ -215,11 +235,10 @@ Release 6 (`v1.0.0`) is the first robot built and walking.
   from a kit of one YAML file per component (servo, battery, electronics,
   material, printer), stored in the archive. Still to do: (1) a hardware tab in
   the command builder page that writes the kit next to the `train.py`
-  command; (2) servos without a load sensor (common PWM servos), with the load
-  feedback gain held at zero; (3) a parametric servo housing, so the cradle,
+  command; (2) a parametric servo housing, so the cradle,
   fork and elbow parts and `tools/check_assembly.py` work for other servo
-  sizes, the largest step; (4) firmware drivers per servo family (Feetech
-  serial, PWM, Dynamixel) under the portable core.
+  sizes, the largest step; (3) a firmware driver for Dynamixel servos, next to
+  the Feetech serial and PWM ones.
 - **Archives and exports on Hugging Face** (an idea): publish the showcase archives and the export packages (STLs, bill
   of materials, assembly guide, control file) as a Hugging Face dataset, and
   perhaps a Space that shows the robots walking in the browser.

@@ -11,7 +11,7 @@ Every robot is a tree of real modules (Karl Sims and Revolve2 style): a core
 (a torso plate with a free contour, ESP32, LiPo) with servo joints, spine
 segments, passive links (straight, L or arc), tails, skids, spikes,
 caster wheels, wheels and feet (sphere, blade, pad or claw) hanging from its
-slots, driven by Feetech STS3215 servos. Only the interfaces are fixed (servo,
+slots, driven by Feetech STS3215 servos or, with the cheaper kit, MG996R hobby servos. Only the interfaces are fixed (servo,
 horn and bracket holes, M3 screws, electronics); torso contour, link length,
 section, profile and bend, elbow, roll, mount position and foot size are
 continuous genes, and a body that the printer or the
@@ -19,7 +19,7 @@ servo torque could not deal with is not buildable. Bodies are evolved
 with a MAP-Elites archive laid out by behaviour and cost, while a central
 pattern generator with two harmonics per joint and load feedback (Tegotae) is
 tuned with CMA-ES for each candidate body. Any robot in the archive can be
-exported as printable parts, a bill of materials and a control file for an ESP32. The firmware core exists, but the ESP32 layer is not written yet.
+exported as printable parts, a bill of materials and a control file for an ESP32. The ESP32 firmware (`firmware/esp32`) builds in CI and has not run on hardware yet, since no robot has been built.
 
 ## What makes it different
 

@@ -120,7 +120,10 @@ decide whether the result is what you expect:
 
 - **Episodes are short.** Each test lasts 8 s and good robots cover about
   1.5 m in the first 5, so the challenge has to sit within the first metre or two after the
-  spawn (x = 0, robots head towards +x).
+  spawn (x = 0, robots head towards +x). Slow robots cover much less: the
+  MG996R ones go 0.5 to 0.7 m in 8 s, so on the default set they barely reach the
+  first step or rock, 0.6 m away. Put the challenge closer or raise `--seconds`
+  for them.
 - **The score stays the same.** It rewards distance along x, turning when told
   to, low energy and not falling. A tunnel rewards going through it forwards;
   reaching a goal or solving a maze would need a new task in `fitness.py`, and

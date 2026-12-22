@@ -8,11 +8,11 @@ Status labels:
 
 - **default**: the setting a plain run uses.
 - **recommended**: worth using on a normal run.
-- **experimental, on trial for v0.5.0**: being tested against the default now.
 - **experimental (no verdict yet)**: tested a little or not at all, not yet
   decided; the evidence says how far it got.
-- **rejected, to be removed**: tested and did not beat the default; it will leave
-  the code.
+
+An option that is tested and does not beat the default leaves the code (see
+[Removed in v0.5.0](#removed-in-v050)).
 
 Options not listed with a status are ordinary run settings, or were never put
 through an experiment.
@@ -90,30 +90,28 @@ python experiments/showcase.py --archive checkpoints/archive.pkl --types <types>
 | `servo_ground` | subtract a penalty for the share of ticks a servo housing touches the ground. | **experimental (no verdict yet)**. Evidence: never tested alone. |
 | `body_ground` | subtract a penalty for the share of ticks the torso touches the ground. | **experimental (no verdict yet)**. Evidence: cut flat-ground cells by 12% and looked bad by eye on terrain; the flat arms were never judged. |
 | `energy_abs` | subtract the servo energy against a fixed 1 kg, so dead weight costs. | **experimental (no verdict yet)**. Evidence: passed its flat-ground gate (108 cells against 103); the energy arm was never run. |
-| `basal` | keep `1 - f` of a positive score once per evaluation, as a living body's idle cost. | **experimental, on trial for v0.5.0.** Evidence: best of six by eye on flat ground; the terrain version was clean but weak; the planned long run never ran. |
+| `basal` | keep `1 - f` of a positive score once per evaluation, as a living body's idle cost. | **experimental (no verdict yet).** Evidence: best of six by eye on flat ground; the terrain version was clean but weak; the planned long run never ran. |
 | `fall_zero` | an episode that ends in a fall earns no progress credit. | **experimental (no verdict yet)**. Evidence: queued, no result yet. |
 
 ## Speed and scoring shape
 
 - **`--turn-scale M/RAD`** (default 0.2): metres of forward travel per radian of
-  asked-for turn. **experimental, on trial for v0.5.0.** Evidence:
+  asked-for turn. **experimental (no verdict yet).** Evidence:
   never tested.
 - **`--turn-in-place`** (off): let a pivot earn turn credit, capped by the
-  straight walk. **experimental, on trial for v0.5.0.** Evidence:
+  straight walk. **experimental (no verdict yet).** Evidence:
   never tested.
 - **`--turn-tight W`** (default 0, off): a tight-turn bonus, growing as a turn's
-  radius falls below 0.5 m. **experimental, on trial for v0.5.0.**
+  radius falls below 0.5 m. **experimental (no verdict yet).**
   Evidence: rescoring gained 60% and 41%, with body types -25% and +10%.
 - **`--turn-cap-deg DEG`** (default 90): most turn credited in one episode.
-  **experimental, on trial for v0.5.0.** Evidence: never tested.
+  **experimental (no verdict yet).** Evidence: never tested.
 - **`--basal-mode MODE`** (default `relative`): the only mode; with the `basal`
-  rule on, a positive score keeps `1 - f` of it. **experimental, on trial for
-  v0.5.0.** Evidence: as for `basal`.
+  rule on, a positive score keeps `1 - f` of it. **experimental (no verdict yet).** Evidence: as for `basal`.
 - **`--basal-servo-share SHARE`** (default 0.04): score fraction charged per
-  servo by the relative mode. **experimental, on trial for v0.5.0.**
+  servo by the relative mode. **experimental (no verdict yet).**
 - **`--basal-part-share SHARE`** (default 0.02): score fraction charged per
-  passive part by the relative mode. **experimental, on trial for
-  v0.5.0.**
+  passive part by the relative mode. **experimental (no verdict yet).**
 
 ## Search options
 
@@ -141,7 +139,7 @@ python experiments/showcase.py --archive checkpoints/archive.pkl --types <types>
   Evidence: queued, never run.
 - **`--tie-parts EPS`** (default 0.0, off): let a child with fewer body parts
   take an occupied cell when its objective is within `EPS` relative of the
-  incumbent's. **experimental, on trial for v0.5.0.** Evidence:
+  incumbent's. **experimental (no verdict yet).** Evidence:
   queued, never run.
 - **`--screen SHARE`** (default 1.0, off): give every changed child one quick
   score and send only the best `SHARE` to the inner loop; CPU only.

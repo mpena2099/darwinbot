@@ -79,7 +79,8 @@ def main():
                              squeeze=False)
     for ax in axes.flat:
         ax.axis("off")
-    for ax, name in zip(axes.flat, names_, strict=True):
+    # strict=False: the last row of the grid may have empty places
+    for ax, name in zip(axes.flat, names_, strict=False):
         ax.imshow(render(morph, elite.ctrl, name))
         main_set = name in default
         ax.set_title(f"{name}: {CAPTIONS[name]}" + ("  (default set)" if main_set else ""), fontsize=9.5,

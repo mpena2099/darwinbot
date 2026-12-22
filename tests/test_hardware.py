@@ -1,4 +1,5 @@
 import copy
+import json
 import os
 import pickle
 import subprocess
@@ -256,6 +257,36 @@ def test_mg996r_kit_loads_and_turns_off_load_feedback():
             "assert np.all(p.sigma == 0.0)\n")
     r = _run(MG996R, code)
     assert r.returncode == 0, r.stderr[-800:]
+
+
+def test_mg996r_export_names_its_own_servos_and_pack(tmp_path):
+    """The kit's servos take 6 V: no STS3215 or 3S pack in anything a builder reads."""
+    out = tmp_path / "robot"
+    code = ("import json, types\n"
+            "import numpy as np\n"
+            "from darwinbot import controller as co, morphology as mo\n"
+            "from darwinbot.export import export_robot\n"
+            "m = mo.template(2)\n"
+            "i = max(m.nodes) + 1\n"
+            "m.nodes[i] = mo.Node(i, 'wheel', 0, 3, 0)\n"
+            "e = types.SimpleNamespace(morph=mo.encode(m), fitness=0.0,\n"
+            "                          ctrl=np.full(co.CTRL_LENGTH, 0.5))\n"
+            "n = mo.decode(e.morph).layout()\n"
+            f"export_robot(e, {str(out)!r}, 'cheap', stl=False)\n"
+            "print(len(n), sum(a.kind == 'wheel' for a in n))\n")
+    r = _run(MG996R, code)
+    assert r.returncode == 0, r.stderr[-800:]
+    n, wheels = map(int, r.stdout.split()[-2:])
+    assert wheels >= 1
+    text = (out / "bom.md").read_text() + (out / "assembly.md").read_text()
+    for wrong in ("STS3215", "3S", "11.1 V", "12.6 V", "on the bus", "2048"):
+        assert wrong not in text, wrong
+    assert f"| MG996R servo, 180 degree | {n - wheels} |" in text
+    assert f"| MG996R servo, continuous rotation (360 degree) | {wheels} |" in text
+    assert "2S LiPo battery 7.4 V" in text and "6 V regulator (UBEC)" in text
+    ctl = json.loads((out / "control.json").read_text())
+    assert ctl["driver"] == "pwm"
+    assert [s["id"] for s in ctl["servos"]] == list(range(n))
 
 
 def test_old_servo_profile_gets_the_sts3215_defaults(tmp_path):

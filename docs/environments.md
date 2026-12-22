@@ -50,6 +50,7 @@ Ready sets:
 |-----|--------------|
 | `flat` | flat |
 | `terrain` | flat, rough, steps, rubble |
+| `near` | the four of `terrain`, each robot starting 5 cm from the first obstacle (`gap`, below) |
 | `all` | all of the above except `step` and `step7` |
 
 ### Changing an environment's measures
@@ -70,6 +71,23 @@ refused with the list of valid arguments. The archive keeps the whole string,
 so `replay`, `validate` and `export` rebuild the same ground, and the scores
 are labelled with it (`steps:rise=0.08:run=0.3`).
 
+### Starting close to the obstacles
+
+The obstacles stand at a fixed place, 0.5 to 0.6 m from the spawn, so a slow or
+short robot can spend most of the episode on even ground. `gap`, in metres (0 to
+1), works on every environment with an obstacle and starts the robot with its
+foremost part that far from the first one, whatever its size:
+
+```bash
+python experiments/train.py --terrains near
+python experiments/train.py --terrains "flat,steps:gap=0.05,ledges:gap=0.05"
+```
+
+An archive trained with a gap is replayed and validated with it, and
+`validate.py --unseen` uses the same gap on the other environments. The preset
+`near` is experimental: a comparison against `terrain` is under way, and
+`terrain` stays the recommended set until it ends.
+
 `rough` and `rubble` are random. Training draws new bumps and rocks for every
 body, so a family of robots cannot memorise one layout; `replay` and `validate`
 use one fixed layout, so a robot always meets the same ground there.
@@ -78,7 +96,8 @@ use one fixed layout, so a robot always meets the same ground there.
 
 An environment is a function that returns a `Terrain`: a name, the MuJoCo XML
 of the world (boxes, cylinders, meshes, anything MuJoCo loads), the ground
-friction and the ground height at the spawn. Write it in a file of your own,
+friction, the ground height at the spawn and, for `gap` to work, `first_x`, where
+the first obstacle begins. Write it in a file of your own,
 register it with `terrain.register_terrain`, and pass the file with `--plugin`
 ([Plugins](plugins.md)):
 

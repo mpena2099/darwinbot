@@ -21,7 +21,7 @@ import mujoco
 import numpy as np
 from mujoco import mjx
 
-from darwinbot.builder import build_mjcf
+from darwinbot.builder import build_mjcf, spawn_x
 from darwinbot.controller import (CTRL_LENGTH, RAMP_TIME, SERVO_TORQUE, Params,
                                   couple_partners)
 from darwinbot.morphology import Morphology, violations
@@ -54,6 +54,7 @@ class BatchEpisode:
                  seconds: float = EPISODE_SECONDS, payload: float = 0.0):
         xml, self.layout = build_mjcf(morph, terrain.assets, terrain.world,
                                       payload=payload,
+                                      spawn_x=spawn_x(morph, terrain),
                                       ground_z=terrain.spawn_z,
                                       terrain_friction=terrain.friction)
         model = mujoco.MjModel.from_xml_string(xml)

@@ -35,6 +35,7 @@ the trained-terrain one. Exit 0 only when every checked set passes.
 import argparse
 import multiprocessing
 import sys
+from dataclasses import replace
 from typing import List, NamedTuple, Optional, Tuple
 
 import numpy as np
@@ -172,11 +173,15 @@ def run_rows(elite, archive, terrains, n, seed, workers) -> List[Row]:
 
 def unseen_terrains(archive, seed):
     """Terrains the archive never trained on; the random ones get another seed
-    so they are not the fixed default either."""
-    seen = {n for n, _ in parse_spec(archive.terrains)}
-    return [TERRAINS[n](seed=(seed + 7919 * i) % 2**31) if n in SEEDED else TERRAINS[n]()
-            for i, n in enumerate(n for n in TERRAINS
-                                   if n not in seen and n not in EVAL_ONLY)]
+    so they are not the fixed default either. An archive trained with a gap to
+    the first obstacle is checked with the same gap."""
+    spec = parse_spec(archive.terrains)
+    seen = {n for n, _ in spec}
+    gap = max((k["gap"] for _, k in spec if "gap" in k), default=None)
+    out = [TERRAINS[n](seed=(seed + 7919 * i) % 2**31) if n in SEEDED else TERRAINS[n]()
+           for i, n in enumerate(n for n in TERRAINS
+                                 if n not in seen and n not in EVAL_ONLY)]
+    return [t if gap is None or t.first_x is None else replace(t, gap=gap) for t in out]
 
 
 def shown(value: float) -> str:
@@ -186,10 +191,10 @@ def shown(value: float) -> str:
 def report(title: str, rows: List[Row], max_body: Optional[float] = None) -> bool:
     """Print a table and one line per failed criterion; return the verdict."""
     print(f"\n{title}")
-    print(f"{'terrain':9s} {'command':10s} {'nominal':>7s} {'mean':>6s} {'p5':>6s} "
+    print(f"{'terrain':14s} {'command':10s} {'nominal':>7s} {'mean':>6s} {'p5':>6s} "
           f"{'min':>6s} {'fall':>5s} {'loss':>6s} {'p5 loss':>7s} {'body':>5s}")
     for r in rows:
-        print(f"{r.terrain:9s} {r.command:10s} {r.nominal:7.2f} {r.mean:6.2f} "
+        print(f"{r.terrain:14s} {r.command:10s} {r.nominal:7.2f} {r.mean:6.2f} "
               f"{r.p5:6.2f} {r.worst:6.2f} {r.fall:5.0%} {shown(r.mean_loss)} "
               f"{shown(r.p5_loss)} {r.body:5.0%}")
     print(f"body on the ground: {mean_body(rows):.0%} of the time on average")

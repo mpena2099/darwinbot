@@ -106,6 +106,26 @@ def spawn_height(morph: Morphology) -> float:
     return -morph.lowest_z() + SPAWN_CLEARANCE
 
 
+def spawn_front(morph: Morphology) -> float:
+    """x of the foremost colliding part in the spawn pose, from the torso centre."""
+    import mujoco
+    model = mujoco.MjModel.from_xml_string(build_mjcf(morph, ranges={})[0])
+    data = mujoco.MjData(model)
+    mujoco.mj_kinematics(model, data)
+    part = (model.geom_bodyid != 0) & (model.geom_contype != 0)
+    along = data.geom_xmat[part].reshape(-1, 3, 3)[:, 0, :]       # world x in geom axes
+    centre, half = model.geom_aabb[part, :3], model.geom_aabb[part, 3:]
+    return float((data.geom_xpos[part, 0] + (along * centre).sum(axis=1)
+                  + (np.abs(along) * half).sum(axis=1)).max())
+
+
+def spawn_x(morph: Morphology, terrain) -> float:
+    """Where the torso centre starts: x = 0, or terrain.gap short of its first obstacle."""
+    if terrain.gap is None:
+        return 0.0
+    return terrain.first_x - terrain.gap - spawn_front(morph)
+
+
 # Collision groups: the terrain is contype 1 / conaffinity 1 and every printed
 # part contype 2 / conaffinity 3, so parts touch the terrain and each other.
 # The torso volume (a 60 mm prism that stands for the plate, the electronics

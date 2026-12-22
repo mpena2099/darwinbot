@@ -11,6 +11,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `gap` for every environment with an obstacle (`--terrains "steps:gap=0.05"`) starts each robot that far from the first one, whatever its size, and the preset `near` does so for `terrain`: slow robots met the obstacles late or not at all. Experimental, off by default (#178).
 - Score rule `electric` (`--rules electric`): charges the electrical energy of the servos in place of their mechanical work, so holding a load is no longer free; new metric `Metrics.load`. Experimental, off by default (#PR).
 
+### Fixed
+
+- `--device gpu` (MJX) exhausted the memory of the machine: it evaluated every pair of the robot's parts, thousands of them, at every step. It now keeps the 128 nearest pairs and contacts of each type (#PR).
+
 ## [0.5.1] - 2026-12-22
 
 Fixes from a review of the whole project after v0.5.0: how robots are judged, what an archive keeps, the MG996R assembly guide and the PWM firmware. No new robots, and a training run gives the same results. The packages of the four MG996R robots attached here replace those of v0.5.0: same parts and controller, corrected guide and bill of materials.

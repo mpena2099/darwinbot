@@ -67,3 +67,15 @@ def test_gpu_optimise_returns_finite(batch, monkeypatch):
     res = optimise_controller(MORPH, [te.flat()], budget=8, popsize=4,
                               device="gpu", seconds=1.0)
     assert np.isfinite(res.fitness)
+
+
+def test_contact_slots_are_bounded(batch):
+    """Without the limits of _mjx_model a robot has over ten thousand."""
+    n_types = len(set(np.asarray(batch.d0._impl.contact.dim).tolist()))
+    assert batch.d0._impl.contact.dist.shape[0] <= sim_gpu.MAX_NEAR * n_types
+
+
+def test_load_matches_the_cpu(batch):
+    ctrl = co.random_controller(np.random.default_rng(0))
+    ref = Episode(MORPH, te.flat(), 1.0).run(ctrl)
+    assert batch.run_batch(ctrl[None])[0].load == pytest.approx(ref.load, rel=0.05, abs=0.02)

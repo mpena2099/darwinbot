@@ -32,6 +32,12 @@ from darwinbot.sim import (EPISODE_SECONDS, UPRIGHT_MIN, Metrics, behaviour,
 from darwinbot.terrain import Terrain
 
 BATCH_ALIGN = 8          # pad small batches so x0 reuses the compiled shape
+# MJX evaluates every geom pair that may collide, far apart or not, and gives the
+# solver a slot for each contact they could make. A small robot has thousands of
+# pairs of its own parts, enough to exhaust the memory of the machine, and a few
+# dozen near each other. Per pair type and per contact type, nearest first; the
+# ground is not limited.
+MAX_NEAR = 128
 
 
 def _mjx_model(xml: str) -> mujoco.MjModel:
@@ -40,7 +46,9 @@ def _mjx_model(xml: str) -> mujoco.MjModel:
     the robot's self-collision with the mesh parts (torso plates, contour
     prism); the CPU model keeps it. A separate copy, so every geom mask that
     sim.py derives from the CPU model stays the same."""
-    model = mujoco.MjModel.from_xml_string(xml)
+    model = mujoco.MjModel.from_xml_string(xml.replace("</mujoco>", f"""<custom>
+      <numeric name="max_geom_pairs" data="{MAX_NEAR}"/>
+      <numeric name="max_contact_points" data="{MAX_NEAR}"/></custom></mujoco>"""))
     cyl = model.geom_type == mujoco.mjtGeom.mjGEOM_CYLINDER
     if (model.geom_type == mujoco.mjtGeom.mjGEOM_MESH).any():
         robot = cyl & (model.geom_contype == 2)

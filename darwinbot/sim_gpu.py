@@ -13,7 +13,15 @@ physics step from the actuator forces, as in sim.Episode. A non-buildable body s
 the optional extra.
 """
 
+import os
 from typing import List
+
+# In jaxlib 0.6.2, the last one for Python 3.10, this XLA pass takes all the
+# memory of the machine on a scan over mjx.step (0.12.2 compiles it). XLA reads
+# the variable once, when jax starts its backend.
+if "xla_disable_hlo_passes" not in os.environ.get("XLA_FLAGS", ""):
+    os.environ["XLA_FLAGS"] = (os.environ.get("XLA_FLAGS", "")
+                               + " --xla_disable_hlo_passes=simplify-while-loops")
 
 import jax
 import jax.numpy as jnp

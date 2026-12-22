@@ -121,3 +121,10 @@ def test_all_zero_nominal_has_a_plain_reason_and_fails():
     assert not ok
     assert "no mean loss: the robot makes no nominal progress on any row" in reasons
     assert not any("nan" in r for r in reasons)
+
+
+def test_a_gain_on_one_row_does_not_pay_for_a_loss_on_another():
+    rows = [row(mean=0.35, p5=0.45), row("rough", mean=1.6)]   # 65% loss, 60% gain
+    ok, reasons = verdict(rows)
+    assert not ok
+    assert reasons == ["mean loss 32% (limit 30%)"]

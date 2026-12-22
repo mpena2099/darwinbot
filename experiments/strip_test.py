@@ -62,6 +62,7 @@ def _settings(settings):
     ablate.set_active(settings[0])
     rules.set_active(settings[1])
     body_options.set_active(settings[2])
+    randomize.set_plastic_range(settings[3])
 
 
 def flat_progress(task) -> float:
@@ -79,7 +80,7 @@ def run_position(task) -> Row:
     ep = Episode(morpho.decode(genes), strip(at, length, mu), seconds, payload)
     rng = np.random.default_rng(seed)
     runs = [ep.run(ctrl, None, *FORWARD)]
-    runs += [ep.run(ctrl, randomize.perturb(ep.model, rng), *FORWARD) for _ in range(n)]
+    runs += [ep.run(ctrl, randomize.draw(ep, rng), *FORWARD) for _ in range(n)]
     fell = [r.fell or r.unstable for r in runs]
     ok = [passes(r.dx, f, far_edge, body) for r, f in zip(runs, fell, strict=True)]
     return Row(at, True, len(runs), 1.0 - float(np.mean(fell)), float(np.mean(ok)))
@@ -124,7 +125,8 @@ def main():
     morph = morpho.decode(elite.morph)
     print(morpho.summary(morph))
     body = 2.0 * morph.max_reach
-    settings = (archive.ablate, archive.rules, archive.body)
+    settings = (archive.ablate, archive.rules, archive.body,
+                archive.search.get("plastic_range"))
     common = (elite.morph, elite.ctrl)
     flat_task = (*common, archive.seconds, archive.payload, settings)
     tasks = [(*common, at, a.length, a.mu, at + a.length, body, a.n, archive.seconds,

@@ -430,7 +430,19 @@ class Archive:
                        score=dict(self.score),
                        body=self.body, axes=self.axes, profile=copy.deepcopy(self.profile),
                        locked=self.locked, plugin=dict(self.plugin),
-                       next_uid=self.next_uid)
+                       search=copy.deepcopy(self.search), next_uid=self.next_uid)
+
+    def __getstate__(self):
+        """What a pickle holds. ribs allocates its arrays with np.empty, so an
+        unfilled cell keeps whatever the process memory held (local paths, for
+        one); they are zeroed before an archive reaches a file."""
+        if self._grid is not None:
+            store = self._grid._store
+            empty = ~store._props["occupied"]
+            for values in store._fields.values():
+                values[empty] = 0
+            store._props["occupied_list"][store._props["n_occupied"]:] = 0
+        return self.__dict__
 
     def activate(self) -> None:
         """Turn on the ablations, score rules, score settings, body limits and
@@ -645,6 +657,8 @@ def count_symmetric(archive: Archive) -> int:
                if morpho.symmetry(morpho.decode(e.morph)) == 1.0)
 
 
+# search options that change what a stored score means, with their defaults
+SCORE_SEARCH = {"variant_mode": "all", "plastic_range": None}
 MERGE_KEYS = ("terrains", "seconds", "variants", "task", "payload", "ablate",
               "rules", "score", "body", "axes", "profile", "locked", "plugin")
 
@@ -671,6 +685,11 @@ def merge(archives: List[Archive]) -> Archive:
             if x != y:
                 raise ValueError(f"archives differ in {k}: "
                                  f"{getattr(first, k)!r} vs {getattr(a, k)!r}")
+        for k, default in SCORE_SEARCH.items():
+            x, y = a.search.get(k, default), first.search.get(k, default)
+            if x != y:
+                raise ValueError(f"archives differ in {SEARCH_FLAGS[k]}, which changes "
+                                 f"the score: {y!r} vs {x!r}")
     shared = 0
     while (all(len(a.history) > shared for a in archives)
            and all(a.history[shared] == first.history[shared] for a in archives)):
@@ -689,6 +708,15 @@ def merge(archives: List[Archive]) -> Archive:
         for e in a.cells.values():
             out.insert(e, lineage.get(elite_id(e.morph, e.ctrl), (None,))[0])
     out.lineage = {**lineage, **out.lineage}
+    # the re-scores of --reeval travel with their elites: a stored objective
+    # that is already a mean must not count as a first value later
+    kept = {elite_id(e.morph, e.ctrl) for e in out.cells.values()}
+    records: dict = {}
+    for a in archives:
+        for eid, (one, rescores) in a.reeval.items():
+            if eid in kept and len(rescores) >= len(records.get(eid, (0, []))[1]):
+                records[eid] = [one, list(rescores)]
+    out.reeval = records
     out.batch = max(a.batch for a in archives)
     out.evals = base_evals + sum(a.evals - base_evals for a in archives)
     s = out.stats()
@@ -1094,8 +1122,19 @@ def run(
               "screen": screen, "face_fix": face_fix, "mirror_ctrl": mirror_ctrl,
               "reeval": reeval,
               "plastic_range": None if plastic_range is None else tuple(plastic_range)}
-    if resume:                                  # the new values win, and are stored
-        for key, value in search.items():
+    if resume:
+        # a score-changing option left at its default keeps the archive's value,
+        # and another value is refused: old and new scores would not compare
+        for key, default in SCORE_SEARCH.items():
+            old = archive.search.get(key, default)
+            if search[key] == default:
+                search[key] = old
+            elif search[key] != old:
+                raise ValueError(f"{resume} uses {SEARCH_FLAGS[key]} {_shown(old)}, not "
+                                 f"{_shown(search[key])}; it changes the score, so it "
+                                 "applies to a new archive only")
+        variant_mode, plastic_range = search["variant_mode"], search["plastic_range"]
+        for key, value in search.items():       # the other new values win, and are stored
             old = archive.search.get(key, value)
             if old != value:
                 print(f"resume: {SEARCH_FLAGS[key]} {_shown(value)} differs from the "

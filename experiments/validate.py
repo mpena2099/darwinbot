@@ -98,7 +98,8 @@ def verdict(rows: List[Row], max_body: Optional[float] = None) -> Tuple[bool, Li
     if not rows:
         return False, ["no rows"]
     reasons = []
-    losses = [r.mean_loss for r in rows if not np.isnan(r.mean_loss)]
+    # a gain on one row (negative loss) must not pay for a loss on another
+    losses = [max(0.0, r.mean_loss) for r in rows if not np.isnan(r.mean_loss)]
     mean_loss = float(np.mean(losses)) if losses else float("nan")
     if not losses:
         reasons.append("no mean loss: the robot makes no nominal progress on any row")
@@ -142,10 +143,11 @@ def validate_terrain(task) -> Row:
     ablate.set_active(settings[0])
     rules.set_active(settings[1])
     body_options.set_active(settings[2])
+    randomize.set_plastic_range(settings[3])
     ep = Episode(morpho.decode(genes), terrain, seconds, payload)
     nominal = ep.run(ctrl, None, *command)
     rng = np.random.default_rng(seed)
-    runs = [ep.run(ctrl, randomize.perturb(ep.model, rng), *command) for _ in range(n)]
+    runs = [ep.run(ctrl, randomize.draw(ep, rng), *command) for _ in range(n)]
     prog = np.array([progress(r, task, command) for r in runs])
     fell = np.array([r.fell or r.unstable for r in runs])
     body = float(np.mean([r.body_ground for r in [nominal, *runs]]))
@@ -158,7 +160,8 @@ def validate_terrain(task) -> Row:
 def run_rows(elite, archive, terrains, n, seed, workers) -> List[Row]:
     tasks = [(elite.morph, elite.ctrl, t, n, archive.seconds, seed + i,
               archive.payload, archive.task, c,
-              (archive.ablate, archive.rules, archive.body))
+              (archive.ablate, archive.rules, archive.body,
+               archive.search.get("plastic_range")))
              for i, t in enumerate(terrains) for c in commands(archive.task)]
     if workers > 1:
         with multiprocessing.Pool(workers, evolve._init_worker,

@@ -188,7 +188,7 @@ python experiments/showcase.py --archive checkpoints/archive.pkl --types <types>
 
 A changed option is stored in the archive (`Archive.search`, `Archive.score`,
 `Archive.body` or `Archive.axes`, as the flag says), and `--resume` reads it
-back. A resume reports a search option that differs from the stored one.
+back. A resume reports a search option that differs from the stored one. `--plastic-range` and `--variant-mode` change the score, so a resume keeps the archive's value and refuses another one.
 
 ## Removed in v0.5.0
 

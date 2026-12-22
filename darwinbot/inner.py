@@ -113,8 +113,7 @@ def cpu_evaluator(morph: Morphology, terrains: Sequence[Terrain], seconds: float
     var_sets = None
     if variants > 0 and episodes[0].buildable:
         vrng = np.random.default_rng([seed, 1])
-        var_sets = [[randomize.perturb(ep.model, vrng, randomize.active_ranges(),
-                                       ep.plastic_geoms) for _ in range(variants)]
+        var_sets = [[randomize.draw(ep, vrng) for _ in range(variants)]
                     for ep in episodes]
     if var_sets is not None and first_only:
         var_sets = [[vs[0]] for vs in var_sets]

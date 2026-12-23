@@ -161,4 +161,4 @@ def test_default_run_is_bit_identical(tmp_path):
         h.update(np.asarray(e.ctrl).tobytes())
         h.update(repr(e.fitness).encode())
     # a default run with none of the options; changes with the physics (BODY_MODEL 29)
-    assert h.hexdigest() == "69d1929f737ed11f7807f7ab9cbdbc63f5f65713"
+    assert h.hexdigest() == "9ce00a3af44bd6440d88e719ae4607ae3f886062"

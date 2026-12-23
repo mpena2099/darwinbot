@@ -13,9 +13,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - A servo profile may set its own physics variations (`ranges`), with a new one, `supply`, that weakens all the servos at once. The MG996R kit uses it: new archives of that kit train (with `--variants`) and validate under wider variations, estimates until a servo is measured. Existing archives keep the old ones, and `merge_archives.py` refuses to mix the two (#180).
 - An export also writes every printed part as a STEP file (`step/`), an exact solid that CAD programs open and edit (#181).
 - `tools/part_stress.py`: stress of the printed parts on their real shape, with gmsh and CalculiX (#181).
+- Bolted links: a link too long for the print bed is printed in two parts joined by two straps and four M3 screws, in the simulation and in the export, so the bed no longer limits how far a limb reaches; evolution no longer shortens such links (#183).
 
 ### Fixed
 
+- Printed links came apart, in every export so far: the spigot that holds a sphere or pad foot was not joined to its link, and a plain link on the side of another one had no bar to join it, though the simulation draws one. Both are now one solid, and the leftover end of the plate around a foot is gone (#183).
 - The U fork of a pitch or yaw link broke under the stall torque of the STS3215: its bridge is now as wide as its arms. The simulation gives the fork its mass, which it left out. `BODY_MODEL` 29: migrate older archives, and do not print a robot exported before this (#182).
 - `--device gpu` (MJX) exhausted the memory of the machine with jaxlib 0.6.2, the last one for Python 3.10: one compiler pass never finished on the episode loop. `sim_gpu.py` turns that pass off, and an episode compiles and runs in about 4 GB (#179).
 - MJX evaluated every pair of the robot's parts, thousands of them, at every step. It now keeps the 128 nearest pairs and contacts of each type (#179).

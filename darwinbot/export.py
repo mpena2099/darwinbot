@@ -80,7 +80,8 @@ from darwinbot.morphology import (CRADLE_GAP, CRADLE_SLACK, MIN_FIN, MOUNT_DROP,
 def print_owner(morph, i):
     """Id of the node whose printed link also holds node i: a plain link
     (kind `link`) hung on a joint or another link is rigid with it, overlaps its
-    end, and is printed as one piece with it."""
+    end, and is printed as one piece with it (unless one of them is cut to fit
+    the bed: print_piece)."""
     n = morph.nodes[i]
     while n.kind == "link" and morph.nodes[n.parent].kind in ("joint", "link"):
         i = n.parent
@@ -105,6 +106,7 @@ def link_args(morph, i):
     piece with the link, a foot spigot at the end of each."""
     node = morph.nodes[i]
     cm = morph.child_map()
+    cuts = morpho.splices(morph)
     free = i not in cm and node.kind != "spring"
     tip = tip_foot = None
     trims = {1: None, -1: None}
@@ -113,9 +115,15 @@ def link_args(morph, i):
         child = morph.nodes[c]
         if child.kind == "link" and node.kind in ("joint", "link"):
             off, rot = morph.rel_frame(child)
+            args, cut = link_args(morph, c), ()
+            if c in cuts:       # only its near side is printed with this link
+                args, cut = _near_args(args), (_cut_mm(cuts[c]),)
             rigid.append((tuple(round(float(v) * 1000, 1) for v in off),
                           tuple(round(float(v), 4) for v in rot.reshape(9)),
-                          link_args(morph, c)))
+                          args, *cut))
+            if slot:            # the bar that joins it to this link's tip
+                bars.append(((1 if slot == 1 else -1) * _mm(morpho.elbow_distance(child)),
+                             int(round(np.degrees(morpho.elbow_angle(child)))), 0, ""))
             continue
         if not slot:
             tip = servo_axis(morph, c)
@@ -148,6 +156,66 @@ def link_args(morph, i):
             node.axis if node.kind == "joint" else None,
             _mm(morpho.section_radius(node)) if free else tip_foot, tip,
             (trims[1], trims[-1], tuple(bars), tuple(rigid)))
+
+
+def _near_args(args):
+    """link_args of the root side of a cut link: no tip, nothing hung on it."""
+    return args[:6] + (None, None, (None, None, (), ()))
+
+
+def _cut_mm(cut):
+    """A morphology.splices entry in the millimetres parts.link takes."""
+    return cut[0], _mm(cut[1])
+
+
+def printed_plates(morph, i, cuts):
+    """Keys of the plates printed for node i, in part_counts: link_args, plus
+    ((piece, mm), side) for a link cut to fit the bed. The near side of a cut
+    link hung on another one is part of that one's plate."""
+    cut = cuts.get(i)
+    if cut is None:
+        return [link_args(morph, i)] if print_owner(morph, i) == i else []
+    args, at = link_args(morph, i), _cut_mm(cut)
+    far = args[:5] + (None,) + args[6:] + (at, "far")
+    if print_owner(morph, i) != i:
+        return [far]
+    return [_near_args(args) + (at, "near"), far]
+
+
+def print_piece(morph, i, cuts):
+    """(node id, is a far side) of the printed plate that holds the tip of
+    node i."""
+    while i not in cuts and print_owner(morph, i) != i:
+        i = morph.nodes[i].parent
+    return i, i in cuts
+
+
+def plate_name(key):
+    """File name, without extension, of a plate of printed_plates."""
+    length, width, thick, profile, bend, axis, foot, tip, elbow, *cut = key
+    name = link_name(profile, bend, length, width, thick, axis, foot, tip, elbow)
+    if cut:
+        (k, at), side = cut
+        pieces = {"straight": 1, "L": 2, "arc": 3}[profile]
+        name += f"_{side}{int(round(k * length / pieces)) + at}"
+    return name
+
+
+def plate_part(key):
+    """The build123d solid of a plate of printed_plates."""
+    from darwinbot import parts
+    length, width, thick, profile, bend, axis, foot, tip, elbow, *cut = key
+    return parts.link(length, width, thick, profile, bend, axis=axis, foot_r=foot,
+                      tip_axis=tip, elbow=elbow, cut=cut[0] if cut else None,
+                      side=cut[1] if cut else None)
+
+
+def straps(morph):
+    """{width mm: count} of the straps of the cut links, two per cut."""
+    out = Counter()
+    for i in morpho.splices(morph):
+        out[_mm(morph.nodes[i].width)] += 2
+    return out
 
 
 def elbow_args(morph, parent, child):
@@ -347,14 +415,14 @@ def part_counts(morph):
     blade), tails by length and caster wheels by radius; skids and spikes as
     plain counts."""
     cm = morph.child_map()
+    cuts = morpho.splices(morph)
     links, wheels = Counter(), Counter()
     feet, elbows, springs, tails = Counter(), Counter(), Counter(), Counter()
     cradles, wedges, casters = Counter(), Counter(), Counter()
     skids = spikes = 0
     for i, n in morph.nodes.items():
         if n.kind in ("joint", "link", "spring"):
-            if print_owner(morph, i) == i:
-                links[link_args(morph, i)] += 1
+            links.update(printed_plates(morph, i, cuts))
             if n.kind == "spring":
                 springs[(_mm(n.width), _mm(n.thick))] += 1
             for slot, child in sorted(cm.get(i, {}).items()):
@@ -482,12 +550,13 @@ def bom_rows(morph, supply=0):
     for (length, width), q in sorted(sizes.items()):
         rows.append((f"segment_plate_{length}x{width}.stl", q,
                      "PLA, second torso plate behind a spine servo"))
-    for (length, width, thick, profile, bend, axis, foot, tip,
-         elbow), q in sorted(links.items(), key=lambda kv: str(kv[0])):
-        name = link_name(profile, bend, length, width, thick, axis, foot, tip,
-                         elbow)
-        note = "PLA" + (" with the next servo's cradle" if tip else "")
-        rows.append((f"{name}.stl", q, note))
+    for key, q in sorted(links.items(), key=lambda kv: str(kv[0])):
+        note = "PLA" + (" with the next servo's cradle" if key[7] else "")
+        note += ", one side of a bolted link" if len(key) > 9 else ""
+        rows.append((f"{plate_name(key)}.stl", q, note))
+    for width, q in sorted(straps(morph).items()):
+        rows.append((f"link_strap_{width}.stl", q,
+                     "PLA, two across every cut link"))
     for (width, blade), q in sorted(springs.items()):
         rows.append((f"spring_{width}x{blade}.stl", q, "TPU, flexure"))
     for (axis, angle, kind), q in sorted(cradles.items()):
@@ -580,6 +649,9 @@ def screw_counts(morph, elbows, springs, splices):
         add(2 * max(6, blade), 8 * q, "spring blocks")
     for _span, q in splices.items():
         add(2 * PLATE_T, 4 * q, "torso splice")
+    for i in morpho.splices(morph):
+        add(2 * (dims.STRAP_T_MM + dims.STRAP_PAD_MM) + _mm(morpho.plate_thick(morph.nodes[i])), 4,
+            "link straps")
     if board_screws_are_m3():
         add(PLATE_T, len(hardware.hole_points(hardware.ELECTRONICS.holes)),
             hardware.ELECTRONICS.board_label)
@@ -703,6 +775,22 @@ def _write_assembly(morph, ctl, layout, out_dir):
             part = "printed in the link tip"
         lines.append(f"| {s['id']} | {act.slot} | {parent_chain(morph, act.slot)} | "
                      f"{act.axis} | {link} | {s['sign']} | {part} |")
+    cuts = morpho.splices(morph)
+    if cuts:
+        lines += ["", "## Bolted links", "",
+                  "These links are too long for the print bed. Butt the two parts "
+                  "end to end, put a strap on each face across the joint and close "
+                  "it with four M3 screws and nuts.", "",
+                  "| Node slot | Position | Near side | Far side | Straps |",
+                  "|---|---|---|---|---|"]
+        for i in sorted(cuts):
+            j = i if print_owner(morph, i) == i else \
+                print_piece(morph, morph.nodes[i].parent, cuts)[0]
+            plates = printed_plates(morph, j, cuts)
+            near = plate_name(plates[0] if j == i or j not in cuts else plates[-1])
+            far = plate_name(printed_plates(morph, i, cuts)[-1])
+            lines.append(f"| {i} | {parent_chain(morph, i)} | {near}.stl | {far}.stl | "
+                         f"2 x link_strap_{_mm(morph.nodes[i].width)}.stl |")
     posts = [(i, r) for i in morph.nodes if (r := riser(morph, i))]
     if posts:
         lines += ["", "## Risers", "",
@@ -744,9 +832,9 @@ def _write_organic(morph, out_dir) -> dict:
     os.makedirs(d, exist_ok=True)
     links, _, _, elbows = part_counts(morph)[:4]
     ratios = {}
-    for (length, width, thick, profile, bend, axis, foot, tip,
-         elbow), _q in sorted(links.items(), key=lambda kv: str(kv[0])):
-        if axis or foot or tip or has_elbows(elbow):
+    for key, _q in sorted(links.items(), key=lambda kv: str(kv[0])):
+        length, width, thick, profile, bend, axis, foot, tip, elbow = key[:9]
+        if len(key) > 9 or axis or foot or tip or has_elbows(elbow):
             continue
         name = f"{link_name(profile, bend, length, width, thick)}.stl"
         tip_pt = parts._link_path_mm(length, profile, bend)[-1]
@@ -792,11 +880,10 @@ def _write_stls(morph, out_dir):
             parts.torso_plate(half, mounts, electronics=False))
     for span in sorted(splices):
         out(f"splice_plate_{span}.stl", parts.splice_plate(span))
-    for (length, width, thick, profile, bend, axis, foot, tip,
-         elbow), _ in sorted(links.items(), key=lambda kv: str(kv[0])):
-        out(f"{link_name(profile, bend, length, width, thick, axis, foot, tip, elbow)}.stl",
-            parts.link(length, width, thick, profile, bend,
-                       axis=axis, foot_r=foot, tip_axis=tip, elbow=elbow))
+    for key in sorted(links, key=str):
+        out(f"{plate_name(key)}.stl", plate_part(key))
+    for width in sorted(straps(morph)):
+        out(f"link_strap_{width}.stl", parts.strap(width))
     for width, blade in sorted(springs):
         out(f"spring_{width}x{blade}.stl", parts.spring(width, blade))
     seats = {(servo_axis(morph, i), int(round(m.angle)), m.kind): m
@@ -898,11 +985,12 @@ def organic_factors(morph, ratios: dict) -> dict:
     hollowed, ("elbow", child id) for each elbow plate that is. Parts are named
     as _write_organic names them, so a part it leaves solid keeps its density."""
     cm = morph.child_map()
+    cuts = morpho.splices(morph)
     factors = {}
     for i, n in morph.nodes.items():
         if n.kind not in ("joint", "link", "spring"):
             continue
-        if print_owner(morph, i) == i:
+        if print_owner(morph, i) == i and i not in cuts:
             length, width, thick, profile, bend, axis, foot, tip, elbow = link_args(morph, i)
             name = f"{link_name(profile, bend, length, width, thick)}.stl"
             if not (axis or foot or tip or has_elbows(elbow)) and name in ratios:

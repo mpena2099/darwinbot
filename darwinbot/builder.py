@@ -33,7 +33,7 @@ from typing import Dict, Tuple
 
 import numpy as np
 
-from darwinbot import ablate, hardware
+from darwinbot import ablate, dims, hardware
 from darwinbot.controller import SERVO_SPEED, SERVO_TORQUE, WHEEL_SPEED
 from darwinbot.morphology import (AXIS_LOCAL, CASTER_FORK_SIZE, CASTER_WHEEL_T,
                                   CLAW_LENGTH, CLAW_RADIUS, CLAW_SPREAD,
@@ -46,7 +46,7 @@ from darwinbot.morphology import (AXIS_LOCAL, CASTER_FORK_SIZE, CASTER_WHEEL_T,
                                   SPRING_DAMPING, TAIL_BAR_SIZE, TAIL_TIP_RADIUS,
                                   TORSO_HEIGHT, FACE_SLOTS, SERVO_AXIS_OFFSET, Actuator, ActuatorLayout,
                                   Morphology, elbow_angle, elbow_distance, link_path, section_radius,
-                                  link_tip, plate_thick, segment_box, plate_drop, elbow_trim,
+                                  link_tip, plate_thick, segment_box, plate_drop, elbow_trim, splices,
                                   servo_roll, _mm,
                                   spring_stiffness)
 
@@ -294,14 +294,15 @@ def _plate_density(kind: str, node_id: int):
 
 
 def _link_geoms(node, rgba: str = LINK_RGBA, contact: str = ROBOT_GEOM,
-                tip_cap: bool = True) -> str:
+                tip_cap: bool = True, cut=None) -> str:
     """One box geom per piece of the link path; the last piece carries the
     tip name that sim.terminal_geoms uses for a free end. contact: the PLA
     friction for a link, ROBOT_GEOM for a TPU spring. The printed plate also
     has a round boss at every end of a piece (`tip_cap` False leaves out the
     one at the tip, where a servo cradle or a foot takes its place), and a
     joint's link starts as a U fork that clasps its servo, drawn as the arms
-    and the bridge of parts._u_root."""
+    and the bridge of parts._u_root. A link cut to fit the bed (cut: its
+    morphology.splices entry) carries a strap on each face across the cut."""
     pts = link_path(node)
     out = []
     for k, (a, b) in enumerate(zip(pts, pts[1:], strict=False)):
@@ -312,6 +313,19 @@ def _link_geoms(node, rgba: str = LINK_RGBA, contact: str = ROBOT_GEOM,
                    f'{_xyaxes(rot)} '
                    f'size="{_f(np.linalg.norm(d) / 2, node.width / 2, plate_thick(node) / 2)}" '
                    f'density="{_plate_density("link", node.id)}" rgba="{rgba}" {contact}/>')
+    if cut:
+        k, s = cut
+        d = pts[k + 1] - pts[k]
+        along = d / np.linalg.norm(d)
+        high = dims.STRAP_T + dims.STRAP_PAD       # the strap and the pad under it
+        half = (dims.STRAP_HALF_L, node.width / 2, high / 2)
+        for face, side in enumerate((1.0, -1.0)):
+            z = side * (plate_thick(node) + high) / 2
+            out.append(_box_geom(f"strap{node.id}_{face}",
+                                 pts[k] + s * along + np.array([0.0, 0.0, z]), half,
+                                 contact, rgba,
+                                 rot=_rot_z(float(np.arctan2(d[1], d[0]))),
+                                 mass=LINK_DENSITY * 8.0 * float(np.prod(half))))
     for k, p in enumerate(pts):
         if (k == 0 and node.kind == "joint") or (k == len(pts) - 1 and not tip_cap):
             continue
@@ -472,10 +486,13 @@ def _cap_geoms(node) -> str:
 
 
 def _node_xml(morph: Morphology, node, frames, children, actuators: list,
-              layout: ActuatorLayout, friction: float = 1.0, ranges=None) -> str:
+              layout: ActuatorLayout, friction: float = 1.0, ranges=None,
+              cuts=None) -> str:
     """MJCF body of one module and, recursively, of everything below it."""
     i = node.id
     ranges = {} if ranges is None else ranges
+    cuts = splices(morph) if cuts is None else cuts
+    cut = cuts.get(i)
     inner = ""
     plastic = _special_geom(plastic_factor(), friction)
     tip_child = children.get(i, {}).get(0)
@@ -492,7 +509,7 @@ def _node_xml(morph: Morphology, node, frames, children, actuators: list,
             f'ctrlrange="{rng[0]:.4f} {rng[1]:.4f}" forcerange="{-SERVO_TORQUE} {SERVO_TORQUE}"/>')
         layout.append(Actuator(i, "joint", node.axis))
         inner = (f'<joint name="{name}" type="hinge" axis="{_f(*axis)}" '
-                 f'range="{rng[0]:.4f} {rng[1]:.4f}"/>\n{_link_geoms(node, contact=plastic, tip_cap=tip_cap)}')
+                 f'range="{rng[0]:.4f} {rng[1]:.4f}"/>\n{_link_geoms(node, contact=plastic, tip_cap=tip_cap, cut=cut)}')
     elif node.kind == "segment":
         name = f"j{i}"
         rng = ranges.get(i, (-JOINT_RANGE[node.axis], JOINT_RANGE[node.axis]))
@@ -505,7 +522,7 @@ def _node_xml(morph: Morphology, node, frames, children, actuators: list,
         inner = (f'<joint name="{name}" type="hinge" axis="{_f(*axis)}" '
                  f'range="{rng[0]:.4f} {rng[1]:.4f}"/>\n{_segment_geoms(node, friction)}')
     elif node.kind == "link":
-        inner = _link_geoms(node, contact=plastic, tip_cap=tip_cap)
+        inner = _link_geoms(node, contact=plastic, tip_cap=tip_cap, cut=cut)
     elif node.kind == "spring":
         sign = -1.0 if node.flip else 1.0
         axis = sign * np.array(AXIS_LOCAL[node.axis])
@@ -576,7 +593,7 @@ def _node_xml(morph: Morphology, node, frames, children, actuators: list,
     # Actuators follow the depth first order of Morphology.order.
     below = "".join(
         _node_xml(morph, morph.nodes[c], frames, children, actuators, layout, friction,
-                  ranges)
+                  ranges, cuts)
         for _, c in sorted(children.get(i, {}).items()))
     # A joint's servo body is fixed to the part it is mounted on, as on the
     # robot, where only the horns turn with the link: it lives in the parent
@@ -664,7 +681,7 @@ HUB_RADIUS = 0.026          # m: a link overlaps the plate it is bolted to near 
 CLASH_DEPTH = 2e-4          # m: shared depth that counts as a clash
 _MOUNT_ROLES = ("servo", "cradle", "strut", "tongue", "elbow")
 _NAMED = re.compile(r"^(servo|cradle|strut|tongue|fin|elbow|tab|tip|segment)(\d+)$")
-_NAMED_K = re.compile(r"^(lk|boss|fork)(\d+)_(\d+)$")
+_NAMED_K = re.compile(r"^(lk|boss|fork|strap)(\d+)_(\d+)$")
 
 
 class AssemblyRules:

@@ -87,6 +87,9 @@ SLEEVE_R = 19.2         # the cradle sleeve and caps are trimmed to this radius 
                         # the output axis in front of it: the servo corner is at 16.1
                         # and the sleeve keeps its 2.5 mm wall there
 FOOT_SWEEP_R = 23.6     # the cradle foot keeps inside this radius, in front of the axis
+STRAP_T, STRAP_PAD = dims.STRAP_T_MM, dims.STRAP_PAD_MM
+STRAP_HALF_L = dims.STRAP_HALF_L_MM
+STRAP_BOLTS = dims.STRAP_BOLTS_MM
 BRIDGE_X = dims.BRIDGE_X_MM   # where the U link crosses the servo front, along the link: it
                         # clears the foot, so the link turns the whole joint range
 BRIDGE_T = dims.BRIDGE_T_MM   # U link bridge thickness along the link
@@ -325,7 +328,8 @@ def _u_root(axis: str, width_mm: float, thick_mm: float):
 def link(length_mm: float, width_mm: float = LINK_W,
          thick_mm: float = LINK_T, profile: str = "straight",
          bend_deg: float = 0.0, axis: str = None, foot_r: float = None,
-         tip_axis: str = None, elbow: tuple = ()) -> Part:
+         tip_axis: str = None, elbow: tuple = (), cut: tuple = None,
+         side: str = None) -> Part:
     """Plate between two servo axes (horn at x=0, next servo at the tip).
     With `axis` the root is a U link that clasps both servo horns (a joint at
     this link's root); otherwise it is a bolted plate end. `foot_r` frees the
@@ -339,7 +343,11 @@ def link(length_mm: float, width_mm: float = LINK_W,
     for a foot; and the plain links hung on this one, each (position mm,
     rotation as nine numbers, link arguments), printed as one piece with it.
     An L link is two equal bars and an arc three, turned about Z so the whole
-    path keeps its length."""
+    path keeps its length. A link cut to fit the bed (`cut` = (piece, mm from
+    its start), see morphology.splices) is two parts, drilled for the straps:
+    `side` "near" is the plate and root up to the cut, "far" the rest of the
+    plate with everything on the tip and the links hung on it. In `elbow`, a
+    plain link with a fourth element, its cut, contributes its near side."""
     if length_mm < width_mm:
         raise ValueError("link too short")
     pts = _link_path_mm(length_mm, profile, bend_deg)
@@ -353,6 +361,14 @@ def link(length_mm: float, width_mm: float = LINK_W,
     part -= Pos(0, 0, -thick_mm / 2) * _horn_holes(thick_mm)
     tip = pts[-1]
     tip_deg = 0.0 if profile == "straight" else bend_deg
+    if foot_r:
+        # no round end where a foot goes: the plate stops at the tip, as simulated,
+        # or its rim would stand out around a small foot and touch the ground first
+        reach = _boss_d(width_mm) / 2 + 1.0
+        for x0, y0, y1 in ((0, -400, 400), (-reach, width_mm / 2, 400),
+                           (-reach, -400, -width_mm / 2)):
+            part -= Pos(tip[0], tip[1], 0) * Rot(Z=tip_deg) \
+                * _boxc(x0, 400, y0, y1, -400, 400)
     if elbow[:2] != () and any(e is not None for e in elbow[:2]):
         frame = Pos(tip[0], tip[1], 0) * Rot(Z=tip_deg)
         # the cut spans the child's cradle along the link, and at least the
@@ -376,6 +392,22 @@ def link(length_mm: float, width_mm: float = LINK_W,
         root, front = _u_root(axis, width_mm, thick_mm)
         part -= _boxc(-400, front, -400, 400, -400, 400)
         part += root
+    if cut:
+        k, at = cut
+        a, b = pts[k], pts[k + 1]
+        yaw = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+        seg = math.hypot(b[0] - a[0], b[1] - a[1])
+        plane = Pos(a[0] + at / seg * (b[0] - a[0]), a[1] + at / seg * (b[1] - a[1]), 0) \
+            * Rot(Z=yaw)
+        part += plane * _boxc(-STRAP_HALF_L, STRAP_HALF_L, -width_mm / 2, width_mm / 2,
+                              -thick_mm / 2 - STRAP_PAD, thick_mm / 2 + STRAP_PAD)
+        sign = -1 if side == "near" else 1
+        part &= plane * _boxc(min(0, sign * 400), max(0, sign * 400),
+                              -400, 400, -400, 400)
+        for x in STRAP_BOLTS:
+            part -= plane * Pos(sign * x, 0, 0) * Cylinder(M3 / 2, 40)
+        if side == "near":
+            return part
     frame = Pos(tip[0], tip[1], 0) * Rot(Z=tip_deg)
     bars = _side_bars(frame, width_mm, thick_mm, elbow[2]) if len(elbow) > 2 else None
     if tip_axis:
@@ -411,7 +443,7 @@ def link(length_mm: float, width_mm: float = LINK_W,
                 * Cylinder(M3 / 2, 2 * abs(end) + 4)
         if fin.solids():
             part += frame * fin
-    for pos, rot, args in (elbow[3] if len(elbow) > 3 else ()):
+    for pos, rot, args, *child_cut in (elbow[3] if len(elbow) > 3 else ()):
         # a plain link hung on this one is rigid with it and overlaps its end:
         # printed as one piece, placed where the module tree puts it
         # the nine numbers are rounded to 4 digits: made orthonormal again, as
@@ -422,7 +454,8 @@ def link(length_mm: float, width_mm: float = LINK_W,
         trsf = gp_Trsf()
         trsf.SetValues(*r[0], pos[0], *r[1], pos[1], *r[2], pos[2])
         child = link(*args[:5], axis=args[5], foot_r=args[6], tip_axis=args[7],
-                     elbow=args[8])
+                     elbow=args[8], cut=child_cut[0] if child_cut else None,
+                     side="near" if child_cut else None)
         part += child.moved(Location(trsf))
     if foot_r:
         # the foot slides over a spigot; clear its body out of the tip
@@ -433,17 +466,31 @@ def link(length_mm: float, width_mm: float = LINK_W,
     return part
 
 
+def strap(width_mm: float) -> Part:
+    """Flat strap across a cut link, one on each face: four M3 holes on the
+    centre line, two each side of the cut."""
+    part = _boxc(-STRAP_HALF_L, STRAP_HALF_L, -width_mm / 2, width_mm / 2,
+                 0, STRAP_T)
+    for x in STRAP_BOLTS:
+        for sign in (-1, 1):
+            part -= Pos(sign * x, 0, 0) * Cylinder(M3 / 2, 3 * STRAP_T)
+    return part
+
+
+def _foot_body(foot_r: float, shape: str) -> Part:
+    """The foot as it sits on a link end that points along X."""
+    body = foot(foot_r, shape)
+    return Rot(Y=-90) * body if shape == "sphere" else body
+
+
 def _spigot_end(frame, foot_r: float, shape: str = "sphere"):
     """(cutter, spigot) for a TPU foot at `frame`: the plate is cleared of the
     foot's body (it reaches back along -X: stem and hub) and a spigot runs from
     the plate into the socket, stopping 0.8 mm short of its floor, which
     absorbs the half millimetre the whole-mm lengths can move it."""
     r = max(foot_r, FOOT_MIN_R)
-    body = foot(foot_r, shape)
-    if shape == "sphere":
-        body = Rot(Y=-90) * body
-    box = body.bounding_box()
-    back = box.min.X
+    body = _foot_body(foot_r, shape)
+    back = body.bounding_box().min.X
     floor = {"sphere": -3.0, "blade": -r - 3.0, "pad": -r / 6 - 3.0,
              "claw": -3.0}[shape]
     cut = frame * body
@@ -467,12 +514,23 @@ def _side_bars(frame, width_mm: float, thick_mm: float, bars) -> Part:
         # side may carry a fin and an elbow plate
         bar -= _boxc(-400, 400, -400, 0, -400, 400) if s > 0 else \
             _boxc(-400, 400, 0, 400, -400, 400)
-        cut = spigot = None
         if foot_r:
-            cut, spigot = _spigot_end(Pos(0, dist, 0) * Rot(Z=s * angle)
-                                      * Rot(X=roll[0] if roll else 0.0), foot_r, shape)
+            seat = Pos(0, dist, 0) * Rot(Z=s * angle)
+            cut, spigot = _spigot_end(seat * Rot(X=roll[0] if roll else 0.0), foot_r, shape)
+            # a foot turned away from the bar has its back beside it: a web along
+            # that back, 12 mm wide, joins the spigot to the bar or the link tip
+            back = _foot_body(foot_r, shape).bounding_box().min.X - 6.0
+            a = math.radians(angle)
+            run = min(abs(back) / math.tan(min(a, math.pi - a)),
+                      (abs(dist) + back * math.sin(a)) / max(abs(math.cos(a)), 1e-6))
+            side = s if angle < 90 else -s
+            web = _boxc(back - 6, back + 6, -max(run, 0.0), SPIGOT_R, -thick_mm / 2, thick_mm / 2)
+            bar += seat * (web if side > 0 else Rot(X=180) * web)
+            reach = _boss_d(width_mm) / 2 + 1.0        # no round end, as in link()
+            bar -= seat * _boxc(0, reach, -reach, reach, -400, 400)
             bar -= cut
-            bar += spigot
+            # what the foot cut off the bar's round end is dropped
+            bar = max(bar.solids(), key=lambda b: b.volume) + spigot
         out = frame * bar if out is None else out + frame * bar
     return out
 

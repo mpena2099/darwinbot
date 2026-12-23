@@ -163,9 +163,12 @@ Release 6 (`v1.0.0`) is the first robot built and walking.
   The result is published whichever side wins.
 - **More ways to move**: measured on 925 robots that move, from the runs behind
   `v0.4.0`, none spends more than 6% of the time off the ground. The archive is
-  not what loses the variety: the robots it dropped move like ones it kept. So
-  the limit is in what gets generated or rewarded (the oscillator controller,
-  the score, the servo speed), and the next step is to find out which.
+  not what loses the variety: the robots it dropped move like ones it kept. A test
+  on 10 of those bodies, scored only for time in the air, points to the servo: none
+  jumps with the speed of the STS3215 and the current controller, one does with a
+  free controller, and 8 do with an imaginary servo three times faster. Jumping
+  needs faster joints or stored elastic energy, not another score. What limits the
+  other ways of moving is still open.
 - **Curved bodies, evolved** (after the first robot walks): the torso is a flat
   plate with an evolved outline and the limbs are bars. They become curved
   volumes of varying thickness whose shape is in the genome, collided in the

@@ -64,13 +64,17 @@ def test_cradle_wraps_the_servo_and_bolts_down():
     # the origin is the output axis: the body centre sits SERVO_AXIS_X behind
     c = -parts.SERVO_AXIS_X
     hz = parts.SERVO_BODY_H / 2 + parts.SERVO_CLEARANCE + parts.CRADLE_T / 2
-    # four M2 holes through each horn face cap, into the body's tapped holes
-    for z in (-hz, hz):
-        for x in parts.SERVO_TAP_X:
-            for y in (-parts.SERVO_TAP_Y, parts.SERVO_TAP_Y):
-                assert _hole_is_free(p, c + x, y, z, r=1.0)
-    # the horn comes through the cap opening, the body fits the bore
-    assert _hole_is_free(p, 0, 0, hz, r=parts.HORN_OPEN_R - 0.2)
+    # the cap away from the main horn: four M2 holes with material around them
+    # for the screws to pull on, and an opening for the 20 mm horn
+    for x in parts.SERVO_TAP_X:
+        for y in (-parts.SERVO_TAP_Y, parts.SERVO_TAP_Y):
+            assert _hole_is_free(p, c + x, y, -hz, r=1.0)
+            ring = Pos(c + x, y, -hz + 0.5) * Cylinder(3.0, 1.0)
+            assert _cut(p, ring) > 0.4 * ring.volume
+    assert _hole_is_free(p, 0, 0, -hz, r=10.2)
+    # the servo slides in from the main horn side
+    way_in = Pos(c, 0, 20) * Box(parts.SERVO_L, parts.SERVO_W, 40)
+    assert _cut(p, way_in) < 1e-6
     servo = Pos(c, 0, 0) * Box(parts.SERVO_L, parts.SERVO_W, parts.SERVO_BODY_H)
     assert _cut(p, servo) < 1e-6
     # the walls hold the body to within the slack on both sides
@@ -82,6 +86,13 @@ def test_cradle_wraps_the_servo_and_bolts_down():
     assert bb.min.Y < -parts.MOUNT_DROP + 1e-6          # the foot reaches the plate
 
 
+@pytest.mark.parametrize("roll", [0, 30, 90])
+def test_a_link_and_the_roll_servo_at_its_tip_are_one_piece(roll):
+    p = parts.link(70, 20, 6, axis="yaw", tip_axis=("roll", roll),
+                   elbow=(None, None, (), ()))
+    assert len(p.solids()) == 1
+
+
 @pytest.mark.parametrize("axis", ["pitch", "yaw", "roll"])
 def test_cradle_keeps_the_servo_out_for_every_axis(axis):
     import numpy as np
@@ -89,6 +100,8 @@ def test_cradle_keeps_the_servo_out_for_every_axis(axis):
     p = parts.cradle(axis)
     _ok(p)
     half, centre = mo.servo_box(axis)
+    half = np.array(half)      # the case alone: the cap lies beside the horn
+    half[{"pitch": 2, "yaw": 1, "roll": 0}[axis]] = parts.SERVO_BODY_H / 2000
     tight = Pos(*(centre * 1000)) * Box(*(np.array(half) * 2000 - 0.1))
     assert _cut(p, tight) < 1e-6
     # a free cradle has no foot

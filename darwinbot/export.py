@@ -601,8 +601,8 @@ def bom_rows(morph, supply=0):
         rows.append((f"splice_plate_{span}.stl", q, "PLA, across a torso cut"))
     screws = screw_counts(morph, elbows, springs, splices)
     rows.append((hardware.ELECTRONICS.board_name, 1, hardware.ELECTRONICS.board_note))
-    rows.append(("M2 x 6 screw", 8 * n,
-                 "four into each tapped face of every servo, through its cradle"))
+    rows.append(("M2 x 6 countersunk screw", 4 * n,
+                 "through the cap of every cradle, into the tapped face of its servo"))
     if DRIVER == "pwm":
         rows += [("2S LiPo battery 7.4 V", 1,
                   f"{1000 * hardware.BATTERY.capacity_ah:.0f} mAh, never wired straight to "
@@ -758,6 +758,9 @@ def _write_assembly(morph, ctl, layout, out_dir):
              "Plug each servo into the PCA9685 channel of the table. The servos take 6 V "
              "from the regulator, never the battery voltage." if pwm else
              "Set each servo ID on the bus before mounting (one servo at a time).", "",
+             "Slide each servo into its cradle from the open side, up to the cap, and drive the "
+             "four M2 screws through the cap. A pitch or yaw joint takes its second horn last, "
+             "through the opening in the cap.", "",
              f"| {'Channel' if pwm else 'Servo ID'} | Node slot | Position | Axis | Link | Sign | Mount |", "|---|---|---|---|---|---|---|"]
     for s, act in zip(ctl["servos"], layout, strict=True):
         n = morph.nodes[act.slot]

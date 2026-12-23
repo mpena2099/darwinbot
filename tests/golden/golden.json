@@ -1,15 +1,15 @@
 {
  "seed0": {
   "export": {
-   "assembly.md": "a069892361e7223cd9add28ad698312ea95edf55d72923b408b212b1a9791149",
-   "bom.csv": "ca32b294434bf804d7618096117f4a11c2e9949b9679b3c1c2789d16c31f007a",
-   "bom.md": "85fd71f35489e4fa439c2feb39bf0b39021155af8cb73a9b6d4ceb2133ed2a48",
+   "assembly.md": "84af57c388b2e37b042fa4fa85054f78183ad93767165416fd97a040b4fe1d40",
+   "bom.csv": "93824bac6ebc8032760735b74cefb270763d4435e668d904ff546172296d1192",
+   "bom.md": "41e856ead18c4a715395f2ffcffd78859983869608dbcbed38862108cc653e1f",
    "control.json": "c1bb5f888d2005cbd61c727174a9cfa8d428a744127c740c7914a0b887f994f1",
-   "parts/elbow_62mm_90deg_20x6_cpr-146.stl": "stl volume 1.45e+04 bbox -23 23 -24 23 75 24",
-   "parts/elbow_62mm_90deg_20x6_cpr-34.stl": "stl volume 1.45e+04 bbox -23 23 -24 23 75 24",
+   "parts/elbow_62mm_90deg_20x6_cpr-146.stl": "stl volume 1.65e+04 bbox -23 23 -24 23 75 24",
+   "parts/elbow_62mm_90deg_20x6_cpr-34.stl": "stl volume 1.65e+04 bbox -23 23 -24 23 75 24",
    "parts/foot_10.stl": "stl volume 2.57e+03 bbox -10 -10 -0 10 10 11",
-   "parts/link_150x20x6_L-34_cpr171.stl": "stl volume 3.09e+04 bbox -15 -63 -20 157 15 20",
-   "parts/link_150x20x6_L34_cpr-171.stl": "stl volume 3.09e+04 bbox -15 -15 -20 157 63 20",
+   "parts/link_150x20x6_L-34_cpr171.stl": "stl volume 3.29e+04 bbox -15 -63 -20 157 15 20",
+   "parts/link_150x20x6_L34_cpr-171.stl": "stl volume 3.29e+04 bbox -15 -15 -20 157 63 20",
    "parts/link_182x20x6_arc-26_up_e23x-24x24_0.stl": "stl volume 3.39e+04 bbox -13 -56 -22 198 15 22",
    "parts/link_182x20x6_arc26_up_e0_-23x-24x24.stl": "stl volume 3.39e+04 bbox -13 -15 -22 198 56 22",
    "parts/link_182x20x6_up_foot10.stl": "stl volume 2.73e+04 bbox -13 -13 -22 182 13 22",
@@ -18,7 +18,7 @@
    "parts/torso_tile_1.stl": "stl volume 9.13e+04 bbox -164 -90 0 -9 79 6",
    "parts/torso_tile_2.stl": "stl volume 8.36e+04 bbox -9 -65 0 145 70 6",
    "robot.urdf": "855c6a62341790ecdaa7a2b247e11f971b6d4465ccf049689d343404d566d9e4",
-   "robot.xml": "92028f5f554b0480851951eb354a4f158d51f2d58242eccdd7153e8d0609e94d",
+   "robot.xml": "c03294bc97f39e16fbb3f52ecbfef3dbe6a6a565813638b0a9a3fa8b1c371a52",
    "step/elbow_62mm_90deg_20x6_cpr-146.step": "step",
    "step/elbow_62mm_90deg_20x6_cpr-34.step": "step",
    "step/foot_10.step": "step",
@@ -34,53 +34,53 @@
   },
   "sim": {
    "behaviour": [
-    0.295833333,
-    0.142828596,
+    0.2975,
+    0.142817328,
     4.0,
     0.0,
     100.0,
     2.0,
-    0.89
+    0.895
    ],
    "buildable": true,
    "metrics": {
-    "duty": 0.295833333,
-    "dx": -0.01481509,
-    "energy": 71.97664151,
+    "duty": 0.2975,
+    "dx": -0.016213311,
+    "energy": 72.05454344,
     "fell": 0.0,
-    "height": 0.142828596,
-    "progress": -0.035757496
+    "height": 0.142817328,
+    "progress": -0.038096367
    },
    "type": "4servos-low-belly",
-   "xml": "92028f5f554b0480851951eb354a4f158d51f2d58242eccdd7153e8d0609e94d"
+   "xml": "c03294bc97f39e16fbb3f52ecbfef3dbe6a6a565813638b0a9a3fa8b1c371a52"
   }
  },
  "seed1": {
   "export": {
-   "assembly.md": "d60821d7e3a19c904756c267855ff896ee286c4ca2f09da5aab5be31a37286c9",
-   "bom.csv": "9252a4a2e90095f30d72db9bafe030a05e96cf8f41303ce6d762932a1131e255",
-   "bom.md": "3314510a81af0dadf5d1267f55c9aa89969b680c814d26d75e2bbce8649a070d",
+   "assembly.md": "c867852eb4e8d864f5f235f6e840d490349c3499c04f13379559c16cdd68eba6",
+   "bom.csv": "35770db18796c12b64fa1ebb77d7f6da3e5bc5d0672e435ee3d0280ea5e69dbe",
+   "bom.md": "61f74f034eae90555bd3dd59e5ef7e66bfbcf8f6885b65351c71c1c8560e24cd",
    "control.json": "b05bcb205fa71be165b995267397147d0fcd4d3083d6231924ea87a9a31f417b",
-   "parts/cradle_pitch_w-15.stl": "stl volume 1.48e+04 bbox -38 -16 -18 16 15 18",
-   "parts/cradle_pitch_w15.stl": "stl volume 1.48e+04 bbox -38 -16 -18 16 15 18",
-   "parts/cradle_yaw_back.stl": "stl volume 1.49e+04 bbox -42 -22 -15 13 18 15",
+   "parts/cradle_pitch_w-15.stl": "stl volume 1.68e+04 bbox -38 -16 -18 16 15 18",
+   "parts/cradle_pitch_w15.stl": "stl volume 1.68e+04 bbox -38 -16 -18 16 15 18",
+   "parts/cradle_yaw_back.stl": "stl volume 1.82e+04 bbox -42 -22 -15 13 18 15",
    "parts/foot_10.stl": "stl volume 2.57e+03 bbox -10 -10 -0 10 10 11",
    "parts/link_122x20x6_L-63_foot10_far36.stl": "stl volume 1.2e+04 bbox 36 -59 -6 98 15 6",
    "parts/link_122x20x6_L63_foot10_far36.stl": "stl volume 1.2e+04 bbox 36 -15 -6 98 59 6",
-   "parts/link_140x20x6_L-20_up_cpr-165.stl": "stl volume 3.32e+04 bbox -13 -46 -22 154 15 22",
-   "parts/link_140x20x6_L20_up_cpr165.stl": "stl volume 3.32e+04 bbox -13 -15 -22 154 46 22",
+   "parts/link_140x20x6_L-20_up_cpr-165.stl": "stl volume 3.52e+04 bbox -13 -46 -22 154 15 22",
+   "parts/link_140x20x6_L20_up_cpr165.stl": "stl volume 3.52e+04 bbox -13 -15 -22 154 46 22",
    "parts/link_176x20x6_k84498_far88.stl": "stl volume 1.82e+04 bbox 88 -16 -5 212 16 5",
    "parts/link_176x20x6_k85412_far88.stl": "stl volume 1.82e+04 bbox 88 -16 -5 212 16 5",
    "parts/link_176x20x6_up_near88.stl": "stl volume 1.76e+04 bbox -13 -13 -22 88 13 22",
    "parts/link_85x20x6_up_foot10.stl": "stl volume 1.57e+04 bbox -13 -13 -22 85 13 22",
-   "parts/link_93x20x6_L-35_uy_cpr73.stl": "stl volume 2.75e+04 bbox -13 -52 -20 108 22 20",
+   "parts/link_93x20x6_L-35_uy_cpr73.stl": "stl volume 2.95e+04 bbox -13 -52 -20 108 22 20",
    "parts/link_strap_20.stl": "stl volume 3.07e+03 bbox -20 -10 0 20 10 4",
    "parts/splice_plate_159.stl": "stl volume 2.27e+04 bbox -12 -80 0 12 80 6",
    "parts/torso_tile_1.stl": "stl volume 1.49e+05 bbox -211 -79 0 -2 79 6",
    "parts/torso_tile_2.stl": "stl volume 1.45e+05 bbox -2 -61 0 207 61 6",
    "parts/wedge_15.stl": "stl volume 2.52e+03 bbox -12 -12 0 12 12 8",
    "robot.urdf": "9a72f2e78717028d69688c5999a8ccab7dc4739b3366b771dbd41fe5166aacfb",
-   "robot.xml": "6267383fd0f56e045c4a977498bd4a5c234c9f49974169a58cb24f3cc14f7b4a",
+   "robot.xml": "288487a2831fdb8a70cc0f6c0c4f1c7f26ab87fda5071d30339c6c8d9574d264",
    "step/cradle_pitch_w-15.step": "step",
    "step/cradle_pitch_w15.step": "step",
    "step/cradle_yaw_back.step": "step",
@@ -103,36 +103,36 @@
   "sim": {
    "behaviour": [
     0.0,
-    0.108749613,
+    0.108527005,
     6.0,
     0.0,
-    44.37843821,
+    44.064441864,
     3.0,
     0.9925
    ],
    "buildable": true,
    "metrics": {
     "duty": 0.0,
-    "dx": -0.021097056,
-    "energy": 38.069367908,
+    "dx": -0.021394683,
+    "energy": 38.124215052,
     "fell": 0.0,
-    "height": 0.108749613,
-    "progress": -0.024938602
+    "height": 0.108527005,
+    "progress": -0.02344097
    },
    "type": "6servos-low-belly",
-   "xml": "6267383fd0f56e045c4a977498bd4a5c234c9f49974169a58cb24f3cc14f7b4a"
+   "xml": "288487a2831fdb8a70cc0f6c0c4f1c7f26ab87fda5071d30339c6c8d9574d264"
   }
  },
  "seed2": {
   "export": {
-   "assembly.md": "6da7d1349c7e5f089fc5e993eadf35f7cf8d190c0a3bc410cf945d4c6e38c96b",
-   "bom.csv": "67647bed9751e8fc8d0c553842bcd60a580afbcd7bbe7db603b78c4606d27fc7",
-   "bom.md": "75c9da584133b471673e915a84cf179936a7f8ddc1f324d0bde5d87015792c52",
+   "assembly.md": "84696d4e7f00b22e4835a7f3a7d54c37e297f7efc32a6dc86869876438efae36",
+   "bom.csv": "c147805947080664045279f6cf91414197cc8a2ea216d844d096179c04f16a5a",
+   "bom.md": "dc81a29f7517851039f24776b84b71dbbf7bce38b5e0b11cca58da0ec9e72932",
    "control.json": "b20b8b3b3152eede05d3e163e58a662e5a9dc10df2ba3a239e76151669db1f3d",
-   "parts/cradle_yaw_back.stl": "stl volume 1.49e+04 bbox -42 -22 -15 13 18 15",
-   "parts/elbow_50mm_90deg_20x6_cy.stl": "stl volume 1.43e+04 bbox -18 11 -15 18 63 15",
-   "parts/elbow_50mm_90deg_20x6_cyr-180.stl": "stl volume 1.43e+04 bbox -18 11 -15 18 63 15",
-   "parts/link_66x20x6_uy_cy.stl": "stl volume 2.32e+04 bbox -13 -22 -15 79 22 15",
+   "parts/cradle_yaw_back.stl": "stl volume 1.82e+04 bbox -42 -22 -15 13 18 15",
+   "parts/elbow_50mm_90deg_20x6_cy.stl": "stl volume 1.63e+04 bbox -18 11 -15 18 63 15",
+   "parts/elbow_50mm_90deg_20x6_cyr-180.stl": "stl volume 1.63e+04 bbox -18 11 -15 18 63 15",
+   "parts/link_66x20x6_uy_cy.stl": "stl volume 2.53e+04 bbox -13 -22 -15 79 22 15",
    "parts/link_70x20x6_uy_e0_-11x-20x20.stl": "stl volume 1.64e+04 bbox -13 -22 -13 85 22 13",
    "parts/link_70x20x6_uy_e11x-20x20_0.stl": "stl volume 1.64e+04 bbox -13 -22 -13 85 22 13",
    "parts/splice_plate_119.stl": "stl volume 1.69e+04 bbox -12 -60 0 12 60 6",
@@ -145,7 +145,7 @@
    "parts/torso_tile_6.stl": "stl volume 6.61e+04 bbox 60 -0 0 214 118 6",
    "parts/wheel_35x20.stl": "stl volume 7.35e+04 bbox -35 -35 -10 35 35 10",
    "robot.urdf": "ad44bf8b51f5a6d28f714f61f43f1038fd80e5ae4ac0bd4890b067d76dc637d6",
-   "robot.xml": "d6fd26e367bfd4ee2b3fac93999c4840a3e36080fcfe35a8a28a29dd49561873",
+   "robot.xml": "43a842fcf06f65cfcf648999c8b3daa48b0e9c9085cfb34607ddaaa2c02dc0ac",
    "step/cradle_yaw_back.step": "step",
    "step/elbow_50mm_90deg_20x6_cy.step": "step",
    "step/elbow_50mm_90deg_20x6_cyr-180.step": "step",
@@ -164,45 +164,45 @@
   },
   "sim": {
    "behaviour": [
-    0.55375,
-    0.393119554,
+    0.563125,
+    0.393100771,
     12.0,
     1.0,
-    62.295559892,
+    59.981097956,
     0.0,
     0.0
    ],
    "buildable": true,
    "metrics": {
-    "duty": 0.55375,
-    "dx": 0.082876615,
-    "energy": 128.340782546,
+    "duty": 0.563125,
+    "dx": 0.085048154,
+    "energy": 128.31171206,
     "fell": 0.0,
-    "height": 0.393119554,
-    "progress": -0.023147246
+    "height": 0.393100771,
+    "progress": -0.017586956
    },
    "type": "12servos-low-roll",
-   "xml": "d6fd26e367bfd4ee2b3fac93999c4840a3e36080fcfe35a8a28a29dd49561873"
+   "xml": "43a842fcf06f65cfcf648999c8b3daa48b0e9c9085cfb34607ddaaa2c02dc0ac"
   }
  },
  "seed3": {
   "export": {
-   "assembly.md": "e93c1258d7d27e3c108e49b267c97db3989b5a44087dfd505daf44c94617d653",
-   "bom.csv": "28367f2f89c5d0898fbba4017bcab565d825b38a098e58f1838208bdbb51dd6a",
-   "bom.md": "996d9649c45733935027c7e95ce7d6b160e91eff48802208f797e562b6dec8e5",
+   "assembly.md": "1a2dcb793c7adea1d4a89004684ffbae1825bf6eec7d1dc7dfcd2e8dfbb31f09",
+   "bom.csv": "267c615947ce3ff1e0cd8a2231fef8869f9d29469c04b359a9005d1b74d52701",
+   "bom.md": "079fe0efb9d10705835c758c2b7fb8a8fc38d3668a2ff9516e55fb8ed825fd18",
    "control.json": "5f092489e26efc428e44d72c2ca642d884cead101036d25be8008e5a87d7f9a3",
-   "parts/cradle_pitch.stl": "stl volume 1.83e+04 bbox -38 -22 -18 16 15 18",
-   "parts/elbow_50mm_90deg_20x6_cp.stl": "stl volume 1.43e+04 bbox -15 11 -18 15 63 18",
-   "parts/elbow_50mm_90deg_20x6_cpr-180.stl": "stl volume 1.43e+04 bbox -15 11 -18 15 63 18",
+   "parts/cradle_pitch.stl": "stl volume 2.03e+04 bbox -38 -22 -18 16 15 18",
+   "parts/elbow_50mm_90deg_20x6_cp.stl": "stl volume 1.64e+04 bbox -15 11 -18 15 63 18",
+   "parts/elbow_50mm_90deg_20x6_cpr-180.stl": "stl volume 1.64e+04 bbox -15 11 -18 15 63 18",
    "parts/link_117x20x6_up_e0_-11x-17x17.stl": "stl volume 2.2e+04 bbox -13 -13 -22 132 15 22",
    "parts/link_117x20x6_up_e11x-17x17_0.stl": "stl volume 2.2e+04 bbox -13 -15 -22 132 13 22",
-   "parts/link_66x20x6_up_cy.stl": "stl volume 2.32e+04 bbox -13 -18 -22 79 18 22",
+   "parts/link_66x20x6_up_cy.stl": "stl volume 2.53e+04 bbox -13 -18 -22 79 18 22",
    "parts/splice_plate_198.stl": "stl volume 2.83e+04 bbox -12 -99 0 12 99 6",
    "parts/torso_tile_1.stl": "stl volume 1.57e+05 bbox -174 -99 0 1 99 6",
    "parts/torso_tile_2.stl": "stl volume 1.55e+05 bbox 1 -99 0 174 99 6",
    "parts/wheel_45x20.stl": "stl volume 1.14e+05 bbox -45 -45 -10 45 45 10",
    "robot.urdf": "008f5cbc1dedc804d65f4237ac8bf00a0f9ab1a62ef5aa7747b843c31b158571",
-   "robot.xml": "5a0ffa0be0157f8883e081c6ef02ff99769cc16a59aee3e97face8b1c2d7dc55",
+   "robot.xml": "06fba8126c1d891959525d11079d1e97e74a2f8fbbc07d001e19dbaf1d3ad16a",
    "step/cradle_pitch.step": "step",
    "step/elbow_50mm_90deg_20x6_cp.step": "step",
    "step/elbow_50mm_90deg_20x6_cpr-180.step": "step",
@@ -216,36 +216,36 @@
   },
   "sim": {
    "behaviour": [
-    0.438125,
-    0.403344397,
+    0.441875,
+    0.402085811,
     12.0,
     1.0,
     100.0,
     0.0,
-    0.1425
+    0.1475
    ],
    "buildable": true,
    "metrics": {
-    "duty": 0.438125,
-    "dx": -0.325952169,
-    "energy": 257.344394849,
+    "duty": 0.441875,
+    "dx": -0.385329233,
+    "energy": 257.459985392,
     "fell": 0.0,
-    "height": 0.403344397,
-    "progress": -0.315889885
+    "height": 0.402085811,
+    "progress": -0.410010579
    },
    "type": "12servos-mid-roll",
-   "xml": "5a0ffa0be0157f8883e081c6ef02ff99769cc16a59aee3e97face8b1c2d7dc55"
+   "xml": "06fba8126c1d891959525d11079d1e97e74a2f8fbbc07d001e19dbaf1d3ad16a"
   }
  },
  "seed4": {
   "export": {
-   "assembly.md": "88c59c0cf288830744a9e02c86c2b9d6e12c8ec34cfd9e3c2eded15fdb1c8748",
-   "bom.csv": "91c90cd7f764352117a726acd9bbacb60229bd93faf4ad0669a98962abeb0c7b",
-   "bom.md": "fd904b72712f21580ce30a9ac7289709d3d1183fb6d1d04f7d9fb902acab208f",
+   "assembly.md": "11172cf04e54e1f4364dbc86af8de58f29704aeca6e91f32244703456dc392a9",
+   "bom.csv": "8066d2d6cb1ea8c0370c24cf4870a00c008344f721d61692a1a494cc2cd98518",
+   "bom.md": "9c93e86673a15a59036a88be09ef224cf0729331b1df1620e5653172a0ac51ab",
    "control.json": "ade36d81409cf6ed437ea813ebbbf24578dc6be63f3a8f6af3aee07a1db1bf3d",
-   "parts/elbow_62mm_90deg_20x6_cpr-22.stl": "stl volume 1.44e+04 bbox -21 23 -23 21 75 23",
-   "parts/elbow_62mm_90deg_20x6_cpr178.stl": "stl volume 1.44e+04 bbox -16 23 -19 16 75 19",
-   "parts/elbow_62mm_90deg_20x6_cyr-83.stl": "stl volume 1.44e+04 bbox -17 23 -20 17 75 20",
+   "parts/elbow_62mm_90deg_20x6_cpr-22.stl": "stl volume 1.64e+04 bbox -21 23 -23 21 75 23",
+   "parts/elbow_62mm_90deg_20x6_cpr178.stl": "stl volume 1.64e+04 bbox -16 23 -19 16 75 19",
+   "parts/elbow_62mm_90deg_20x6_cyr-83.stl": "stl volume 1.64e+04 bbox -17 23 -20 17 75 20",
    "parts/link_189x20x6_up_e23x-19x19_0.stl": "stl volume 3.26e+04 bbox -13 -15 -22 204 23 22",
    "parts/link_68x20x6_L37_e23x-17x17_0.stl": "stl volume 1.57e+04 bbox -15 -15 -3 77 48 3",
    "parts/link_96x20x6_up_e23x-23x23_0.stl": "stl volume 2.15e+04 bbox -13 -15 -22 111 23 22",
@@ -257,7 +257,7 @@
    "parts/torso_tile_4.stl": "stl volume 1.13e+05 bbox -25 -5 0 140 148 6",
    "parts/wheel_43x33.stl": "stl volume 1.71e+05 bbox -43 -43 -16 43 43 16",
    "robot.urdf": "e4131eb19453c411108c376bc4f5cb961b107f2e347ba8d628bef6ba752c1ce3",
-   "robot.xml": "55dc6c93fda31dc352be9e62116ffa3fb1136ee4b8771ade4c29c8bd5e72fd49",
+   "robot.xml": "3003485d73c483013b634e223396004c0131f78b7c54659378f1458e2a3bc170",
    "step/elbow_62mm_90deg_20x6_cpr-22.step": "step",
    "step/elbow_62mm_90deg_20x6_cpr178.step": "step",
    "step/elbow_62mm_90deg_20x6_cyr-83.step": "step",
@@ -275,40 +275,40 @@
   "sim": {
    "behaviour": [
     0.0,
-    0.122760751,
+    0.122747429,
     3.0,
     0.0,
-    35.046695121,
+    34.886067944,
     0.0,
-    0.9825
+    0.9925
    ],
    "buildable": true,
    "metrics": {
     "duty": 0.0,
-    "dx": 0.001555912,
-    "energy": 30.285507119,
+    "dx": 0.005014403,
+    "energy": 30.275038698,
     "fell": 0.0,
-    "height": 0.122760751,
-    "progress": 0.021790311
+    "height": 0.122747429,
+    "progress": 0.026007055
    },
    "type": "3servos-low-belly",
-   "xml": "55dc6c93fda31dc352be9e62116ffa3fb1136ee4b8771ade4c29c8bd5e72fd49"
+   "xml": "3003485d73c483013b634e223396004c0131f78b7c54659378f1458e2a3bc170"
   }
  },
  "small-walker": {
   "export": {
-   "assembly.md": "7020e50ba10902cbdae8d95838872775153644aaeb65218ca2d537d8474bc587",
-   "bom.csv": "a07485e1882cb6cbe55901143dc8117411c9aa19997eb2cc8826ac3d1e6cbbfd",
-   "bom.md": "b47ad0649e649da523221f13960fcea404c136aec15177ae7d84e9b721546322",
+   "assembly.md": "da8436a2b641969cc4549286aadf081a42460bec7385ae8c43227c0dd9e8a239",
+   "bom.csv": "a8c11fa994ab1686db9c2ca0b906841e66bd2575120d7d02816c02313d7c1fea",
+   "bom.md": "40940665528dfe4307b7ca4cd58117795903facb8ab2d5fb7456e4a5d53fc921",
    "control.json": "b462a1d4d5c35b81aa236f2837d64a66b6da4e5ab2ee6b27c9607a7152d02001",
-   "parts/cradle_pitch.stl": "stl volume 1.83e+04 bbox -38 -22 -18 16 15 18",
+   "parts/cradle_pitch.stl": "stl volume 2.03e+04 bbox -38 -22 -18 16 15 18",
    "parts/foot_15.stl": "stl volume 1.02e+04 bbox -15 -15 -0 15 15 17",
    "parts/link_80x20x6_up_foot15.stl": "stl volume 1.5e+04 bbox -13 -13 -22 77 13 22",
    "parts/splice_plate_181.stl": "stl volume 2.59e+04 bbox -12 -90 0 12 90 6",
    "parts/torso_tile_1.stl": "stl volume 9.17e+04 bbox -120 -90 0 0 90 6",
    "parts/torso_tile_2.stl": "stl volume 9.09e+04 bbox 0 -90 0 120 90 6",
    "robot.urdf": "9f6f48f1213f33f5a35be4803eb128e7e0a5a9ca4adb815e1ea6eb4af98dbaf7",
-   "robot.xml": "18cfc6d7c36c0248f8346d10ab3450c7ee41c265e46492cf012d16260131d63a",
+   "robot.xml": "56ac7077c84bcf94ea66f397903ab10c3f2cb84c6e7ec5c873668adf46793c8d",
    "step/cradle_pitch.step": "step",
    "step/foot_15.step": "step",
    "step/link_80x20x6_up_foot15.step": "step",
@@ -318,25 +318,25 @@
   },
   "sim": {
    "behaviour": [
-    0.165,
-    0.144793846,
+    0.165625,
+    0.14475499,
     4.0,
     0.0,
     100.0,
     4.0,
-    0.855
+    0.865
    ],
    "buildable": true,
    "metrics": {
-    "duty": 0.165,
-    "dx": -0.009869127,
-    "energy": 106.204441024,
+    "duty": 0.165625,
+    "dx": -0.009590916,
+    "energy": 106.182618286,
     "fell": 0.0,
-    "height": 0.144793846,
-    "progress": -0.020927967
+    "height": 0.14475499,
+    "progress": -0.020060618
    },
    "type": "4servos-low-belly",
-   "xml": "18cfc6d7c36c0248f8346d10ab3450c7ee41c265e46492cf012d16260131d63a"
+   "xml": "56ac7077c84bcf94ea66f397903ab10c3f2cb84c6e7ec5c873668adf46793c8d"
   }
  }
 }

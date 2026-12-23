@@ -380,6 +380,16 @@ def test_export_stl(tmp_path):
     assert f.stat().st_size > 0
 
 
+def test_export_step_keeps_the_solid(tmp_path):
+    from build123d import import_step
+    p = parts.link(80, axis="pitch", tip_axis="yaw")
+    f = tmp_path / "x.step"
+    parts.export_step(p, f)
+    back = import_step(f)
+    assert len(back.solids()) == 1
+    assert back.volume == pytest.approx(p.volume, rel=1e-4)
+
+
 def test_caster_parts():
     _ok(parts.caster_wheel(25))
     _ok(parts.caster_fork())

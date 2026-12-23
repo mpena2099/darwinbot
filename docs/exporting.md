@@ -8,6 +8,7 @@
 | `bom.md`, `bom.csv` | servos, printed parts with quantities and material, electronics, screws, tyres |
 | `assembly.md` | one row per servo in layout order: id, node slot, parent chain in words (for example `core right-front > joint pitch > joint roll`), axis, link length, sign; mounting direction and calibration step |
 | `parts/*.stl` | one file per distinct size (needs the `cad` extra): `link_{L}x{W}x{T}.stl` (bent links add `_L{deg}` or `_arc{deg}`; a joint's link adds `_u{axis}` for the fork, a tip cradle `_c{axis}`), `elbow_{D}mm_{A}deg_{W}x{T}.stl`, `foot_{R}.stl` (blade, pad and claw feet: `foot_{shape}_{R}.stl`), `wheel_{R}x{W}.stl`, `spring_{W}x{B}.stl`, `tail_{L}.stl`, `skid.stl`, `spike.stl`, `caster_wheel_{R}.stl`, `caster_fork.stl`, `cradle_{axis}.stl` (variants `_w{deg}`, `_back`, `_free`) with `wedge_{deg}.stl`, `riser_{height}.stl`, the post between the torso plate and a foot mounted on its top or bottom face, `segment_plate_{L}x{W}.stl` for each spine segment, the torso as `torso_plate.stl` or `torso_tile_{i}.stl`, and `splice_plate_{span}.stl` across each torso cut (sizes in whole millimetres) |
+| `step/*.step` | the same parts under the same names, as exact solids to edit in a CAD program such as FreeCAD; print from the STLs |
 | `robot.xml` | the MuJoCo model, for inspection |
 | `robot.urdf` | the same robot as a URDF file (see [URDF](#urdf)) |
 
@@ -96,6 +97,23 @@ the servo body.
 `python tools/parts_sheet.py exports/<type>` draws every STL of the export on
 one image (`exports/<type>/parts.png`), with its bounding box in mm, to check
 the parts before slicing.
+
+## Strength of the printed parts
+
+The body rule checks the plate of a link as a beam under the stall torque of the servo
+(2.94 N m, at most 25 MPa, half the strength of printed PLA). `tools/part_stress.py`
+checks the real shape with gmsh and CalculiX, both free.
+
+**The U fork of a pitch or yaw link is too weak to build.** Its two arms meet the
+plate through a bridge of 3 x 6 mm, which twists. At stall torque the bridge carries
+about 90 MPa on a pitch link and 65 MPa on a yaw link, away from the corners, and the
+tip of a 157 mm leg moves 73 mm. The bridge of a pitch link passes 25 MPa at
+about 30% of the stall torque, and simulated legged robots often use 45 to 75%. A bridge as
+wide as the arms, still 3 mm thick, brings it to 20 MPa or less. The plate, the roll
+link and the torso cradle hold, apart from peaks at sharp corners.
+
+The analysis is linear and treats the print as solid, uniform PLA. It leaves out weak
+layer bonds, shocks and fatigue, and it was not compared with a printed part.
 
 ## Hollowed parts (optional)
 

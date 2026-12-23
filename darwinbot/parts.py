@@ -18,7 +18,7 @@ import numpy as np
 from build123d import (Align, Box, BuildPart, Cone, Cylinder, Location,
                        Locations, gp_Trsf,
                        Part, Polygon, Pos, Rot, Sphere, extrude,
-                       export_stl as _export_stl)
+                       export_step as _export_step, export_stl as _export_stl)
 
 from darwinbot import dims, hardware
 
@@ -912,3 +912,9 @@ def torso_tiles(polygon, mounts) -> list[Part]:
 def export_stl(part: Part, path) -> None:
     """Write part as a binary STL."""
     _export_stl(part, str(path))
+
+
+def export_step(part: Part, path) -> None:
+    """Write part as a STEP file: exact solids, in mm, that any CAD program opens."""
+    if not _export_step(part, str(path)):
+        raise OSError(f"could not write {path}")

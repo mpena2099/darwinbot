@@ -18,7 +18,19 @@
    "parts/torso_tile_1.stl": "stl volume 9.13e+04 bbox -164 -90 0 -9 79 6",
    "parts/torso_tile_2.stl": "stl volume 8.36e+04 bbox -9 -65 0 145 70 6",
    "robot.urdf": "5ee4c27863a37d8f79cded213f2ec91a867e587a09b15f83e9f937de1f69084d",
-   "robot.xml": "c19788f47bc06cbe0dc21874f046726d199ab4e4923a14a95eecc6c64e095c00"
+   "robot.xml": "c19788f47bc06cbe0dc21874f046726d199ab4e4923a14a95eecc6c64e095c00",
+   "step/elbow_62mm_90deg_20x6_cpr-146.step": "step",
+   "step/elbow_62mm_90deg_20x6_cpr-34.step": "step",
+   "step/foot_10.step": "step",
+   "step/link_150x20x6_L-34_cpr171.step": "step",
+   "step/link_150x20x6_L34_cpr-171.step": "step",
+   "step/link_182x20x6_arc-26_up_e23x-24x24_0.step": "step",
+   "step/link_182x20x6_arc26_up_e0_-23x-24x24.step": "step",
+   "step/link_182x20x6_up_foot10.step": "step",
+   "step/link_88x20x6_foot10.step": "step",
+   "step/splice_plate_170.step": "step",
+   "step/torso_tile_1.step": "step",
+   "step/torso_tile_2.step": "step"
   },
   "sim": {
    "behaviour": [
@@ -64,7 +76,21 @@
    "parts/torso_tile_2.stl": "stl volume 1.45e+05 bbox -2 -61 0 207 61 6",
    "parts/wedge_15.stl": "stl volume 2.52e+03 bbox -12 -12 0 12 12 8",
    "robot.urdf": "fd4aad285800dc46834b686b0452e2465dda4cd9d8e96c7276a3caa8c3751be7",
-   "robot.xml": "aec904ec16e640e24f3b48c83d7bfdf4db80ee2be75248eb5f42e26a588046d9"
+   "robot.xml": "aec904ec16e640e24f3b48c83d7bfdf4db80ee2be75248eb5f42e26a588046d9",
+   "step/cradle_pitch_w-15.step": "step",
+   "step/cradle_pitch_w15.step": "step",
+   "step/cradle_yaw_back.step": "step",
+   "step/foot_10.step": "step",
+   "step/link_118x20x6_up_k10618.step": "step",
+   "step/link_118x20x6_up_k79443.step": "step",
+   "step/link_140x20x6_L-20_up_cpr-165.step": "step",
+   "step/link_140x20x6_L20_up_cpr165.step": "step",
+   "step/link_85x20x6_up_foot10.step": "step",
+   "step/link_93x20x6_L-35_uy_cpr73.step": "step",
+   "step/splice_plate_159.step": "step",
+   "step/torso_tile_1.step": "step",
+   "step/torso_tile_2.step": "step",
+   "step/wedge_15.step": "step"
   },
   "sim": {
    "behaviour": [
@@ -111,7 +137,22 @@
    "parts/torso_tile_6.stl": "stl volume 6.61e+04 bbox 60 -0 0 214 118 6",
    "parts/wheel_35x20.stl": "stl volume 7.35e+04 bbox -35 -35 -10 35 35 10",
    "robot.urdf": "fa8e08513ee694fc9f810e63f5e8ea1d7f7c0f33481e1bdd44362485c7859cfa",
-   "robot.xml": "2be8f92b698a8017403511b4df0f5b38ca41f308c8e6ac5e5b8dbc0adc9a6348"
+   "robot.xml": "2be8f92b698a8017403511b4df0f5b38ca41f308c8e6ac5e5b8dbc0adc9a6348",
+   "step/cradle_yaw_back.step": "step",
+   "step/elbow_50mm_90deg_20x6_cy.step": "step",
+   "step/elbow_50mm_90deg_20x6_cyr-180.step": "step",
+   "step/link_66x20x6_uy_cy.step": "step",
+   "step/link_70x20x6_uy_e0_-11x-20x20.step": "step",
+   "step/link_70x20x6_uy_e11x-20x20_0.step": "step",
+   "step/splice_plate_119.step": "step",
+   "step/splice_plate_155.step": "step",
+   "step/torso_tile_1.step": "step",
+   "step/torso_tile_2.step": "step",
+   "step/torso_tile_3.step": "step",
+   "step/torso_tile_4.step": "step",
+   "step/torso_tile_5.step": "step",
+   "step/torso_tile_6.step": "step",
+   "step/wheel_35x20.step": "step"
   },
   "sim": {
    "behaviour": [
@@ -153,7 +194,17 @@
    "parts/torso_tile_2.stl": "stl volume 1.55e+05 bbox 1 -99 0 174 99 6",
    "parts/wheel_45x20.stl": "stl volume 1.14e+05 bbox -45 -45 -10 45 45 10",
    "robot.urdf": "3377ee10ac4d20628cd55a96eca898191772c4267e5af0acda66efc8adda90b1",
-   "robot.xml": "0ea521ec569a4fde589f5b7dc4ebe695d396f76b315be90b34911ef9f8a4170d"
+   "robot.xml": "0ea521ec569a4fde589f5b7dc4ebe695d396f76b315be90b34911ef9f8a4170d",
+   "step/cradle_pitch.step": "step",
+   "step/elbow_50mm_90deg_20x6_cp.step": "step",
+   "step/elbow_50mm_90deg_20x6_cpr-180.step": "step",
+   "step/link_117x20x6_up_e0_-11x-17x17.step": "step",
+   "step/link_117x20x6_up_e11x-17x17_0.step": "step",
+   "step/link_66x20x6_up_cy.step": "step",
+   "step/splice_plate_198.step": "step",
+   "step/torso_tile_1.step": "step",
+   "step/torso_tile_2.step": "step",
+   "step/wheel_45x20.step": "step"
   },
   "sim": {
    "behaviour": [
@@ -198,7 +249,20 @@
    "parts/torso_tile_4.stl": "stl volume 1.13e+05 bbox -25 -5 0 140 148 6",
    "parts/wheel_43x33.stl": "stl volume 1.71e+05 bbox -43 -43 -16 43 43 16",
    "robot.urdf": "f9b4263bf725758431c396cb6f9321328e1ab5e7254634c8514e45dda4b664f7",
-   "robot.xml": "4088d19e70300920ac13b6996035cfb782e52fe2059ce15c67bf172f6921a762"
+   "robot.xml": "4088d19e70300920ac13b6996035cfb782e52fe2059ce15c67bf172f6921a762",
+   "step/elbow_62mm_90deg_20x6_cpr-22.step": "step",
+   "step/elbow_62mm_90deg_20x6_cpr178.step": "step",
+   "step/elbow_62mm_90deg_20x6_cyr-83.step": "step",
+   "step/link_189x20x6_up_e23x-19x19_0.step": "step",
+   "step/link_68x20x6_L37_e23x-17x17_0.step": "step",
+   "step/link_96x20x6_up_e23x-23x23_0.step": "step",
+   "step/splice_plate_155.step": "step",
+   "step/splice_plate_165.step": "step",
+   "step/torso_tile_1.step": "step",
+   "step/torso_tile_2.step": "step",
+   "step/torso_tile_3.step": "step",
+   "step/torso_tile_4.step": "step",
+   "step/wheel_43x33.step": "step"
   },
   "sim": {
    "behaviour": [
@@ -236,7 +300,13 @@
    "parts/torso_tile_1.stl": "stl volume 9.17e+04 bbox -120 -90 0 0 90 6",
    "parts/torso_tile_2.stl": "stl volume 9.09e+04 bbox 0 -90 0 120 90 6",
    "robot.urdf": "f8a16e502bb649e71a942f4c3ba2f67345318949100a279dc7fe32d6f17856de",
-   "robot.xml": "4f105df2df0088454d46aeb69b1dea683fd50ac9762e42e2ea039295c4ee55fe"
+   "robot.xml": "4f105df2df0088454d46aeb69b1dea683fd50ac9762e42e2ea039295c4ee55fe",
+   "step/cradle_pitch.step": "step",
+   "step/foot_15.step": "step",
+   "step/link_80x20x6_up_foot15.step": "step",
+   "step/splice_plate_181.step": "step",
+   "step/torso_tile_1.step": "step",
+   "step/torso_tile_2.step": "step"
   },
   "sim": {
    "behaviour": [

@@ -152,12 +152,12 @@ Release 6 (`v1.0.0`) is the first robot built and walking.
 
 - **The design challenge**: the project succeeds when it finds a robot that
   neither an experienced person nor an AI model could have designed by hand,
-  above all in its shape and in the way it moves. To test that, both draw a
-  robot (`experiments/seed.py`) before seeing the evolved ones, with the same
-  servos, terrains and controller search time, over several seeds. The evolved
-  robot wins only if:
-  - it scores better than both hand-made robots;
-  - its body and its gait differ from theirs, not a tuned version of either;
+  above all in its shape and in the way it moves. To test that, an AI model
+  designs a robot (`experiments/seed.py`), sealed before anyone sees the evolved
+  ones, with the same servos, terrains and controller search time, over several
+  seeds. The evolved robot wins only if:
+  - it scores better than the designed robot;
+  - its body and its gait differ from that one, not a tuned version of it;
   - its odd part does a job: without it the robot gets worse.
 
   The result is published whichever side wins.
@@ -207,6 +207,24 @@ Release 6 (`v1.0.0`) is the first robot built and walking.
   start at zero, so each leg can correct a lean. Today the controller only
   feels each servo's load, so evolution favours bodies that are stable on their
   own. A robot built without an IMU keeps working: the gains are simply unused.
+- **Walking or rolling as the ground asks** (after the balance
+  sense; the wheel-stall switch itself needs no IMU): a robot with legs ending in wheels rolls by default and walks
+  when it is stuck. The wheels drive while the legs hold a posture; when the
+  wheels are commanded to turn but barely move (the gap between commanded and
+  measured wheel speed, both reported by the STS3215, with high load) for a
+  while, the robot switches to its walking rhythm, and goes back to rolling
+  after some time. The stall threshold, the delay and the walking time are
+  genes, next to two sets of rhythm genes (roll and walk). Training needs
+  courses that mix flat ground and a step or rubble in the same episode, so
+  that switching pays. A wheel spinning free on loose ground does not stall and
+  is not detected without odometry; stuck against a step or an obstacle is.
+  It changes the controller, the firmware and the control file, with a new
+  `BODY_MODEL` and its own gate. A first try (branch `tachikoma`) scaled the leg
+  amplitude by a low-pass of the wheels' load and did not work: two 8-batch
+  runs kept the variety (46 and 52 cells) but scored lower than without it
+  (best wheeled-legged 0.35 and 0.25 against 0.46 and 0.45), because a wheel
+  rolling freely already carries load (the signal sat between 0.4 and 0.6) and
+  evolution used the gene as a fixed leg weakener.
 - **A fixed passive wheel** (release 7): a small free-rolling wheel whose axle
   is fixed to its segment, so it rolls easily along the body and resists
   sliding sideways, the way a snake's belly scales do and the way snake robots
@@ -214,6 +232,7 @@ Release 6 (`v1.0.0`) is the first robot built and walking.
   the same way in every direction, so lateral undulation has nothing to push
   against. Cheap to print and plain to simulate, since MuJoCo already handles
   free wheels.
+
 ## Later
 
 - **Bipeds** (release 7): with the balance sense, a run limited to two legs (`--body "legs=2..2"`), gated against the same run without the IMU; torque at the knee and ankle decides the kit.
@@ -285,24 +304,6 @@ Release 6 (`v1.0.0`) is the first robot built and walking.
   which is not shown; a weak island spreads to the others; and every session
   change gets one more step that can fail. `tools/kaggle/islands.py` already
   resumes islands from a merged archive.
-- **Walking or rolling as the ground asks** (a wheel-stall switch,
-  no IMU needed): a robot with legs ending in wheels rolls by default and walks
-  when it is stuck. The wheels drive while the legs hold a posture; when the
-  wheels are commanded to turn but barely move (the gap between commanded and
-  measured wheel speed, both reported by the STS3215, with high load) for a
-  while, the robot switches to its walking rhythm, and goes back to rolling
-  after some time. The stall threshold, the delay and the walking time are
-  genes, next to two sets of rhythm genes (roll and walk). Training needs
-  courses that mix flat ground and a step or rubble in the same episode, so
-  that switching pays. A wheel spinning free on loose ground does not stall and
-  is not detected without odometry; stuck against a step or an obstacle is.
-  It changes the controller, the firmware and the control file, with a new
-  `BODY_MODEL` and its own gate. A first try (branch `tachikoma`) scaled the leg
-  amplitude by a low-pass of the wheels' load and did not work: two 8-batch
-  runs kept the variety (46 and 52 cells) but scored lower than without it
-  (best wheeled-legged 0.35 and 0.25 against 0.46 and 0.45), because a wheel
-  rolling freely already carries load (the signal sat between 0.4 and 0.6) and
-  evolution used the gene as a fixed leg weakener.
 - **Tuning the gait on the real robot** (once a robot is built):
   controllers optimised only in simulation lose a large part of their
   performance on a real modular legged robot, and learning on the robot itself

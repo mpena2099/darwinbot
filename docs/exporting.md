@@ -53,8 +53,9 @@ torque, not from a meter on a real robot.
 ## Cradle, U link and wedge
 
 A servo is held by a printed cradle that belongs to its parent, around the body
-as the simulation places it (0.4 mm of slack per side, an M2 cap on each horn
-face with the four screws into the tapped holes). On the torso the cradle is its
+as the simulation places it (0.4 mm of slack per side). The servo slides in from the main horn side, up to a
+cap on the other face, where four countersunk M2 screws enter its tapped holes;
+the second horn goes on last, through the opening in the cap. On the torso the cradle is its
 own part (`cradle_{axis}.stl`) with a foot carrying the common M3 pattern; at the
 tip of a link it is printed as one piece with the link, and an elbow plate ends
 in the cradle of its child. The joint's own link starts as a U fork that clasps

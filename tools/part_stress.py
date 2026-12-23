@@ -114,6 +114,10 @@ def cases():
     held, load = (lambda p: horn_faces(p, "yaw")), (lambda p: bore(p, 70.0, "pitch"))
     out["hip-own-servo"] = (hip, held, load, TORQUE / 70 * unit[2], 0 * unit[0], tip)
     out["hip-next-servo"] = (hip, held, load, 0 * unit[0], TORQUE * unit[2], tip)
+    hip = parts.link(70, axis="yaw", tip_axis="roll", elbow=(None, None, (), ()))
+    load = (lambda p: bore(p, 70.0, "roll"))
+    out["hip-roll-servo"] = (hip, held, load, 0 * unit[0], TORQUE * unit[0], tip)
+    out["hip-roll-carries"] = (hip, held, load, TORQUE / 70 * unit[2], 0 * unit[0], tip)
     at = 62.0 - parts.CRADLE_BACK - parts.CRADLE_GAP - parts.TONGUE_T    # face on the link's fin
     for axis in ("pitch", "yaw"):
         out[f"elbow-{axis}"] = (parts.elbow_plate(62, axis=axis),

@@ -22,8 +22,8 @@ def test_default_values_are_the_old_literals():
     assert controller.LOAD_FULL_SCALE == 0.7
     assert controller.SERVO_TORQUE == 2.94 * 0.7
     assert builder.SERVO_MASS == 0.060
-    assert hardware.SERVO.cradle_mass_plate == 0.0227
-    assert hardware.SERVO.cradle_mass_link == 0.0173
+    assert hardware.SERVO.cradle_mass_plate == 0.0252
+    assert hardware.SERVO.cradle_mass_link == 0.0198
     assert builder.PAYLOAD_MASS == 0.17
     assert builder.LINK_DENSITY == 1240.0
     assert builder.SHELL_DENSITY == 300.0

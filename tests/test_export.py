@@ -69,7 +69,7 @@ def test_bom_counts_from_tree():
     on_torso = sum(1 for n in morph.nodes.values()
                    if n.parent in (0,) and n.kind in ("joint", "wheel", "segment"))
     assert sum(q for k, q in rows.items() if k.startswith("cradle_")) == on_torso
-    assert rows["M2 x 6 screw"] == 8 * morph.n_servos
+    assert rows["M2 x 6 countersunk screw"] == 4 * morph.n_servos
     # elbow plates carry the servos on the side of a link; passive side modules
     # are printed with the link
     side = sum(1 for n in morph.nodes.values()

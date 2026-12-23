@@ -17,6 +17,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- The printed servo cradles had no caps, in every export so far, so the M2 screws held nothing. A cradle now has one real cap, away from the main horn, with four countersunk M2 screws and an opening that lets the 20 mm horn through; the servo slides in from the other side. The simulation carries the new cradle mass (#184).
+- The cradle of a roll servo at the tip of a link was printed apart from the link: the plate now ends on a flange behind the cradle's cap (#184).
 - Printed links came apart, in every export so far: the spigot that holds a sphere or pad foot was not joined to its link, and a plain link on the side of another one had no bar to join it, though the simulation draws one. Both are now one solid, and the leftover end of the plate around a foot is gone (#183).
 - The U fork of a pitch or yaw link broke under the stall torque of the STS3215: its bridge is now as wide as its arms. The simulation gives the fork its mass, which it left out. `BODY_MODEL` 29: migrate older archives, and do not print a robot exported before this (#182).
 - `--device gpu` (MJX) exhausted the memory of the machine with jaxlib 0.6.2, the last one for Python 3.10: one compiler pass never finished on the episode loop. `sim_gpu.py` turns that pass off, and an episode compiles and runs in about 4 GB (#179).

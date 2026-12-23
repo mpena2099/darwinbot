@@ -79,7 +79,11 @@ SPIKE_TIP_R = 1.5
 HORN_T = dims.HORN_T_MM            # horn thickness, from the simulation's visual dress
 CRADLE_GAP = dims.CRADLE_GAP_MM   # mm of air between a printed part and the servo body
 CRADLE_T = dims.CRADLE_T_MM   # cradle wall and cap thickness
-HORN_OPEN_R = 8.5       # horn opening in a cradle cap
+# horn opening in a cradle cap: round the 20 mm horn disc, clear of the M2 screws
+HORN_OPEN_R = min(10.5, min(math.hypot(x - SERVO_AXIS_X, SERVO_TAP_Y)
+                            for x in SERVO_TAP_X) - SERVO_M2 / 2 - 0.9)
+M2_HEAD_R, M2_HEAD_H = 2.0, 1.2    # countersunk M2 head, flush with the cap
+ROLL_FLANGE_T = 4.0     # flange behind the cap of a roll servo, where its link plate ends
 ARM_W = dims.ARM_HALF_W_MM   # half width of a U link arm, across the link plane
 ARM_T = dims.ARM_T_MM      # U link arm thickness, on each horn face
 ARM_GAP = dims.ARM_GAP_MM    # air between a cradle cap and a U link arm
@@ -200,31 +204,31 @@ def _outside_circle(radius: float) -> Part:
 def _cradle_shell(axis: str, mount: bool, side: int = 1,
                   drop: float = None, shift: float = 0.0, back: bool = False):
     """Cradle around a servo in the module frame, before its bore is cut:
-    (solid, bore). The sleeve walls wrap the four faces across the output axis
-    and leave both horn faces open; a cap on each horn face carries the M2
-    screws into the body's tapped holes. With `mount`, a foot on the module
-    `side` * Y reaches the torso plate level with the M3 mounting pattern on
-    the output axis. The body box and the caps do not change with `side`, so
-    the two are the same part turned about the module X axis."""
+    (solid, bore). The sleeve walls wrap the four faces across the output
+    axis. The face away from the main horn has a cap with the four countersunk
+    M2 screws into the body's tapped holes; the other is open, and the servo
+    slides in through it. The bore is everything that must stay free: the body,
+    its way in, the screws and the opening for the horn on the cap side. With
+    `mount`, a foot on the module `side` * Y reaches the torso plate level with
+    the M3 mounting pattern on the output axis. The body box and the cap do not
+    change with `side`, so the two are the same part turned about the module X
+    axis."""
     cx, cy, cz = -SERVO_AXIS_X, 0.0, 0.0          # canonical: output axis on Z
     hx, hy, hz = SERVO_L / 2, SERVO_W / 2, SERVO_BODY_H / 2
     hx, hy, hz = hx + SERVO_CLEARANCE, hy + SERVO_CLEARANCE, hz + SERVO_CLEARANCE
     part = _boxc(cx - hx - CRADLE_T, cx + hx + CRADLE_T,
                  cy - hy - CRADLE_T, cy + hy + CRADLE_T,
                  cz - hz - CRADLE_T, cz + hz + CRADLE_T)
-    bore = _boxc(cx - hx, cx + hx, cy - hy, cy + hy,
-                 cz - 4 * hz, cz + 4 * hz)
-    part -= bore
-    for s in (-1, 1):
-        z = cz + s * (hz + CRADLE_T / 2)
-        cap = _boxc(cx - hx - CRADLE_T, cx + hx + CRADLE_T,
-                    cy - hy - CRADLE_T, cy + hy + CRADLE_T,
-                    z - CRADLE_T / 2, z + CRADLE_T / 2)
-        cap -= Pos(cx, cy, z) * Cylinder(HORN_OPEN_R, 4 * CRADLE_T)
-        for tx in SERVO_TAP_X:
-            for ty in (-SERVO_TAP_Y, SERVO_TAP_Y):
-                cap -= Pos(cx + tx, ty, z) * Cylinder(SERVO_M2 / 2, 4 * CRADLE_T)
-        part += cap
+    bore = _boxc(cx - hx, cx + hx, cy - hy, cy + hy, cz - hz, cz + 4 * hz)
+    face, low = cz - hz - CRADLE_T, cz - 4 * hz        # outer face of the cap
+    bore += Pos(0, 0, (cz - hz + low) / 2) * Cylinder(HORN_OPEN_R, cz - hz - low)
+    for tx in SERVO_TAP_X:
+        for ty in (-SERVO_TAP_Y, SERVO_TAP_Y):
+            at = Pos(cx + tx, ty, 0)
+            bore += at * Pos(0, 0, face + CRADLE_T / 2) * Cylinder(SERVO_M2 / 2, CRADLE_T + 0.2)
+            bore += at * Pos(0, 0, face + M2_HEAD_H / 2) \
+                * Cone(M2_HEAD_R, SERVO_M2 / 2, M2_HEAD_H)
+            bore += at * Pos(0, 0, (face + low) / 2) * Cylinder(M2_HEAD_R + 0.3, face - low)
     # in front of the axis a link plate and its U fork turn about it: keep the
     # sleeve inside the circle they clear
     part -= _outside_circle(SLEEVE_R)
@@ -263,8 +267,8 @@ def _cradle_shell(axis: str, mount: bool, side: int = 1,
 def cradle(axis: str = "pitch", mount: bool = True, side: int = 1,
            drop: float = None, shift: float = 0.0, back: bool = False) -> Part:
     """Printed cradle holding one STS3215, in the module frame of a joint about
-    `axis`: a sleeve around the body with a cap on each horn face, the four M2
-    holes into the tapped face, and (with `mount`) a foot on the module
+    `axis`: a sleeve around the body, open on the main horn face, with a cap on
+    the other (four M2 screws into the tapped face), and (with `mount`) a foot on the module
     `side` * Y down to the torso plate with the common M3 pattern on the
     output axis, its face `drop` mm from the axis (default: MOUNT_DROP, the
     torso plate level; shorter leaves room for a wedge on a rolled mount, and
@@ -416,10 +420,26 @@ def link(length_mm: float, width_mm: float = LINK_W,
         shell, bore = Rot(X=roll) * shell, Rot(X=roll) * bore
         # the plate stops at the cradle's back wall, so the child servo body
         # never shares space with it
-        part -= frame * _boxc(-CRADLE_BACK, 400, -400, 400, -400, 400)
+        # (a roll servo stands across the plate, which ends on a flange behind
+        # the cap; this servo carries no horn on that side)
+        cap = -(SERVO_BODY_H / 2 + SERVO_CLEARANCE + CRADLE_T)
+        roll_tip = tip_axis == "roll"
+        back = cap - ROLL_FLANGE_T if roll_tip else -CRADLE_BACK
+        part -= frame * _boxc(back, 400, -400, 400, -400, 400)
         part += frame * shell
         if bars is not None:
             part += bars
+        if roll_tip:
+            half = SERVO_W / 2 + SERVO_CLEARANCE + CRADLE_T
+            flange = _boxc(back - 0.01, cap + 0.01, -half, half, -half, half)
+            for tx in SERVO_TAP_X:          # way in for the screws and the driver
+                for ty in (-SERVO_TAP_Y, SERVO_TAP_Y):
+                    way = Rot(X=roll) * _axis_rot("roll") * Pos(tx - SERVO_AXIS_X, ty, 0) \
+                        * Cylinder(M2_HEAD_R + 0.3, 100)
+                    flange -= way
+                    part -= frame * (way & _boxc(-400, back + 0.01, -400, 400, -400, 400))
+            part += frame * flange
+            bore &= _boxc(cap, 400, -400, 400, -400, 400)
         part -= frame * bore
     elif bars is not None:
         part += bars

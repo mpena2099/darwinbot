@@ -150,10 +150,22 @@ Release 6 (`v1.0.0`) is the first robot built and walking.
 
 ## Next
 
-- **Evolved bodies against a hand-made one**: a plain robot drawn by hand
-  (`experiments/seed.py`) gets the same servos and the same controller search
-  time as the evolved ones, over several seeds. It answers whether evolving the
-  body is worth it, and the result is published whichever side wins.
+- **The design challenge**: the project succeeds when it finds a robot that
+  neither an experienced person nor an AI model could have designed by hand,
+  above all in its shape and in the way it moves. To test that, both draw a
+  robot (`experiments/seed.py`) before seeing the evolved ones, with the same
+  servos, terrains and controller search time, over several seeds. The evolved
+  robot wins only if:
+  - it scores better than both hand-made robots;
+  - its body and its gait differ from theirs, not a tuned version of either;
+  - its odd part does a job: without it the robot gets worse.
+
+  The result is published whichever side wins.
+- **More ways to move**: measured on 925 robots that move, from the runs behind
+  `v0.4.0`, none spends more than 6% of the time off the ground. The archive is
+  not what loses the variety: the robots it dropped move like ones it kept. So
+  the limit is in what gets generated or rewarded (the oscillator controller,
+  the score, the servo speed), and the next step is to find out which.
 - **Curved bodies, evolved** (after the first robot walks): the torso is a flat
   plate with an evolved outline and the limbs are bars. They become curved
   volumes of varying thickness whose shape is in the genome, collided in the

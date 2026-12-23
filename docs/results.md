@@ -225,10 +225,11 @@ the batches of one of its islands. `python tools/make_readme_figures.py
 |-------|---------------|----------|
 | **Minimum** | Diverse robots that walk or roll in simulation, built only from real parts | Yes |
 | **Good** | An elite that passes `validate.py` (keeps most of its distance on randomised physics) and exports a coherent kit | Yes |
-| **Moonshot** | A printed and assembled robot that walks with its evolved gait | No, it needs the hardware |
+| **Built** | A printed and assembled robot that walks with its evolved gait | No, it needs the hardware |
+| **Moonshot** | A robot that neither an experienced person nor an AI model could have designed by hand, in its shape and in the way it moves ([the design challenge](roadmap.md#next)) | No |
 
-The value is in the pipeline being correct end to end, from genome to parts
-list, not in any single robot.
+The first three levels are about the pipeline being correct end to end, from
+genome to parts list. The last one is what the pipeline is for.
 
 ## Known limitations
 

@@ -53,6 +53,11 @@ def bore(p, at, axis):
     return (q < TOL).all(axis=1) & (np.abs(q) < TOL).any(axis=1)
 
 
+def elbow_bore(p, dist, axis):
+    """Servo bore of an elbow whose 90 degree side servo sits at y = dist."""
+    return bore(np.stack([p[:, 1] - dist, -p[:, 0], p[:, 2]], axis=1), 0.0, axis)
+
+
 def m3_bolts(p):
     """Walls of the M3 holes of the foot of a torso cradle."""
     h = parts.MOUNT_SIDE / 2
@@ -80,6 +85,13 @@ def cases():
     held, load = (lambda p: horn_faces(p, "yaw")), (lambda p: bore(p, 70.0, "pitch"))
     out["hip-own-servo"] = (hip, held, load, TORQUE / 70 * unit[2], 0 * unit[0], tip)
     out["hip-next-servo"] = (hip, held, load, 0 * unit[0], TORQUE * unit[2], tip)
+    at = 62.0 - parts.CRADLE_BACK - parts.CRADLE_GAP - parts.TONGUE_T    # face on the link's fin
+    for axis in ("pitch", "yaw"):
+        out[f"elbow-{axis}"] = (parts.elbow_plate(62, axis=axis),
+                                lambda p, y=at: np.abs(p[:, 1] - y) < TOL,
+                                lambda p, a=axis: elbow_bore(p, 62.0, a), 0 * unit[0],
+                                TORQUE * (unit[2] if axis == "pitch" else unit[0]),
+                                np.array([0, 62.0, 0]))
     out["torso-cradle"] = (parts.cradle("pitch"), m3_bolts, lambda p: bore(p, 0.0, "pitch"),
                            0 * unit[0], TORQUE * unit[2], np.zeros(3))
     return out

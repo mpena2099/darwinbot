@@ -1,4 +1,7 @@
+import re
+
 import numpy as np
+import pytest
 
 
 def test_hard_plastic_slides_and_tpu_grips():
@@ -116,3 +119,26 @@ def test_a_missing_fin_is_not_buildable(monkeypatch):
     body = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "n1")
     assert model.body_mass[body] > bare.body_mass[body]
 
+
+
+@pytest.mark.parametrize("axis", ["pitch", "yaw", "roll"])
+def test_a_link_weighs_what_its_print_does(axis):
+    """The fork at the root of a joint's link has mass in the simulation too."""
+    parts = pytest.importorskip("darwinbot.parts")
+    import mujoco
+    from darwinbot import builder
+    from darwinbot import morphology as mo
+    morph = mo.template(2)
+    node = morph.nodes[2]
+    node.axis = axis
+    xml, _ = builder.build_mjcf(morph, ranges={})
+    model = mujoco.MjModel.from_xml_string(xml)
+    names = [model.geom(g).name for g in range(model.ngeom)]
+    printed = parts.link(node.length * 1000, node.width * 1000, node.thick * 1000, axis=axis)
+    fork = [n for n in names if n.startswith(f"fork{node.id}_")]
+    assert fork
+    # density geoms have no mass of their own in the model: add the plate's
+    fork_mass = sum(float(re.search(f'name="{n}"[^>]* mass="([^"]+)"', xml).group(1)) for n in fork)
+    plate = builder.LINK_DENSITY * node.length * node.width * node.thick
+    # the round boss at the tip, about 2 g, is still left out
+    assert fork_mass + plate == pytest.approx(printed.volume * 1e-9 * builder.LINK_DENSITY, rel=0.2)

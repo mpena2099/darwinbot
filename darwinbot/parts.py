@@ -282,7 +282,9 @@ def _u_root(axis: str, width_mm: float, thick_mm: float):
     """U link fork at the link root, plus the bridge into the link plate.
     Returns (solid, x of the plate start). The arms lie on the horn faces,
     outside the cradle caps, and carry the horn hole pattern on the output
-    axis. A link about X (roll) has one arm, on the main horn face only."""
+    axis. The bridge is as wide as the arms: one as narrow as the plate twists
+    and breaks under the stall torque (tools/part_stress.py). A link about X
+    (roll) has one arm, on the main horn face only."""
     d = SERVO_BODY_H / 2 + HORN_T + ARM_GAP
     hw = max(ARM_W, width_mm / 2 + 1.0)
     front = BRIDGE_X + BRIDGE_T
@@ -304,14 +306,12 @@ def _u_root(axis: str, width_mm: float, thick_mm: float):
         for s in (-1, 1):
             add(_boxc(-hw, front, -hw, hw, s * d, s * (d + ARM_T)))
             part -= horn(s)
-        add(_boxc(BRIDGE_X, front, -thick_mm / 2, thick_mm / 2,
-                  -(d + ARM_T), d + ARM_T))
+        add(_boxc(BRIDGE_X, front, -hw, hw, -(d + ARM_T), d + ARM_T))
     elif axis == "yaw":
         for s in (-1, 1):
             add(_boxc(-hw, front, s * d, s * (d + ARM_T), -hw, hw))
             part -= horn(s)
-        add(_boxc(BRIDGE_X, front, -(d + ARM_T), d + ARM_T,
-                  -thick_mm / 2, thick_mm / 2))
+        add(_boxc(BRIDGE_X, front, -(d + ARM_T), d + ARM_T, -hw, hw))
     else:
         # about X: one arm, on the main horn face; the far end of the servo is
         # where the parent holds it, so the link carries no strap there. The

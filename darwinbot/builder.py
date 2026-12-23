@@ -263,10 +263,11 @@ def _boss(name: str, node, point, rgba: str, contact: str) -> str:
 
 
 def _box_geom(name: str, centre, half, contact: str, rgba: str = LINK_RGBA,
-              rot: np.ndarray = None) -> str:
+              rot: np.ndarray = None, mass: float = None) -> str:
     axes = "" if rot is None else f' {_xyaxes(rot)}'
+    weight = PART_ONLY if mass is None else f'mass="{mass:.6f}"'
     return (f'<geom name="{name}" type="box" pos="{_f(*centre)}"{axes} '
-            f'size="{_f(*half)}" {PART_ONLY} rgba="{rgba}" {contact}/>')
+            f'size="{_f(*half)}" {weight} rgba="{rgba}" {contact}/>')
 
 
 # Mass factor of a printed plate, by ("link", node id) or ("elbow", child id):
@@ -316,8 +317,14 @@ def _link_geoms(node, rgba: str = LINK_RGBA, contact: str = ROBOT_GEOM,
             continue
         out.append(_boss(f"boss{node.id}_{k}", node, p, rgba, contact))
     if node.kind == "joint":
-        for k, (centre, half) in enumerate(fork_boxes(node.axis, node.width, node.thick)):
-            out.append(_box_geom(f"fork{node.id}_{k}", centre, half, contact, rgba))
+        fork = fork_boxes(node.axis, node.width, node.thick)
+        volumes = [8.0 * float(np.prod(half)) for _, half in fork]
+        # the plate geom starts at the joint, where the print has only the fork
+        front = max(float(c[0] + h[0]) for c, h in fork)
+        extra = max(0.0, sum(volumes) - front * node.width * plate_thick(node))
+        for k, (centre, half) in enumerate(fork):
+            out.append(_box_geom(f"fork{node.id}_{k}", centre, half, contact, rgba,
+                                 mass=LINK_DENSITY * extra * volumes[k] / sum(volumes)))
     return "\n        ".join(out)
 
 

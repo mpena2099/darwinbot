@@ -56,7 +56,7 @@ from darwinbot.sim import (COT_MAX, COT_MIN, EPISODE_SECONDS, HEIGHT_MAX, Behavi
                            Episode)
 from darwinbot.terrain import flat, get_terrains
 
-BODY_MODEL = 28                     # bump when the genome meaning changes
+BODY_MODEL = 29                     # bump when the genome meaning changes
 N_CELLS    = 800                    # CVT cells of the default and body archives
 CVT_SEED   = 0                      # fixed seed: same centroids in every run
 K_NOVELTY  = 10                     # neighbours in the novelty score
@@ -133,7 +133,8 @@ MIGRATIONS = {20: _migrate_20, 21: _migrate_21,
               24: lambda morph, cvec: (morph, cvec),   # 24: the elbow fin, parts only
               25: lambda morph, cvec: (morph, cvec),   # 25: the fall tick counts, physics only
               26: lambda morph, cvec: (morph, cvec),   # 26: body_ground counts feet as a whole, physics only
-              27: lambda morph, cvec: (morph, cvec)}   # 28: duty counts every geom of a foot, wheel or free tip, physics only
+              27: lambda morph, cvec: (morph, cvec),   # 28: duty counts every geom of a foot, wheel or free tip, physics only
+              28: lambda morph, cvec: (morph, cvec)}   # 29: a bridge as wide as the fork's arms, and the fork's mass
 _stale_ok = False                   # set by loading_stale()
 
 

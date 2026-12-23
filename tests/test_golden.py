@@ -113,6 +113,8 @@ def _digest(path):
         volume = np.einsum("ij,ij->i", v[:, 0], np.cross(v[:, 1], v[:, 2])).sum() / 6.0
         lo, hi = v.reshape(-1, 3).min(0), v.reshape(-1, 3).max(0)
         return f"stl volume {volume:.3g} bbox " + " ".join(f"{x:.0f}" for x in (*lo, *hi))
+    if path.endswith(".step"):
+        return "step"      # carries its creation time; the solid is the one of the STL
     if path.endswith(".urdf"):
         text = _INERTIAL.sub("", data.decode())
         text = _FLOAT.sub(lambda m: _round(float(m.group())), text)

@@ -126,8 +126,10 @@ train on: the first one stands 0.6 m from the start and the MG996R robots cover
   - electrical energy in the score, so holding a load is no longer free;
   - physics variations per kit, wider for a hobby servo, with a supply voltage
     that drops under load;
-  - a real MG996R measured, its profile corrected and a cradle of its own. The
-    long run waits for these measures, because they change the physics.
+  - a real STS3215 measured and its profile corrected. The long run uses this
+    servo, the one the first robot is built with, and waits for these measures,
+    because they change the physics. The MG996R kit stays as it is: simulation
+    only, with datasheet measures.
 
 ## Release 6
 

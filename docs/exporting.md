@@ -98,6 +98,23 @@ the servo body.
 one image (`exports/<type>/parts.png`), with its bounding box in mm, to check
 the parts before slicing.
 
+## Strength of the printed parts
+
+The body rule checks the plate of a link as a beam under the stall torque of the servo
+(2.94 N m, at most 25 MPa, half the strength of printed PLA). `tools/part_stress.py`
+checks the real shape with gmsh and CalculiX, both free.
+
+**The U fork of a pitch or yaw link is too weak to build.** Its two arms meet the
+plate through a bridge of 3 x 6 mm, which twists. At stall torque the bridge carries
+about 90 MPa on a pitch link and 65 MPa on a yaw link, away from the corners, and the
+tip of a 157 mm leg moves 73 mm. The bridge of a pitch link passes 25 MPa at
+about 30% of the stall torque, and simulated legged robots often use 45 to 75%. A bridge as
+wide as the arms, still 3 mm thick, brings it to 20 MPa or less. The plate, the roll
+link and the torso cradle hold, apart from peaks at sharp corners.
+
+The analysis is linear and treats the print as solid, uniform PLA. It leaves out weak
+layer bonds, shocks and fatigue, and it was not compared with a printed part.
+
 ## Hollowed parts (optional)
 
 `experiments/export.py --type <type> --organic` also writes `parts_organic/`:

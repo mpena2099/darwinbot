@@ -1,8 +1,8 @@
 """
 export.py
 ---------
-Evolved robot -> build folder for the real DarwinBot: control.json, STL parts, bill of materials, assembly
-notes and the MJCF used in simulation.
+Evolved robot -> build folder for the real DarwinBot: control.json, STL and STEP parts, bill of materials,
+assembly notes and the MJCF used in simulation.
 
 The body is a module tree (darwinbot/morphology.py), so everything is read by
 walking the tree: one STL per distinct part (the extruded torso contour plate
@@ -767,10 +767,16 @@ def _write_organic(morph, out_dir) -> dict:
 
 
 def _write_stls(morph, out_dir):
+    """Every distinct part, as a mesh to print (parts/*.stl) and as a solid to
+    edit in a CAD program (step/*.step, same names)."""
     from darwinbot import parts
-    d = os.path.join(out_dir, "parts")
+    d, solids = os.path.join(out_dir, "parts"), os.path.join(out_dir, "step")
     os.makedirs(d, exist_ok=True)
-    out = lambda name, part: parts.export_stl(part, os.path.join(d, name))
+    os.makedirs(solids, exist_ok=True)
+
+    def out(name, part):
+        parts.export_step(part, os.path.join(solids, name[:-len(".stl")] + ".step"))
+        parts.export_stl(part, os.path.join(d, name))
     links, wheels, feet, elbows, springs, tails, skids, spikes, \
         casters, cradles, wedges = part_counts(morph)
     torso, splices = _torso_names(morph)

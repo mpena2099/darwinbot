@@ -174,6 +174,7 @@ def test_export_stls(tmp_path):
     assert listed == set(stls)
     for s in stls:
         assert (out / "parts" / s).stat().st_size > 0
+    assert {s[:-len(".step")] for s in os.listdir(out / "step")} == {s[:-len(".stl")] for s in stls}
 
 
 def test_large_torso_splits_into_tiles_with_splice_plates():

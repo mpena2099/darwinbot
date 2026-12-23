@@ -157,7 +157,7 @@ Results so far, judged at equal machine time against the default (r5 gate, 2026-
 
 A change to the genome or the physics bumps `BODY_MODEL`, and `train.py --resume`
 refuses an archive of an older one. `evolve.MIGRATIONS` has a translation for body
-models 20 to 27 (the current one is 28), so any archive from 20 on can be
+models 20 to 28 (the current one is 29), so any archive from 20 on can be
 brought up to date instead of retrained. Body model 20 is the archive of the
 [first showcase release](https://github.com/mpena2099/darwinbot/releases/tag/showcase-1):
 

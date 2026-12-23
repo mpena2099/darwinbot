@@ -104,13 +104,17 @@ The body rule checks the plate of a link as a beam under the stall torque of the
 (2.94 N m, at most 25 MPa, half the strength of printed PLA). `tools/part_stress.py`
 checks the real shape with gmsh and CalculiX, both free.
 
-**The U fork of a pitch or yaw link is too weak to build.** Its two arms meet the
-plate through a bridge of 3 x 6 mm, which twists. At stall torque the bridge carries
-about 90 MPa on a pitch link and 65 MPa on a yaw link, away from the corners, and the
-tip of a 157 mm leg moves 73 mm. The bridge of a pitch link passes 25 MPa at
-about 30% of the stall torque, and simulated legged robots often use 45 to 75%. A bridge as
-wide as the arms, still 3 mm thick, brings it to 20 MPa or less. The plate, the roll
-link and the torso cradle hold, apart from peaks at sharp corners.
+**Do not print a robot exported with v0.5.1 or earlier.** The bridge that joins the two
+arms of its U fork to the plate is as narrow as the plate is thick (3 x 6 mm) and twists:
+at stall torque it carries about 90 MPa on a pitch link and 65 MPa on a yaw link, away
+from the corners. The bridge is now as wide as the arms, and carries 20 MPa or less.
+Migrate the archive (`experiments/migrate_archive.py`) and export the robot again.
+
+At the stall torque of the STS3215 the plate, the fork, the roll link and the torso cradle
+stay under 25 MPa, apart from peaks of up to 45 MPa at sharp inner corners. The strut
+of an elbow plate is the tightest part, at 20 to 25 MPa; its bolted tongue is taken as
+perfectly held. The MG996R kit, with a third of the torque, stays under 17 MPa
+everywhere.
 
 The analysis is linear and treats the print as solid, uniform PLA. It leaves out weak
 layer bonds, shocks and fatigue, and it was not compared with a printed part.

@@ -202,9 +202,9 @@ def fork_boxes(axis: str, width: float, thick: float) -> List[Tuple[np.ndarray, 
         out.append((arm_c, arm_h))
     bridge_c = np.array([(bx + front) / 2, 0.0, 0.0])
     if axis == "pitch":
-        out.append((bridge_c, np.array([FORK_BRIDGE_T / 2, thick / 2, d + t])))
+        out.append((bridge_c, np.array([FORK_BRIDGE_T / 2, hw, d + t])))
     else:
-        out.append((bridge_c, np.array([FORK_BRIDGE_T / 2, d + t, thick / 2])))
+        out.append((bridge_c, np.array([FORK_BRIDGE_T / 2, d + t, hw])))
     return out
 SEGMENT_LENGTH_RANGE = (0.08, 0.22)      # m, spine plate length
 SEGMENT_WIDTH_RANGE = (0.08, 0.22)       # m, spine plate width

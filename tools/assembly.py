@@ -148,6 +148,7 @@ def placements(morph) -> list:
     out = []
     cm = morph.child_map()
     plate_drop = export.plate_drop(morph)
+    cuts = mo.splices(morph)
     out.append(Placement(
         "torso_plate", -1, "torso",
         (0, 0, -(plate_drop + parts.PLATE_T)), IDENTITY, "torso_plate",
@@ -183,16 +184,26 @@ def placements(morph) -> list:
                         export.wedge_name(abs(mount.angle)),
                         lambda a=abs(mount.angle): parts.wedge(a), PLA))  # noqa: B008, binds the angle now
         if node.kind in ("joint", "link", "spring"):
-            L, W, t, profile, bend, u, foot, tip, elbow = export.link_args(
-                morph, i)
-            name = export.link_name(profile, bend, L, W, t, u, foot, tip, elbow)
-            if export.print_owner(morph, i) == i:     # else printed with its owner
+            L, W, t, profile, bend = export.link_args(morph, i)[:5]
+            for key in export.printed_plates(morph, i, cuts):
+                far = key[-1] == "far"
                 out.append(Placement(
-                    f"link{i}", i, body, (0, 0, 0), IDENTITY, name,
-                    lambda a=(L, W, t, profile, bend), u=u, f=foot, x=tip, e=elbow:
-                        parts.link(*a, axis=u, foot_r=f, tip_axis=x, elbow=e),
+                    f"link{i}_far" if far else f"link{i}", i, body, (0, 0, 0),
+                    IDENTITY, export.plate_name(key),
+                    lambda k=key: export.plate_part(k),
                     SPRING if node.kind == "spring" else PLA,
-                    horn=node.kind == "joint"))
+                    horn=node.kind == "joint" and not far))
+            if i in cuts:         # a strap on each face, across the cut
+                k, at = cuts[i][0], export._mm(cuts[i][1])
+                pts = parts._link_path_mm(L, profile, bend)
+                d = np.subtract(pts[k + 1], pts[k])
+                x, y = pts[k] + d * at / np.linalg.norm(d)
+                turn = rz(float(np.degrees(np.arctan2(d[1], d[0]))))
+                for face, z in enumerate((t / 2 + parts.STRAP_PAD,
+                                          -t / 2 - parts.STRAP_PAD - parts.STRAP_T)):
+                    out.append(Placement(
+                        f"strap{i}_{face}", i, body, (x, y, z), turn,
+                        f"link_strap_{W}", lambda w=W: parts.strap(w), PLA))
             # the printed link has whole millimetre measures: its tip is where
             # the printed path ends, up to half a millimetre from the simulation's
             tip_pt, rot = mo.link_tip(node)

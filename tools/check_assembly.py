@@ -41,6 +41,7 @@ from darwinbot import morphology as mo                     # noqa: E402
 
 MIN_OVERLAP = 12.0   # mm^3 shared by two solids before it counts as a clash (the whole-mm rounding of the printed measures leaves slivers below it)
 LAP = 0.5            # mm: thinnest direction of a screwed lap (tongue on plate)
+BUTT = 1.0   # mm: lap of a bolted link; a plate hung on another one is placed unrounded, the rest in whole mm
 MAX_GAP = 0.3        # mm between a link hole centre and the nearest horn hole
 WALK_TIMES = (0.5, 1.5, 2.5, 3.5)   # s of the straight walk that is checked
 
@@ -122,7 +123,8 @@ def _thinness(piece) -> float:
     return tight if loose - tight <= 0.25 else loose
 
 
-def _shared(solid_a, solid_b, frame_a=None, frame_b=None, lap=True) -> float:
+def _shared(solid_a, solid_b, frame_a=None, frame_b=None, lap=True,
+            depth: float = LAP) -> float:
     """mm^3 the two solids really share: a screwed lap passes, a clash does not.
     An empty or face-only intersection shares nothing; for a pair that is
     screwed together (`lap`), an overlap thinner than LAP along its thinnest
@@ -151,7 +153,7 @@ def _shared(solid_a, solid_b, frame_a=None, frame_b=None, lap=True) -> float:
                 local = piece if frame is None else _moved(
                     -frame[1].T @ np.asarray(frame[0]), frame[1].T, piece)
                 thin.append(_thinness(local))
-            if min(thin) <= LAP:
+            if min(thin) <= depth:
                 continue
         total += piece.volume
     return total
@@ -163,13 +165,16 @@ def lap_pairs(morph, records) -> set:
     with the cradle foot, the part that prints a cradle (link tip or elbow
     plate) with the servo in it, an elbow plate lapped on its link tip, and a
     foot with the spigot of the link that holds it. A plain link rigid with
-    another is printed in its owner, so its labels are the owner's."""
-    from darwinbot.export import print_owner
+    another is printed in its owner, so its labels are the owner's; past the
+    cut of a bolted link, the far side's."""
+    from darwinbot.export import print_piece
     out = set()
     label = {p.label for p in records}
+    cuts = mo.splices(morph)
 
     def link(j):
-        return f"link{print_owner(morph, j)}"
+        i, far = print_piece(morph, j, cuts)
+        return f"link{i}_far" if far else f"link{i}"
 
     for i, node in morph.nodes.items():
         servo = f"servo{i}"
@@ -200,19 +205,39 @@ def sliver_pairs(morph, records) -> set:
     plate's strut ends in the cradle the link's U fork clasps, and the two
     touch at a corner by a few cubic millimetres. The same goes for a foot cap
     and the link whose spigot it sits on."""
-    from darwinbot.export import print_owner
+    from darwinbot.export import print_piece
     out = set()
+    cuts = mo.splices(morph)
+
+    def link(j):
+        i, far = print_piece(morph, j, cuts)
+        return f"link{i}_far" if far else f"link{i}"
+
     for p in records:
         if p.label.startswith("foot"):
             node = morph.nodes[p.owner]
             holder = p.owner if node.kind in ("joint", "link", "spring") else node.parent
             if holder > 0:
-                out.add(frozenset((p.label, f"link{print_owner(morph, holder)}")))
+                out.add(frozenset((p.label, link(holder))))
         if p.label.startswith("elbow"):
             out.add(frozenset((p.label, f"link{p.owner}")))
             parent = morph.nodes[p.owner].parent
             if parent > 0:
-                out.add(frozenset((p.label, f"link{print_owner(morph, parent)}")))
+                out.add(frozenset((p.label, link(parent))))
+    return out
+
+
+def butt_pairs(morph, records) -> set:
+    """Labels of the parts bolted across the cut of a link: the plate that
+    holds its near side with its far side and with its straps."""
+    from darwinbot.export import print_owner, print_piece
+    cuts, out = mo.splices(morph), set()
+    for i in cuts:
+        j = i if print_owner(morph, i) == i else \
+            print_piece(morph, morph.nodes[i].parent, cuts)[0]
+        near = f"link{j}_far" if j != i and j in cuts else f"link{j}"
+        for other in (f"link{i}_far", f"strap{i}_0", f"strap{i}_1"):
+            out.add(frozenset((near, other)))
     return out
 
 
@@ -249,6 +274,7 @@ def report(morph, records=None, servo_step=None, ctrl=None, walk=False,
     posed = _build(morph, records, servo_step)
     laps = lap_pairs(morph, records)
     slivers = sliver_pairs(morph, records)
+    butts = butt_pairs(morph, records)
     poses = [spawn_frames(morph)] if frames is None else [frames]
     if walk and frames is None:
         poses += walk_frames(morph, ctrl, payload)
@@ -265,9 +291,11 @@ def report(morph, records=None, servo_step=None, ctrl=None, walk=False,
             for b in range(a + 1, len(items)):
                 if not _touches(boxes[a], boxes[b]):
                     continue
+                pair = frozenset((items[a][0], items[b][0]))
                 volume = _shared(items[a][1], items[b][1], frames[a], frames[b],
-                                 frozenset((items[a][0], items[b][0])) in laps)
-                if volume < SLIVER and frozenset((items[a][0], items[b][0])) in slivers:
+                                 pair in laps or pair in butts,
+                                 BUTT if pair in butts else LAP)
+                if volume < SLIVER and pair in slivers:
                     continue
                 if volume and (items[a][0], items[b][0]) not in seen:
                     seen.add((items[a][0], items[b][0]))

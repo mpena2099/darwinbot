@@ -214,7 +214,8 @@ verdade. O DarwinBot usa três defesas:
    pedido à esquerda e à direita).
 
 Há ainda uma quarta defesa, a **seleção natural pela impressora**: um corpo
-só é construível se cada peça couber numa mesa de 220 mm, se cada link
+só é construível se cada peça couber numa mesa de 220 mm (um link mais longo
+é impresso em duas partes, aparafusadas com talas), se cada link
 aguentar o torque de travamento do servo (2,94 N*m) com tensão de flexão de
 no máximo 25 MPa (metade do que o PLA suporta) e se nenhuma peça se
 sobrepuser. O tronco não tem limite: é cortado em placas do tamanho da mesa,

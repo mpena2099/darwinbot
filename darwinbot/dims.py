@@ -71,6 +71,15 @@ CRADLE_BACK = metres(CRADLE_BACK_MM)
 
 # --- torso and passive parts ------------------------------------------------
 PLATE_THICK = 0.006         # torso plate and splice strip
+# A link cut to fit the print bed is joined by two straps, one on each face of
+# the plate: each strap is a flat plate across the cut, STRAP_T thick, STRAP_HALF_L
+# long either side of it, and the two M3 bolts sit STRAP_BOLTS from the cut on
+# the centre line (one on each side of the cut).
+STRAP_T = 0.004
+STRAP_PAD = 0.0015          # the plate is this much thicker on each face under a strap:
+                            # its bolt holes sit where the plate bends the most
+STRAP_HALF_L = 0.020
+STRAP_BOLTS = (0.006, 0.015)
 TAIL_BAR_SIZE = (0.015, 0.006)       # width and thickness of the tail bar
 SKID_SIZE = (0.06, 0.03, 0.006)      # low-friction pad
 SPIKE_LENGTH = 0.03
@@ -92,6 +101,8 @@ CRADLE_T_MM, CRADLE_GAP_MM = mm(CRADLE_T), mm(CRADLE_GAP)
 MOUNT_DROP_MM, MOUNT_FOOT_T_MM = mm(MOUNT_DROP), mm(MOUNT_FOOT_T)
 WEDGE_T_MM, WEDGE_W_MM, BACK_FOOT_X_MM = mm(WEDGE_T), mm(WEDGE_W), mm(BACK_FOOT_X)
 PLATE_T_MM = mm(PLATE_THICK)
+STRAP_T_MM, STRAP_PAD_MM, STRAP_HALF_L_MM = mm(STRAP_T), mm(STRAP_PAD), mm(STRAP_HALF_L)
+STRAP_BOLTS_MM = tuple(mm(v) for v in STRAP_BOLTS)
 TAIL_W_MM, TAIL_T_MM = (mm(v) for v in TAIL_BAR_SIZE)
 SKID_L_MM, SKID_W_MM, SKID_T_MM = (mm(v) for v in SKID_SIZE)
 SPIKE_L_MM, SPIKE_R_MM = mm(SPIKE_LENGTH), mm(SPIKE_RADIUS)

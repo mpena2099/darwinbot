@@ -841,6 +841,113 @@ def _bundle_length(morph: "Morphology", i: int) -> float:
     return total
 
 
+def _extent(n: Node) -> float:
+    """Footprint of one link plate on the bed: the longer side of its path's
+    bounding box plus the width."""
+    pts = link_path(n)
+    return max(max(p[i] for p in pts) - min(p[i] for p in pts)
+               for i in (0, 1)) + n.width
+
+
+def _plain_length(morph: "Morphology", cm: dict, i: int) -> float:
+    """Length of the link `i` and of the plain links hung on it through links."""
+    return morph.nodes[i].length + sum(
+        _plain_length(morph, cm, c) for c in cm.get(i, {}).values()
+        if morph.nodes[c].kind == "link")
+
+
+def _cuts_of(morph: "Morphology", cm: dict, n: Node) -> List[Tuple[int, float]]:
+    """(k, s) where `n` may be cut, one per piece of its path with room for the
+    straps: the range end nearest the middle of the link, in whole mm."""
+    parent = morph.nodes[n.parent]
+    start = (FORK_BRIDGE_X + FORK_BRIDGE_T + 0.001 if n.kind == "joint"
+             else max(ELBOW_BOSS_R, parent.width / 2) + 0.0005)
+    kid = cm.get(n.id, {}).get(0)
+    end = (dims.CRADLE_BACK + 0.001
+           if kid is not None and morph.nodes[kid].kind in ("joint", "segment", "wheel")
+           else ELBOW_BOSS_R + 0.0005)
+    pieces = len(link_path(n)) - 1
+    step = n.length / pieces
+    out = []
+    for k in range(pieces):
+        lo = (start if k == 0 else 0.002) + dims.STRAP_HALF_L
+        hi = step - (end if k == pieces - 1 else 0.002) - dims.STRAP_HALF_L
+        lo, hi = int(np.ceil(lo * 1000 - 1e-6)), int(np.floor(hi * 1000 + 1e-6))
+        if lo <= hi:
+            mid = int(round((n.length / 2 - k * step) * 1000))
+            out.append((k, lo / 1000, min(max(mid, lo), hi) / 1000))
+    return out
+
+
+def _piece(morph: "Morphology", cm: dict, root: int, cuts: dict, far: bool):
+    """(span, plain links printed in it) of one rigid printed piece: a joint or
+    link with the plain links hung on it, or (`far`) what lies beyond the cut
+    of `root`. A cut link below adds only its near stub."""
+    def stub(i):
+        k, s = cuts[i]
+        return k * morph.nodes[i].length / (len(link_path(morph.nodes[i])) - 1) + s
+    n = morph.nodes[root]
+    if root in cuts and not far:
+        return stub(root) + n.width, []
+    total = n.length - (stub(root) if far else 0.0)
+    links, stack = [], [root]
+    while stack:
+        for c in cm.get(stack.pop(), {}).values():
+            if morph.nodes[c].kind != "link":
+                continue
+            links.append(c)
+            if c in cuts:
+                total += stub(c)
+            else:
+                total += morph.nodes[c].length
+                stack.append(c)
+    if not links and not far:
+        return _extent(n), links
+    return total + n.width, links
+
+
+def _splice(morph: "Morphology"):
+    """(cuts, over): `splices(morph)` and the pieces that no cut brings under
+    the bed, as (root id, is the far side, span in m, plain links in it)."""
+    cm = morph.child_map()
+    bed = _bed()
+    cuts: Dict[int, Tuple[int, float]] = {}
+    over = []
+    todo = [(i, False) for i, n in sorted(morph.nodes.items())
+            if n.kind == "joint" or n.kind == "link"
+            and morph.nodes[n.parent].kind not in ("joint", "link")]
+    for root, far in todo:          # grows: every cut adds its far piece
+        while True:
+            span, links = _piece(morph, cm, root, cuts, far)
+            if span <= bed + 1e-9:
+                break
+            cands = [c for c in links
+                     if c not in cuts and _cuts_of(morph, cm, morph.nodes[c])]
+            if cands:       # the longest limb of links, at its smallest stub
+                c = min(cands, key=lambda c: (-_plain_length(morph, cm, c), c))
+                k, lo, _ = _cuts_of(morph, cm, morph.nodes[c])[0]
+                cuts[c] = (k, lo)
+            elif (not far and root not in cuts
+                  and (rooms := _cuts_of(morph, cm, morph.nodes[root]))):
+                c, n = root, morph.nodes[root]       # the link itself, mid way
+                step = n.length / (len(link_path(n)) - 1)
+                k, _, s = min(rooms, key=lambda r: abs(r[0] * step + r[2] - n.length / 2))
+                cuts[c] = (k, s)
+            else:
+                over.append((root, far, span, links))
+                break
+            todo.append((c, True))
+    return cuts, over
+
+
+def splices(morph: "Morphology") -> Dict[int, Tuple[int, float]]:
+    """Where the printed links of `morph` are cut to fit the print bed and
+    bolted back with straps: node id of a joint or link -> (k, s), the piece of
+    its path and the distance in metres from the start of that piece to the
+    plane, which is perpendicular to it. A body whose parts all fit gets {}."""
+    return _splice(morph)[0]
+
+
 # Module kinds whose printed parts do not assemble yet: the repair turns them
 # into their nearest buildable kind and violations rejects them.
 DISABLED_KINDS = ("spring",)
@@ -885,6 +992,7 @@ def violations(morph: Morphology) -> List[str]:
     out: List[str] = []
     opts = _body_options()
     bed = _bed()
+    cuts, over = _splice(morph)
     bad = sorted({n.kind for n in morph.nodes.values() if not opts.allows(n.kind)})
     if bad:
         out.append(f"modules the body options forbid: {', '.join(bad)}")
@@ -931,11 +1039,8 @@ def violations(morph: Morphology) -> List[str]:
         if stress > limit:
             out.append(f"#{i} {n.kind}: bending stress {stress / 1e6:.1f} MPa "
                        f"above the {limit / 1e6:.1f} MPa limit")
-        pts = link_path(n)
-        dx = max(p[0] for p in pts) - min(p[0] for p in pts) + n.width
-        dy = max(p[1] for p in pts) - min(p[1] for p in pts) + n.width
-        extent = max(dx, dy)
-        if extent > bed + 1e-9:
+        extent = _extent(n)
+        if extent > bed + 1e-9 and i not in cuts:
             out.append(f"#{i} {n.kind}: {extent * 1000:.0f} mm "
                        f"({n.profile}) does not fit the "
                        f"{bed * 1000:.0f} mm bed")
@@ -949,11 +1054,6 @@ def violations(morph: Morphology) -> List[str]:
         if foot_kids and n.length < FOOT_LINK_MIN - 1e-9:
             out.append(f"#{i} {n.kind}: {n.length * 1000:.0f} mm is too short to "
                        f"hold a foot (>= {FOOT_LINK_MIN * 1000:.0f} mm)")
-        if (n.kind in ("joint", "link") and _bundle_length(morph, i) > n.length + 1e-9
-                and _bundle_length(morph, i) + n.width > bed + 1e-9):
-            out.append(f"#{i} {n.kind}: the links printed in one piece with it span "
-                       f"{(_bundle_length(morph, i) + n.width) * 1000:.0f} mm, more than the "
-                       f"{bed * 1000:.0f} mm bed")
         if n.slot in (1, 2) and morph.nodes[n.parent].kind in (
                 "joint", "link", "spring"):
             parent_width = morph.nodes[n.parent].width
@@ -961,6 +1061,11 @@ def violations(morph: Morphology) -> List[str]:
                 out.append(f"#{i} {n.kind}: elbow {elbow_distance(n) * 1000:.0f} + "
                            f"{parent_width * 1000:.0f} mm does not fit the "
                            f"{bed * 1000:.0f} mm bed")
+    for i, far, span, links in over:
+        if far or links:
+            out.append(f"#{i} {morph.nodes[i].kind}: the links printed in one piece "
+                       f"with it span {span * 1000:.0f} mm, more than the "
+                       f"{bed * 1000:.0f} mm bed")
     return out
 
 
@@ -1224,7 +1329,7 @@ def _fit_contour(morph: Morphology):
 
 def _fit_link(morph: Morphology, n: Node, servo_tip: bool, foot_tip: bool = False):
     """Lengths and sections a link must have to be printed: strong enough for
-    the stall torque, inside the bed, long enough for the cradle it carries."""
+    the stall torque, long enough for the cradle it carries."""
     limit = PLA_STRENGTH * STRENGTH_SAFETY
     need = 6.0 * SERVO_STALL / limit * 1.001           # width * thickness^2, m^3
     t_range = LINK_THICK_RANGE
@@ -1242,11 +1347,12 @@ def _fit_link(morph: Morphology, n: Node, servo_tip: bool, foot_tip: bool = Fals
         n.length = max(n.length, round(float(np.ceil(CRADLE_LINK_MIN * 1e6) / 1e6), 6))
     elif foot_tip:
         n.length = max(n.length, round(float(np.ceil(FOOT_LINK_MIN * 1e6) / 1e6), 6))
+
+
+def _shrink_link(n: Node):
+    """Shorten a link whose plate alone does not fit the bed."""
     for _ in range(40):
-        pts = link_path(n)
-        extent = max(max(p[0] for p in pts) - min(p[0] for p in pts),
-                     max(p[1] for p in pts) - min(p[1] for p in pts)) + n.width
-        if extent <= _bed() + 1e-9 or n.length <= CRADLE_LINK_MIN:
+        if _extent(n) <= _bed() + 1e-9 or n.length <= CRADLE_LINK_MIN:
             break
         n.length = max(round(n.length * 0.95, 6), LENGTH_RANGE[0])
 
@@ -1440,18 +1546,28 @@ def fit_rules(morph: Morphology) -> Morphology:
             _fit_link(morph, n, kid is not None
                       and morph.nodes[kid].kind in ("joint", "segment", "wheel"),
                       kid is not None and morph.nodes[kid].kind == "foot")
-    for i in sorted(morph.nodes):         # links printed as one piece must fit the bed
+    for i in sorted(morph.nodes):
+        if morph.nodes[i].kind == "spring":
+            _shrink_link(morph.nodes[i])
+    # pieces no cut brings under the bed: shorten, then drop plain links
+    for i in sorted({root for root, *_ in _splice(morph)[1]}):
         if i not in morph.nodes:
             continue
+        # a far piece belongs to the group of the joint or link that owns it
+        while (morph.nodes[i].kind == "link"
+               and morph.nodes[morph.nodes[i].parent].kind in ("joint", "link")):
+            i = morph.nodes[i].parent
         n = morph.nodes[i]
-        bundle = _bundle_length(morph, i) if n.kind in ("joint", "link") else 0.0
+        stack, group = [i], []
+        while stack:
+            k = stack.pop()
+            group.append(k)
+            stack += [c for c in cm.get(k, {}).values() if morph.nodes[c].kind == "link"]
+        for k in group:
+            _shrink_link(morph.nodes[k])
+        bundle = _bundle_length(morph, i)
         span = bundle + n.width
         if bundle > n.length + 1e-9 and span > _bed():
-            stack, group = [i], []
-            while stack:
-                k = stack.pop()
-                group.append(k)
-                stack += [c for c in cm.get(k, {}).values() if morph.nodes[c].kind == "link"]
             scale = (_bed() - n.width - 1e-4) / (span - n.width)
             for k in group:
                 m = morph.nodes[k]

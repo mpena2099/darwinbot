@@ -7,7 +7,7 @@
 | `control.json` | the evolved controller (format 5), described in [formato-controle.md](formato-controle.md); read by the firmware core in `firmware/core`; `firmware/esp32` is the PlatformIO project that runs it on an ESP32 (built in CI, not yet tested on hardware) |
 | `bom.md`, `bom.csv` | servos, printed parts with quantities and material, electronics, screws, tyres |
 | `assembly.md` | one row per servo in layout order: id, node slot, parent chain in words (for example `core right-front > joint pitch > joint roll`), axis, link length, sign; mounting direction and calibration step |
-| `parts/*.stl` | one file per distinct size (needs the `cad` extra): `link_{L}x{W}x{T}.stl` (bent links add `_L{deg}` or `_arc{deg}`; a joint's link adds `_u{axis}` for the fork, a tip cradle `_c{axis}`), `elbow_{D}mm_{A}deg_{W}x{T}.stl`, `foot_{R}.stl` (blade, pad and claw feet: `foot_{shape}_{R}.stl`), `wheel_{R}x{W}.stl`, `spring_{W}x{B}.stl`, `tail_{L}.stl`, `skid.stl`, `spike.stl`, `caster_wheel_{R}.stl`, `caster_fork.stl`, `cradle_{axis}.stl` (variants `_w{deg}`, `_back`, `_free`) with `wedge_{deg}.stl`, `riser_{height}.stl`, the post between the torso plate and a foot mounted on its top or bottom face, `segment_plate_{L}x{W}.stl` for each spine segment, the torso as `torso_plate.stl` or `torso_tile_{i}.stl`, and `splice_plate_{span}.stl` across each torso cut (sizes in whole millimetres) |
+| `parts/*.stl` | one file per distinct size (needs the `cad` extra): `link_{L}x{W}x{T}.stl` (bent links add `_L{deg}` or `_arc{deg}`; a joint's link adds `_u{axis}` for the fork, a tip cradle `_c{axis}`), `elbow_{D}mm_{A}deg_{W}x{T}.stl`, `foot_{R}.stl` (blade, pad and claw feet: `foot_{shape}_{R}.stl`), `wheel_{R}x{W}.stl`, `spring_{W}x{B}.stl`, `tail_{L}.stl`, `skid.stl`, `spike.stl`, `caster_wheel_{R}.stl`, `caster_fork.stl`, `cradle_{axis}.stl` (variants `_w{deg}`, `_back`, `_free`) with `wedge_{deg}.stl`, `link_{…}_near{mm}.stl` and `_far{mm}.stl`, the two sides of a link cut `mm` along it to fit the bed, `link_strap_{W}.stl`, two of which join each cut, `riser_{height}.stl`, the post between the torso plate and a foot mounted on its top or bottom face, `segment_plate_{L}x{W}.stl` for each spine segment, the torso as `torso_plate.stl` or `torso_tile_{i}.stl`, and `splice_plate_{span}.stl` across each torso cut (sizes in whole millimetres) |
 | `step/*.step` | the same parts under the same names, as exact solids to edit in a CAD program such as FreeCAD; print from the STLs |
 | `robot.xml` | the MuJoCo model, for inspection |
 | `robot.urdf` | the same robot as a URDF file (see [URDF](#urdf)) |
@@ -84,11 +84,17 @@ edge hangs lower. Everything is drawn in whole millimetres and degrees, so a par
 can sit half a millimetre from the simulation's frame; the check places the
 modules where the printed parts put them.
 
+A link that is longer than the print bed, alone or with the links printed with
+it, is cut in two along a plane across one of its pieces. A strap on each face
+and four M3 screws join the two sides (the plate is 1.5 mm thicker under each strap), and `assembly.md` lists which parts go
+together.
+
 `python tools/check_assembly.py --archive a.pkl --type <type>` builds every part at
 its simulation frame and reports each pair of printed parts and servo bodies that
 overlap, at the spawn pose and at four poses of a straight walk (0.5, 1.5, 2.5 and
 3.5 s). Only the screwed laps (0.5 mm or less: a cradle on its servo, an elbow
-tongue on its link, a wedge on its tab) are allowed. The simulation collides the
+tongue on its link, a wedge on its tab) are allowed, and up to 1 mm between
+the bolted parts of a cut link. The simulation collides the
 same shapes (cradle, fork, bosses, elbow strut, torso plate and tabs), so a body
 it accepts is meant to pass this check. `--no-walk` checks the spawn pose only,
 and `--servo-step FILE` uses a STEP model of the STS3215 instead of a box for

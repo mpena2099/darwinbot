@@ -65,6 +65,29 @@ def m3_bolts(p):
     return (np.abs(r - parts.M3 / 2) < TOL) & (p[:, 1] < 0)
 
 
+CLAMP_R = 5.0        # an M3 head pressing through a 4 mm strap spreads at 30 degrees
+
+
+def bolted_bar(width, thick):
+    """A 100 mm bar cut in the middle and joined by its two straps, which touch
+    it only where the bolts clamp them: the cut faces that press on each other
+    and the rest of the strap are left out, so the real joint is stiffer."""
+    gap = 0.3
+    pad = thick / 2 + parts.STRAP_PAD
+    bar = parts.Box(100, width, thick) + parts.Box(2 * parts.STRAP_HALF_L, width, 2 * pad)
+    bar -= parts.Box(gap, 2 * width, 4 * pad)
+    bolts = [(sign * x, 0) for x in parts.STRAP_BOLTS for sign in (-1, 1)]
+    for side in (-1, 1):
+        bar += parts.Pos(0, 0, side * (pad + gap + parts.STRAP_T / 2)) \
+            * parts.Box(2 * parts.STRAP_HALF_L, width, parts.STRAP_T)
+        for x, y in bolts:
+            clamp = parts.Pos(x, y, side * (pad + gap / 2)) * parts.Cylinder(CLAMP_R, gap + 0.02)
+            bar += clamp - parts.Box(gap, 2 * width, 60)
+    for x, y in bolts:
+        bar -= parts.Pos(x, y, 0) * parts.Cylinder(parts.M3 / 2, 60)
+    return bar
+
+
 def cases():
     """name -> (part, held nodes, loaded nodes, force, torque, point it acts at)."""
     unit = np.eye(3)
@@ -72,6 +95,12 @@ def cases():
     bar = parts.Box(100, 20, 6)              # the rule's own beam: must give its number
     out["check-beam"] = (bar, lambda p: p[:, 0] < -50 + TOL, lambda p: p[:, 0] > 50 - TOL,
                          0 * unit[0], TORQUE * unit[1], np.array([50.0, 0, 0]))
+    for width, thick in ((20, 6), (12, 7.75)):        # the usual section and the narrowest
+        joint = bolted_bar(width, thick)
+        for name, turn in (("flat", unit[1]), ("edge", unit[2]), ("twist", unit[0])):
+            out[f"splice{width}-{name}"] = (
+                joint, lambda p: p[:, 0] < -50 + TOL, lambda p: p[:, 0] > 50 - TOL,
+                0 * unit[0], TORQUE * turn, np.array([50.0, 0, 0]))
     for name, length, axis in (("leg", 157, "pitch"), ("ankle", 57, "roll")):
         tip = np.array([float(length), 0, 0])
         root = AXIS[axis]
@@ -177,6 +206,8 @@ def run(name, size, folder):
     s, u = solve(p, tets, h, ld, nodal_forces(p[ld], force, torque, point), folder)
     ends = p[np.concatenate([h, ld])]
     far = cKDTree(ends).query(p)[0] > 2.0
+    if name.startswith("splice"):        # the pad's edge is a sharp inner corner
+        far &= np.abs(np.abs(p[:, 0]) - parts.STRAP_HALF_L) > 1.0
     k = np.flatnonzero(far)[np.argmax(s[far])]
     return dict(name=name, size=size, nodes=len(p), peak=s[k], at=p[k],
                 share=float((s[far] > LIMIT).mean()), p99=float(np.percentile(s[far], 99)), bend=u.max())

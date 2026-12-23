@@ -193,29 +193,27 @@ def test_foot_placements_sit_at_their_simulated_foot(morph):
 
 @pytest.mark.parametrize("morph", _random_bodies())
 def test_a_printed_link_holds_the_links_rigid_with_it(morph):
-    """A plain link hung on another prints as one piece with it: the solid must
-    reach the body origin of each such link and of the foot at its end."""
+    """A plain link hung on another prints as one piece with it: the plate that
+    holds its root must be one solid that reaches its body origin, also when a
+    cut leaves its tip to another plate."""
+    from darwinbot import export
     model, data = _sim_world(morph)
+    cuts = mo.splices(morph)
     for p in assembly.placements(morph):
         if not p.label.startswith("link"):
             continue
-        owner = p.owner
         b = model.body(p.body).id
         inv = data.xmat[b].reshape(3, 3).T
         solid = assembly.solid(morph, p)
+        assert len(solid.solids()) == 1, p.label
         box = solid.bounding_box()
-        for i, _n in morph.nodes.items():
-            if i == owner or export_owner(morph, i) != owner:
+        for i, n in morph.nodes.items():
+            if n.kind != "link" or morph.nodes[n.parent].kind not in ("joint", "link"):
+                continue
+            if export.print_piece(morph, n.parent, cuts) != (p.owner, p.label.endswith("_far")):
                 continue
             local = inv @ (data.xpos[model.body(f"n{i}").id] - data.xpos[b]) * 1000
-            near = [s for s in solid.solids()
-                    if s.bounding_box().min.X - 1 <= local[0] <= s.bounding_box().max.X + 1]
-            assert near and box.min.X - 1 <= local[0] <= box.max.X + 1, p.label
-
-
-def export_owner(morph, i):
-    from darwinbot import export
-    return export.print_owner(morph, i)
+            assert box.min.X - 1 <= local[0] <= box.max.X + 1, p.label
 
 
 def test_rolled_rigid_link_is_fused_not_dropped():

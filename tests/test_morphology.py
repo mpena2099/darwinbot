@@ -335,17 +335,17 @@ def test_wide_link_passes_printability():
     assert mo.violations(_single_link(0.020, 0.006)) == []
 
 
-def test_link_longer_than_the_bed_is_a_violation():
-    assert mo.violations(_single_link(0.030, 0.006, length=0.20))
+def test_link_longer_than_the_bed_is_cut_not_refused():
+    m = _single_link(0.030, 0.006, length=0.20)
+    assert not mo.violations(m)
+    assert list(mo.splices(m)) == [1]
 
 
 def test_bed_check_uses_the_path_bounding_box():
-    straight = _single_link(0.030, 0.006, length=0.20)
-    assert any("bed" in v for v in mo.violations(straight))
     for profile, bend in (("L", np.pi / 2), ("arc", -np.pi / 2)):
         bent = _single_link(0.030, 0.006, length=0.20)
         bent.nodes[1].profile, bent.nodes[1].bend = profile, bend
-        assert not mo.violations(bent)
+        assert not mo.violations(bent) and not mo.splices(bent)
 
 
 def test_profile_and_foot_shape_round_trip():

@@ -83,6 +83,7 @@ darwinbot/
 | [Revolve2](https://github.com/ci-group/revolve2) (VU Amsterdam) | Research framework for modular robots, CPG brains, a runtime for physical robots | A library for researchers built around its lab's own modules; no part or BOM export |
 | [DyRET](https://arxiv.org/abs/2003.13254) (Univ. of Oslo) | Open-hardware legged robot that evolves its leg lengths and gait in the real world | One fixed robot design, Dynamixel servos; does not invent bodies |
 | [Nordmoen et al. 2021](https://arxiv.org/abs/2012.04375) | MAP-Elites on modular robots, stepping-stone analysis | A study, not a tool |
+| [Text2Robot](https://arxiv.org/abs/2406.19963) (Duke University) | Turns a text prompt into a walking quadruped: generated shape, evolved body, learned gait, printed parts and serial bus servos; four robots were built | Quadrupeds with two joints per leg only, trained on large GPUs; the shape starts from a generative model |
 | [RoboMorph](https://arxiv.org/abs/2407.08626) | LLM-generated morphologies evaluated in simulation | Simulation only |
 
 DarwinBot sits between them: a quality-diversity catalogue instead of a single

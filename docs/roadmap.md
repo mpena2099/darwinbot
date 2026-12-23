@@ -133,6 +133,11 @@ train on: the first one stands 0.6 m from the start and the MG996R robots cover
 
 Release 6 (`v1.0.0`) is the first robot built and walking.
 
+- **The robot to build has four STS3215 servos**: the bus servo reports its
+  position, speed and load, so the robot itself measures where the simulation is
+  wrong. It comes from a short run limited to four servos
+  (`--body max-servos=4`), wheels and legs both allowed, and is picked by eye
+  among the best that pass `validate.py`.
 - **Build one robot**: no robot has been built yet. `tools/check_assembly.py`
   and `tools/render_assembled.py` already check the printed parts on screen;
   next, with the servo measured in `v0.6.0`, print one bracket, link and horn
@@ -143,6 +148,14 @@ Release 6 (`v1.0.0`) is the first robot built and walking.
 
 ## Next
 
+- **Evolved bodies against a hand-made one**: a plain robot drawn by hand
+  (`experiments/seed.py`) gets the same servos and the same controller search
+  time as the evolved ones, over several seeds. It answers whether evolving the
+  body is worth it, and the result is published whichever side wins.
+- **Curved bodies, evolved** (after the first robot walks): the torso is a flat
+  plate with an evolved outline and the limbs are bars. They become curved
+  volumes of varying thickness whose shape is in the genome, collided in the
+  simulation as printed. It changes the genome, so it needs a run from scratch.
 - **Faster training, the levers left out of release 3**:
   release 3 brings the compiled loop's successors (diagonal and focused
   CMA-ES steps, one physics variant per candidate, a quick screen before the

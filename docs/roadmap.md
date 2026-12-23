@@ -158,6 +158,14 @@ Release 6 (`v1.0.0`) is the first robot built and walking.
   plate with an evolved outline and the limbs are bars. They become curved
   volumes of varying thickness whose shape is in the genome, collided in the
   simulation as printed. It changes the genome, so it needs a run from scratch.
+- **Closed loops grown by evolution** (in the same run as the curved bodies): a
+  "ligament" gene that pins the tip of one part to another part of the body, so
+  linkages such as four-bar mechanisms can arise on their own (a wrasse's jaw
+  and the crossed ligaments of a knee are four-bar linkages) instead of being
+  handed over as a ready-made module. A servo near the hip could then drive the
+  knee through a rod, which leaves the lower leg light and thin. Hard parts: the
+  loop must close at the spawn pose to be buildable, closed chains are less
+  stable in simulation, and printing needs pins and play.
 - **Faster training, the levers left out of release 3**:
   release 3 brings the compiled loop's successors (diagonal and focused
   CMA-ES steps, one physics variant per candidate, a quick screen before the
@@ -324,12 +332,6 @@ Release 6 (`v1.0.0`) is the first robot built and walking.
   making the firmware run any evolved program safely (bounded size and time,
   no division by zero or runaway values) and testing parity with the Python
   for arbitrary programs rather than one formula.
-- **Closed loops grown by evolution**: a "ligament" gene that pins the tip of
-  one part to another part of the body, so linkages such as four-bar
-  mechanisms can arise on their own (a wrasse's jaw and the crossed ligaments of
-  a knee are four-bar linkages) instead of being handed over as a ready-made
-  module. Hard parts: the loop must close at the spawn pose to be buildable,
-  closed chains are less stable in simulation, and printing needs pins and play.
 - **Shapes drawn by an evolved network** (layer 4): a small CPPN in the genome
   draws each foot and the torso as an implicit surface (as Cheney et al. did for
   soft robots in 2013), split into convex pieces for MuJoCo and checked for

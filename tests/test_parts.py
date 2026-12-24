@@ -86,6 +86,13 @@ def test_cradle_wraps_the_servo_and_bolts_down():
     assert bb.min.Y < -parts.MOUNT_DROP + 1e-6          # the foot reaches the plate
 
 
+def test_a_link_widens_into_its_fork_and_its_tip_cradle():
+    p = parts.link(120, axis="yaw", tip_axis="pitch")
+    for x in (parts.BRIDGE_X + parts.BRIDGE_T + 1.0, 120 - parts.CRADLE_BACK - 1.0):
+        assert _cut(p, Pos(x, parts.LINK_W / 2 + 2.0, 0) * Box(0.5, 1.0, 1.0)) > 0.4
+    assert _cut(p, Pos(60, parts.LINK_W / 2 + 2.0, 0) * Box(0.5, 1.0, 1.0)) < 1e-6
+
+
 @pytest.mark.parametrize("roll", [0, 30, 90])
 def test_a_link_and_the_roll_servo_at_its_tip_are_one_piece(roll):
     p = parts.link(70, 20, 6, axis="yaw", tip_axis=("roll", roll),

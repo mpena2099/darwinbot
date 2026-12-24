@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- The plate of a link met its fork and the cradle at its tip at a square corner, where printed PLA cracks first: it now widens into both. At stall torque the peak there falls from 80 to 35 MPa (#185).
 - The printed servo cradles had no caps, in every export so far, so the M2 screws held nothing. A cradle now has one real cap, away from the main horn, with four countersunk M2 screws and an opening that lets the 20 mm horn through; the servo slides in from the other side. The simulation carries the new cradle mass (#184).
 - The cradle of a roll servo at the tip of a link was printed apart from the link: the plate now ends on a flange behind the cradle's cap (#184).
 - Printed links came apart, in every export so far: the spigot that holds a sphere or pad foot was not joined to its link, and a plain link on the side of another one had no bar to join it, though the simulation draws one. Both are now one solid, and the leftover end of the plate around a foot is gone (#183).

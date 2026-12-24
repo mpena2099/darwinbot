@@ -15,10 +15,10 @@ Minimum wall 2 mm; slots and holes are vertical, so little needs support.
 import math
 
 import numpy as np
-from build123d import (Align, Box, BuildPart, Cone, Cylinder, Location,
-                       Locations, gp_Trsf,
+from build123d import (Align, Box, BuildPart, Cone, Cylinder, Location, Locations, gp_Trsf,
                        Part, Polygon, Pos, Rot, Sphere, extrude,
-                       export_step as _export_step, export_stl as _export_stl)
+                       export_step as _export_step, export_stl as
+                       _export_stl, Plane, Rectangle, loft)
 
 from darwinbot import dims, hardware
 
@@ -326,7 +326,19 @@ def _u_root(axis: str, width_mm: float, thick_mm: float):
         add(_boxc(d, d + ARM_T, -hw, hw, -hw, BRIDGE_X + ARM_T))
         part -= horn(1)
         front = d + ARM_T / 2
+    face = front if axis != "roll" else d + ARM_T
+    f, high = dims.ROOT_FLARE_MM, d + ARM_T
+    y = min(width_mm / 2 + f, high if axis == "yaw" else hw)
+    z = min(thick_mm / 2 + f, high if axis == "pitch" else hw)
+    add(_flare(face - 0.01, y, z, face + f, width_mm, thick_mm))
     return part, front
+
+
+def _flare(x0, y, z, x1, width_mm: float, thick_mm: float):
+    """Taper from a 2y by 2z rectangle at x0 to the section of a link plate at x1."""
+    return loft(sorted([Plane.YZ.offset(x0) * Rectangle(2 * y, 2 * z),
+                        Plane.YZ.offset(x1) * Rectangle(width_mm, thick_mm)],
+                       key=lambda s: s.center().X))
 
 
 def link(length_mm: float, width_mm: float = LINK_W,
@@ -427,6 +439,9 @@ def link(length_mm: float, width_mm: float = LINK_W,
         back = cap - ROLL_FLANGE_T if roll_tip else -CRADLE_BACK
         part -= frame * _boxc(back, 400, -400, 400, -400, 400)
         part += frame * shell
+        f, half = dims.ROOT_FLARE_MM, SERVO_W / 2 + SERVO_CLEARANCE + CRADLE_T
+        part += frame * _flare(back + 0.01, min(width_mm / 2 + f, half),
+                               min(thick_mm / 2 + f, half), back - f, width_mm, thick_mm)
         if bars is not None:
             part += bars
         if roll_tip:
@@ -482,7 +497,8 @@ def link(length_mm: float, width_mm: float = LINK_W,
         r, shape, *roll = foot_r if isinstance(foot_r, tuple) else (foot_r, "sphere")
         cut, spigot = _spigot_end(frame * Rot(X=roll[0] if roll else 0.0), r, shape)
         part -= cut
-        part += spigot
+        # crumbs the foot's shape leaves beside the spigot are dropped
+        part = max(part.solids(), key=lambda b: b.volume) + spigot
     return part
 
 

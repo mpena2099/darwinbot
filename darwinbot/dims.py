@@ -49,6 +49,8 @@ ARM_GAP = 0.0002            # air between a cradle cap and an arm
 ARM_HALF_W = 0.0134         # half width of an arm across the link plane
 BRIDGE_X = 0.024            # where the U link crosses the servo front
 BRIDGE_T = 0.003
+ROOT_FLARE = 0.005          # the plate widens at 45 degrees into its fork
+                            # and into the cradle at its tip: a square corner cracks first
 STRUT_HALF_W = 0.004        # elbow strut half width along the link
 TONGUE_HALF_H = 0.0045      # elbow tongue half height
 TONGUE_HALF_W = metres(hardware.SERVO.width / 2 + hardware.SERVO.clearance
@@ -94,6 +96,7 @@ WHEEL_WIDTH_RANGE = (0.010, 0.060)   # wheel width; 10 mm is the least that hold
 ARM_T_MM, ARM_GAP_MM, HORN_T_MM = mm(ARM_T), mm(ARM_GAP), mm(HORN_T)
 ARM_HALF_W_MM = mm(ARM_HALF_W)
 BRIDGE_X_MM, BRIDGE_T_MM = mm(BRIDGE_X), mm(BRIDGE_T)
+ROOT_FLARE_MM = mm(ROOT_FLARE)
 STRUT_HALF_W_MM, TONGUE_HALF_H_MM = mm(STRUT_HALF_W), mm(TONGUE_HALF_H)
 TONGUE_T_MM = mm(TONGUE_T)
 TONGUE_HALF_W_MM, FIN_HALF_W_MM = mm(TONGUE_HALF_W), mm(FIN_HALF_W)

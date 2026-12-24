@@ -860,10 +860,10 @@ def _cuts_of(morph: "Morphology", cm: dict, n: Node) -> List[Tuple[int, float]]:
     """(k, s) where `n` may be cut, one per piece of its path with room for the
     straps: the range end nearest the middle of the link, in whole mm."""
     parent = morph.nodes[n.parent]
-    start = (FORK_BRIDGE_X + FORK_BRIDGE_T + 0.001 if n.kind == "joint"
+    start = (FORK_BRIDGE_X + FORK_BRIDGE_T + dims.ROOT_FLARE + 0.0005 if n.kind == "joint"
              else max(ELBOW_BOSS_R, parent.width / 2) + 0.0005)
     kid = cm.get(n.id, {}).get(0)
-    end = (dims.CRADLE_BACK + 0.001
+    end = (dims.CRADLE_BACK + dims.ROOT_FLARE + 0.0005
            if kid is not None and morph.nodes[kid].kind in ("joint", "segment", "wheel")
            else ELBOW_BOSS_R + 0.0005)
     pieces = len(link_path(n)) - 1

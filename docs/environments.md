@@ -50,7 +50,6 @@ Ready sets:
 |-----|--------------|
 | `flat` | flat |
 | `terrain` | flat, rough, steps, rubble |
-| `near` | the four of `terrain`, each robot starting 5 cm from the first obstacle (`gap`, below) |
 | `all` | all of the above except `step` and `step7` |
 
 ### Changing an environment's measures
@@ -79,14 +78,13 @@ short robot can spend most of the episode on even ground. `gap`, in metres (0 to
 foremost part that far from the first one, whatever its size:
 
 ```bash
-python experiments/train.py --terrains near
 python experiments/train.py --terrains "flat,steps:gap=0.05,ledges:gap=0.05"
 ```
 
 An archive trained with a gap is replayed and validated with it, and
-`validate.py --unseen` uses the same gap on the other environments. The preset
-`near` is experimental: a comparison against `terrain` is under way, and
-`terrain` stays the recommended set until it ends.
+`validate.py --unseen` uses the same gap on the other environments. For general
+training keep `terrain`: in four pairs of runs, robots trained with a 5 cm gap
+on every obstacle crossed fewer obstacles, on their own course and on `terrain`.
 
 `rough` and `rubble` are random. Training draws new bumps and rocks for every
 body, so a family of robots cannot memorise one layout; `replay` and `validate`

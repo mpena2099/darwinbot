@@ -215,7 +215,6 @@ def register_terrain(name: str, factory, seeded: bool = False):
 PRESETS: Dict[str, List[str]] = {
     "flat":    ["flat"],
     "terrain": ["flat", "rough", "steps", "rubble"],
-    "near":    ["flat", "rough:gap=0.05", "steps:gap=0.05", "rubble:gap=0.05"],
     "all":     ["flat", "rough", "steps", "rubble", "ledges", "slope", "steep",
                 "downhill", "slippery", "soft"],
 }

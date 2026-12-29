@@ -231,6 +231,25 @@ the batches of one of its islands. `python tools/make_readme_figures.py
 The first three levels are about the pipeline being correct end to end, from
 genome to parts list. The last one is what the pipeline is for.
 
+## Designed or evolved?
+
+| | Designed | Evolved |
+|---|---|---|
+| **For** | Quick to get, predictable, easy to understand and repair, uses what engineering already knows | Can reach shapes and gaits nobody would think of, tunes body and movement together, gives many different robots at once |
+| **Against** | Limited by the experience of whoever designs it, tends to repeat known shapes such as the car or the four-legged dog | Costs a lot of computing time, can settle on average solutions, exploits flaws of the simulator, hard to explain |
+
+For now, design wins. In a first small test, limited to 4 servos, a simple
+four-wheeled car designed by an AI model scored better than each of the four
+evolved robots picked for the comparison. All of them had the same servos,
+terrains and controller search time, over five seeds, and were scored again on
+ten new terrains. The task, moving forward and turning, is one where a car is
+hard to beat.
+
+It is an early result: the run the evolved robots came from has since been
+extended. The test will be repeated with the robots picked at its end, and the numbers published
+whichever side wins. [The design challenge](roadmap.md#next) says what an evolved
+robot must do to win.
+
 ## Known limitations
 
 - Most robots drag their body. 141 of the 246 elites are `belly`, and the best robots of the archive have wheels and drag. Score rules that charge for body contact (`walk`, `torso`, `body_ground`) were tried and cost too many robots that move, so they stay off by default.

@@ -30,6 +30,19 @@ real robot yet.
 > work. Building the first one is the next milestone
 > ([roadmap](https://mpena2099.github.io/darwinbot/roadmap/)).
 
+## Why evolve instead of design?
+
+A designed robot is quicker to get, predictable and easy to understand, but it
+stays close to shapes people already know. Evolution tunes the body and its
+movement together, gives many different robots at once and can reach shapes
+nobody would think of. The price is a lot of computing time, results that are
+hard to explain, and a habit of exploiting flaws in the simulator.
+
+For now, design wins: in our first small test, limited to 4 servos, a simple
+hand-designed four-wheeled car beat the evolved robots. The goal is a robot that
+nobody could have designed by hand, and that is still to be proven
+([more on this](https://mpena2099.github.io/darwinbot/results/#designed-or-evolved)).
+
 ## What evolution came up with
 
 | The four v0.4.0 robots | Printable parts of the trotter |
@@ -140,7 +153,10 @@ catálogo de soluções diferentes. Os robôs são montados com peças reais (se
 STS3215, peças impressas em 3D, ESP32 e bateria LiPo), treinados com física
 propositalmente variada para resistir às diferenças entre simulação e mundo real,
 e qualquer um deles pode ser exportado como peças STL, lista de materiais, guia de
-montagem e arquivo de controle. O núcleo do firmware e a camada do ESP32 já existem, mas ainda não rodaram num robô de verdade. Quem quiser limitar o corpo (sem rodas, poucos
+montagem e arquivo de controle. O núcleo do firmware e a camada do ESP32 já existem, mas ainda não rodaram num robô de verdade. Por enquanto, projetar
+ainda ganha de evoluir: no primeiro teste pequeno, com até 4 servos, um carrinho simples de
+quatro rodas, projetado, andou melhor que os robôs evoluídos. A meta é um robô que
+ninguém conseguiria projetar, e isso ainda está por provar. Quem quiser limitar o corpo (sem rodas, poucos
 servos, impressora menor) monta o comando de treino no
 [montador de comandos](https://mpena2099.github.io/darwinbot/command-builder/). Código e documentação técnica em inglês; os dados
 de hardware em `docs/` estão em português.

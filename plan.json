@@ -1,134 +1,128 @@
 {
- "name": "legs15",
+ "name": "f4t",
  "train_limit": 30000,
  "summary": false,
  "commits": {
-  "code": "d9c92762d63b4cd7cdf224329f67bf3385bf521a"
+  "code": "a09b7f4e5c0a550d526b711102515b5127b21f88"
  },
  "islands": {
-  "G-891": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 891",
+  "t-c1121": [
+   14,
+   "--terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 14 --seed 1121",
    "progress:",
    "code"
   ],
-  "G-892": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 892",
+  "t-s1121": [
+   6,
+   "--task forward --terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 6 --seed 1121",
    "progress:",
    "code"
   ],
-  "G-893": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 893",
+  "t-c1122": [
+   14,
+   "--terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 14 --seed 1122",
    "progress:",
    "code"
   ],
-  "G-894": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 894",
+  "t-s1122": [
+   6,
+   "--task forward --terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 6 --seed 1122",
    "progress:",
    "code"
   ],
-  "G-895": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 895",
+  "t-c1123": [
+   14,
+   "--terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 14 --seed 1123",
    "progress:",
    "code"
   ],
-  "G-896": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 896",
+  "t-s1123": [
+   6,
+   "--task forward --terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 6 --seed 1123",
    "progress:",
    "code"
   ],
-  "G-897": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 897",
+  "t-c1124": [
+   14,
+   "--terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 14 --seed 1124",
    "progress:",
    "code"
   ],
-  "G-898": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 898",
+  "t-s1124": [
+   6,
+   "--task forward --terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 6 --seed 1124",
    "progress:",
    "code"
   ],
-  "G-899": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 899",
+  "t-c1125": [
+   14,
+   "--terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 14 --seed 1125",
    "progress:",
    "code"
   ],
-  "G-900": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 900",
+  "t-s1125": [
+   6,
+   "--task forward --terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 6 --seed 1125",
    "progress:",
    "code"
   ],
-  "G-901": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 901",
+  "t-c1126": [
+   14,
+   "--terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 14 --seed 1126",
    "progress:",
    "code"
   ],
-  "G-902": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 902",
+  "t-s1126": [
+   6,
+   "--task forward --terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 6 --seed 1126",
    "progress:",
    "code"
   ],
-  "G-903": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 903",
+  "t-c1127": [
+   14,
+   "--terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 14 --seed 1127",
    "progress:",
    "code"
   ],
-  "G-904": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 904",
+  "t-s1127": [
+   6,
+   "--task forward --terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 6 --seed 1127",
    "progress:",
    "code"
   ],
-  "G-905": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 905",
+  "t-c1128": [
+   14,
+   "--terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 14 --seed 1128",
    "progress:",
    "code"
   ],
-  "G-906": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 906",
+  "t-s1128": [
+   6,
+   "--task forward --terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 6 --seed 1128",
    "progress:",
    "code"
   ],
-  "G-907": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 907",
+  "t-c1129": [
+   14,
+   "--terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 14 --seed 1129",
    "progress:",
    "code"
   ],
-  "G-908": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 908",
+  "t-s1129": [
+   6,
+   "--task forward --terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 6 --seed 1129",
    "progress:",
    "code"
   ],
-  "G-909": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 909",
+  "t-c1130": [
+   14,
+   "--terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 14 --seed 1130",
    "progress:",
    "code"
   ],
-  "G-910": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 910",
-   "progress:",
-   "code"
-  ],
-  "G-911": [
-   10,
-   "--terrains terrain --profile darwinbot/profiles/kits/mg996r.yaml --rules basal --basal-mode relative --tie-parts 0.02 --turn-in-place --body no-wheels,bed=120 --seed 911",
+  "t-s1130": [
+   6,
+   "--task forward --terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 6 --seed 1130",
    "progress:",
    "code"
   ]

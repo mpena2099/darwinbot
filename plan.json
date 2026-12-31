@@ -1,5 +1,5 @@
 {
- "name": "f4t",
+ "name": "f4w-tpu",
  "train_limit": 30000,
  "summary": false,
  "commits": {
@@ -12,9 +12,9 @@
    "progress:",
    "code"
   ],
-  "t-s1121": [
-   6,
-   "--task forward --terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 6 --seed 1121",
+  "t-w1121": [
+   14,
+   "--terrains terrain --body no-wheels,max-servos=4 --rules worse_turn --turn-scale 1.0 --batches 1000 --batch-size 16 --workers 14 --seed 1121",
    "progress:",
    "code"
   ],
@@ -24,9 +24,9 @@
    "progress:",
    "code"
   ],
-  "t-s1122": [
-   6,
-   "--task forward --terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 6 --seed 1122",
+  "t-w1122": [
+   14,
+   "--terrains terrain --body no-wheels,max-servos=4 --rules worse_turn --turn-scale 1.0 --batches 1000 --batch-size 16 --workers 14 --seed 1122",
    "progress:",
    "code"
   ],
@@ -36,9 +36,9 @@
    "progress:",
    "code"
   ],
-  "t-s1123": [
-   6,
-   "--task forward --terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 6 --seed 1123",
+  "t-w1123": [
+   14,
+   "--terrains terrain --body no-wheels,max-servos=4 --rules worse_turn --turn-scale 1.0 --batches 1000 --batch-size 16 --workers 14 --seed 1123",
    "progress:",
    "code"
   ],
@@ -48,9 +48,9 @@
    "progress:",
    "code"
   ],
-  "t-s1124": [
-   6,
-   "--task forward --terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 6 --seed 1124",
+  "t-w1124": [
+   14,
+   "--terrains terrain --body no-wheels,max-servos=4 --rules worse_turn --turn-scale 1.0 --batches 1000 --batch-size 16 --workers 14 --seed 1124",
    "progress:",
    "code"
   ],
@@ -60,9 +60,9 @@
    "progress:",
    "code"
   ],
-  "t-s1125": [
-   6,
-   "--task forward --terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 6 --seed 1125",
+  "t-w1125": [
+   14,
+   "--terrains terrain --body no-wheels,max-servos=4 --rules worse_turn --turn-scale 1.0 --batches 1000 --batch-size 16 --workers 14 --seed 1125",
    "progress:",
    "code"
   ],
@@ -72,9 +72,9 @@
    "progress:",
    "code"
   ],
-  "t-s1126": [
-   6,
-   "--task forward --terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 6 --seed 1126",
+  "t-w1126": [
+   14,
+   "--terrains terrain --body no-wheels,max-servos=4 --rules worse_turn --turn-scale 1.0 --batches 1000 --batch-size 16 --workers 14 --seed 1126",
    "progress:",
    "code"
   ],
@@ -84,45 +84,9 @@
    "progress:",
    "code"
   ],
-  "t-s1127": [
-   6,
-   "--task forward --terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 6 --seed 1127",
-   "progress:",
-   "code"
-  ],
-  "t-c1128": [
+  "t-w1127": [
    14,
-   "--terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 14 --seed 1128",
-   "progress:",
-   "code"
-  ],
-  "t-s1128": [
-   6,
-   "--task forward --terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 6 --seed 1128",
-   "progress:",
-   "code"
-  ],
-  "t-c1129": [
-   14,
-   "--terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 14 --seed 1129",
-   "progress:",
-   "code"
-  ],
-  "t-s1129": [
-   6,
-   "--task forward --terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 6 --seed 1129",
-   "progress:",
-   "code"
-  ],
-  "t-c1130": [
-   14,
-   "--terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 14 --seed 1130",
-   "progress:",
-   "code"
-  ],
-  "t-s1130": [
-   6,
-   "--task forward --terrains terrain --body no-wheels,max-servos=4 --batches 1000 --batch-size 16 --workers 6 --seed 1130",
+   "--terrains terrain --body no-wheels,max-servos=4 --rules worse_turn --turn-scale 1.0 --batches 1000 --batch-size 16 --workers 14 --seed 1127",
    "progress:",
    "code"
   ]
